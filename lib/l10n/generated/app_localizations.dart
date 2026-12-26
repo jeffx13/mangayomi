@@ -18087,7 +18087,7 @@ abstract class AppLocalizations {
   /// No description provided for @danmaku_unsure_length.
   ///
   /// In en, this message translates to:
-  /// **'Not sure: {theirs} long, this video is {ours}'**
+  /// **'{theirs} long, this video is {ours}'**
   String danmaku_unsure_length(String theirs, String ours);
 
   /// No description provided for @danmaku_unsure_season.
@@ -18101,6 +18101,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not sure: found as {name}'**
   String danmaku_unsure_name(String name);
+
+  /// No description provided for @danmaku_lacks_episode.
+  ///
+  /// In en, this message translates to:
+  /// **'{show} is there, but not this episode'**
+  String danmaku_lacks_episode(String show);
+
+  /// No description provided for @danmaku_video_length.
+  ///
+  /// In en, this message translates to:
+  /// **'This video is {length} long'**
+  String danmaku_video_length(String length);
 
   /// No description provided for @danmaku_choose_show.
   ///

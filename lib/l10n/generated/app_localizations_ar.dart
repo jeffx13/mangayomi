@@ -11667,7 +11667,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String danmaku_unsure_length(String theirs, String ours) {
-    return 'غير مؤكد: مدته $theirs وهذا الفيديو $ours';
+    return 'مدته $theirs وهذا الفيديو $ours';
   }
 
   @override
@@ -11676,6 +11676,16 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String danmaku_unsure_name(String name) {
     return 'غير مؤكد: وُجد باسم $name';
+  }
+
+  @override
+  String danmaku_lacks_episode(String show) {
+    return '$show موجود، لكن ليست هذه الحلقة';
+  }
+
+  @override
+  String danmaku_video_length(String length) {
+    return 'مدة هذا الفيديو $length';
   }
 
   @override

@@ -91,6 +91,60 @@ void main() {
     expect(at(framed, 1800)!.doubt, DanmakuDoubt.length);
   });
 
+  test('what frames an episode may differ, a preview is none', () {
+    DanmakuPlace? at(int theirs, int seconds, [DanmakuDoubt? doubt]) => placeOf(
+      [DanmakuEpisode(number: 15, id: 'e', seconds: theirs)],
+      const EpisodeQuery(names: ['三体'], episode: 15, kind: ShowKind.series),
+      show: _show('三体', '电视剧'),
+      doubt: doubt,
+      seconds: seconds,
+    );
+    expect(at(2730, 2600)!.doubt, isNull);
+    expect(at(2730, 2508)!.doubt, DanmakuDoubt.length);
+    expect(at(263, 2508), isNull);
+    // Another name needs the very length.
+    expect(at(2730, 2600, DanmakuDoubt.name), isNull);
+    expect(at(2730, 2700, DanmakuDoubt.name)!.doubt, DanmakuDoubt.name);
+  });
+
+  test('an extra under another name is told by its length', () {
+    final rows = _rows(const [
+      (null, '第3期加更：王祖蓝李亚男爱情长跑', '2026-12-08', 1288),
+      (null, '第4期：跑男团全员转行', '2026-12-12', 6980),
+      (null, '第4期特别加更：蒲熠星是沙溢死忠粉', '2026-12-14', 622),
+      (null, '第4期加更：张真源语出惊人', '2026-12-15', 1325),
+    ]);
+    String of(String name, int seconds, [String day = '']) =>
+        taken(rows, name, show: '奔跑吧大湾区篇', seconds: seconds, day: day);
+    expect(of('第4期会员版', 1326), '第4期加更');
+    expect(of('第4期彩蛋', 622), '第4期特别加更');
+    expect(of('1212期', 6966, '20261212'), '第4期');
+    expect(of('第5期', 6354), 'none');
+    // As long, but beside another issue.
+    expect(of('第5期加更', 1300), '第4期加更 issue');
+  });
+
+  test('the other half is not taken, though it is nearly as long', () {
+    final rows = _rows(const [(null, '第5期上：双选邀约', '2026-09-01', 5400)]);
+    expect(taken(rows, '第5期下', seconds: 5600, day: '20260902'), 'none');
+    expect(taken(rows, '第5期下', seconds: 5450, day: '20260901'), 'none');
+    expect(taken(rows, '第5期上', seconds: 5600), '第5期上');
+  });
+
+  test('an issue of another day is another season\'s', () {
+    final rows = _rows(const [(null, '第10期下：收官', '2025-07-17', 5400)]);
+    String of(String day) => taken(
+      rows,
+      '第10期下',
+      day: day,
+      seconds: 5350,
+      doubt: DanmakuDoubt.season,
+    );
+    expect(of('20260717'), 'none');
+    expect(of('20250717'), '第10期下');
+    expect(of(''), '第10期下 season');
+  });
+
   test('a film is told from its trailers and from its second part', () {
     final rows = _rows(const [
       (null, '流浪地球2', '', 10391),
@@ -134,6 +188,8 @@ void main() {
       ('后宫甄嬛传', '甄嬛传(别名:后宫甄嬛传)'),
       ('你好星期六2026', '你好，星期六'),
       ('山海情', '山海情 原声版'),
+      ('奔跑吧大湾区篇', '奔跑吧·大湾区篇'),
+      ('现在就出发 S4', '现在就出发 第4季'),
     ]) {
       expect(judged(own, theirs), (true, null), reason: '$own, $theirs');
     }
@@ -142,6 +198,7 @@ void main() {
     expect(judged('庆余年 第二季', '庆余年 第二季 番外').$1, isFalse);
     expect(judged('再见爱人4', '再见爱人4 纯享版').$1, isFalse);
     expect(judged('再见爱人4', '再见爱人4 纯享版', beside: '舞台纯享'), (true, null));
+    expect(DanmakuWanted(['现在就出发4'], 1).seasonQuery, '现在就出发 第4季');
     // A show of every year, by the year its issue aired.
     expect(judged('歌手', '歌手2024', year: 2024), (true, null));
     expect(judged('歌手', '歌手2024', year: 2026), (true, DanmakuDoubt.season));

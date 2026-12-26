@@ -11294,7 +11294,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String danmaku_unsure_length(String theirs, String ours) {
-    return 'مطمئن نیست: مدت آن $theirs است و این ویدیو $ours';
+    return 'مدت آن $theirs است و این ویدیو $ours';
   }
 
   @override
@@ -11303,6 +11303,16 @@ class AppLocalizationsFa extends AppLocalizations {
   @override
   String danmaku_unsure_name(String name) {
     return 'مطمئن نیست: با نام $name پیدا شد';
+  }
+
+  @override
+  String danmaku_lacks_episode(String show) {
+    return '$show هست، اما این قسمت نه';
+  }
+
+  @override
+  String danmaku_video_length(String length) {
+    return 'مدت این ویدیو $length است';
   }
 
   @override

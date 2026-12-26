@@ -11655,7 +11655,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String danmaku_unsure_length(String theirs, String ours) {
-    return 'Не точно: длина $theirs, это видео $ours';
+    return 'Длина $theirs, это видео $ours';
   }
 
   @override
@@ -11664,6 +11664,16 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String danmaku_unsure_name(String name) {
     return 'Не точно: найдено как $name';
+  }
+
+  @override
+  String danmaku_lacks_episode(String show) {
+    return '$show есть, но этой серии нет';
+  }
+
+  @override
+  String danmaku_video_length(String length) {
+    return 'Длина этого видео $length';
   }
 
   @override

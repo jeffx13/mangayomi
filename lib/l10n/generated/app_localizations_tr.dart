@@ -11292,7 +11292,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String danmaku_unsure_length(String theirs, String ours) {
-    return 'Emin değil: süresi $theirs, bu video $ours';
+    return 'Süresi $theirs, bu video $ours';
   }
 
   @override
@@ -11301,6 +11301,16 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String danmaku_unsure_name(String name) {
     return 'Emin değil: $name adıyla bulundu';
+  }
+
+  @override
+  String danmaku_lacks_episode(String show) {
+    return '$show var, ama bu bölüm yok';
+  }
+
+  @override
+  String danmaku_video_length(String length) {
+    return 'Bu videonun süresi $length';
   }
 
   @override

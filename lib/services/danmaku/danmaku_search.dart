@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mangayomi/models/danmaku.dart';
 import 'package:mangayomi/services/danmaku/bangumi_data.dart';
@@ -23,7 +24,13 @@ enum DanmakuState { searching, found, unsure, notFound, refused, unreachable }
 
 /// A show that may be the one, and its episodes once they were asked for.
 class _Candidate {
-  _Candidate(this.show, {this.far = 0, this.doubt, this.unlike = false});
+  _Candidate(
+    this.show, {
+    this.far = 0,
+    this.doubt,
+    this.unlike = false,
+    this.another = false,
+  });
 
   final DanmakuShow show;
 
@@ -35,7 +42,13 @@ class _Candidate {
 
   /// It is another kind of show: only its length can tell.
   final bool unlike;
+
+  /// By its name it is another show, or not the season that is asked for.
+  final bool another;
   List<DanmakuEpisode>? list;
+
+  /// Whether nothing speaks against its being the show.
+  bool get certain => doubt == null && !unlike;
 }
 
 /// What one site has for the episode: a row of the page.
@@ -47,6 +60,9 @@ class DanmakuResult {
 
   /// Why an [DanmakuState.unsure] one isn't loaded by itself.
   DanmakuDoubt? doubt;
+
+  /// What was taken or is offered; where nothing is, the [show] the site has
+  /// without this episode, if it has it.
   DanmakuShow? show;
   DanmakuEpisode? episode;
 
@@ -61,11 +77,22 @@ class DanmakuResult {
   String? error;
   int _offset = 0;
 
+  /// The episodes picked by hand in [show] that no number leads to, by what
+  /// each is here ([DanmakuSearch._place]).
+  Map<String, dynamic> _chosen = const {};
+
+  /// It is another cut, taken only while no site shows this one.
+  bool _stopgap = false;
+
   /// The seconds of the site's video before the point where this one starts.
   int _lacks = 0;
 
   /// The shows it is looked for in, the likeliest first.
   List<_Candidate> _candidates = const [];
+
+  /// Whether [show] is surely the one, whatever its episode's length.
+  bool _certain(DanmakuShow? show) =>
+      _candidates.any((one) => one.certain && one.show.id == show?.id);
 
   /// Whether what the site's own search leaves out could not be asked for.
   bool _halfAsked = false;
@@ -127,13 +154,17 @@ class DanmakuSearch extends ChangeNotifier {
   ];
 
   static const _kind = 'danmaku';
-  static const _ofSeason = ['sites', 'name', 'shift'];
+  static const _ofSeason = ['sites', 'name', 'called', 'shift'];
   static const _ahead = 600;
   static const _atOnce = 6;
 
   /// How many shows of one site are looked into.
   static const _shows = 4;
   static const _missKept = Duration(days: 1);
+
+  /// Up to how many hundredths another cut may differ to be taken where no
+  /// site has this one.
+  static const _nearest = 15;
 
   final Future<EpisodeQuery> Function() _ask;
   final ServiceNet _net;
@@ -191,6 +222,13 @@ class DanmakuSearch extends ChangeNotifier {
 
   /// The video's length in seconds, 0 where nobody said.
   int get videoSeconds => _videoSeconds;
+
+  /// Whether [episode] is as long as the video, but for what frames it.
+  bool fits(DanmakuEpisode episode) => sameCut(episode, _videoSeconds);
+
+  /// Whether [title] is but another way to write the [name] looked for.
+  bool isCalled(String title) =>
+      DanmakuWanted([name], 1, typed: name).judge(title) == (true, null);
 
   /// What the sites that are on have so far, in no order.
   List<Danmaku> get comments => _comments ??= [
@@ -355,7 +393,7 @@ class DanmakuSearch extends ChangeNotifier {
 
   Future<DanmakuWanted> _wanted(EpisodeQuery q) async {
     final typed = _memory['name'] as String?;
-    final names = [?typed, ...q.names];
+    final names = [?typed, ?_memory['called'] as String?, ...q.names];
     if (!names.any(isChineseName)) {
       final chinese = (await _names(q))?.chinese ?? await _bangumiName(q);
       if (chinese != null) names.insert(0, chinese);
@@ -404,15 +442,48 @@ class DanmakuSearch extends ChangeNotifier {
     return null;
   }();
 
-  DanmakuPlace? _placeIn(_Candidate one, DanmakuResult result) => placeOf(
-    one.list ?? const [],
-    _asked!,
-    show: one.show,
-    doubt: one.doubt,
-    unlike: one.unlike,
-    seconds: _videoSeconds,
-    offset: result._offset,
-  );
+  DanmakuPlace? _placeIn(_Candidate one, DanmakuResult result) {
+    final list = one.list ?? const <DanmakuEpisode>[];
+    if (_handPicked(result) case final id?) {
+      if (list.firstWhereOrNull((e) => e.id == id) case final episode?) {
+        final lacks = lacksOf(episode, _videoSeconds);
+        return (episode: episode, doubt: null, lacks: lacks);
+      }
+    }
+    return placeOf(
+      list,
+      _asked!,
+      show: one.show,
+      doubt: one.doubt,
+      unlike: one.unlike,
+      seconds: _videoSeconds,
+      offset: result._offset,
+    );
+  }
+
+  /// What a hand pick of this very episode is kept under, where no number
+  /// leads from it to the others.
+  String? get _place => switch (_asked) {
+    EpisodeQuery(:final issue?) => [
+      issue.number ?? '',
+      issue.part,
+      issue.kind,
+      '${issue.fullDay ?? ''}'.split(' ').first,
+    ].join('|'),
+    EpisodeQuery(film: true) => 'film',
+    _ => null,
+  };
+
+  /// The episode picked by hand for this one before.
+  String? _handPicked(DanmakuResult result) =>
+      result._chosen[_place] as String?;
+
+  /// Whether [place] is this very cut, or nobody knows better.
+  bool _exact(DanmakuPlace place, DanmakuResult result) =>
+      _videoSeconds == 0 ||
+      place.episode.seconds == 0 ||
+      fits(place.episode) ||
+      place.episode.id == _handPicked(result);
 
   /// The shows of [platform] that can hold the episode, the likeliest first.
   Future<List<_Candidate>> _candidatesOf(
@@ -451,6 +522,9 @@ class DanmakuSearch extends ChangeNotifier {
               far: far + (kind ? 0 : 5),
               doubt: doubt,
               unlike: !kind,
+              another:
+                  doubt == DanmakuDoubt.name ||
+                  doubt == DanmakuDoubt.season && wanted.saysSeason,
             ),
     ];
     Future<void> ask(DanmakuWanted wanted, Iterable<String> names) async {
@@ -468,7 +542,7 @@ class DanmakuSearch extends ChangeNotifier {
       }
     }
 
-    await ask(wanted, [wanted.query, ?wanted.plainQuery]);
+    await ask(wanted, [wanted.query, ?wanted.seasonQuery, ?wanted.plainQuery]);
     if (!sure()) {
       if (await byId() case final one?) return [one, ...found];
       final others = anime ? (await _names(q))?.others ?? const [] : const [];
@@ -517,9 +591,11 @@ class DanmakuSearch extends ChangeNotifier {
     // Of shows that are doubtful by their name alone one is enough to offer,
     // where nothing but a number could tell it from the others.
     final byNumber = q.issue == null && !q.film;
-    var looked = 0;
+    var looked = 0, nearly = false;
     for (final one in result._candidates) {
-      if (looked == _shows || byNumber && one.doubt != null && looked > 0) {
+      if (looked == _shows ||
+          byNumber && one.doubt != null && looked > 0 ||
+          nearly && !one.certain) {
         break;
       }
       looked++;
@@ -549,7 +625,11 @@ class DanmakuSearch extends ChangeNotifier {
         ];
         place = _placeIn(one, result);
       }
-      if (place != null && place.doubt == null) break;
+      if (place != null && place.doubt == null) {
+        // Another show of that name can have this very cut.
+        if (_exact(place, result)) break;
+        nearly = true;
+      }
     }
     return _best(result);
   }
@@ -570,19 +650,66 @@ class DanmakuSearch extends ChangeNotifier {
     }
   }
 
-  /// What fits best of all that was looked into.
+  /// What fits best of all that was looked into. Beside the show itself
+  /// another one is offered only where the episode says that it is the one.
   (_Candidate, DanmakuPlace)? _best(DanmakuResult result) {
-    (_Candidate, DanmakuPlace)? unsure;
+    final there = result._candidates.any((one) => one.certain);
+    (_Candidate, DanmakuPlace)? nearly, unsure;
     for (final one in result._candidates) {
       final place = _placeIn(one, result);
       if (place == null) continue;
-      if (place.doubt == null) return (one, place);
-      unsure ??= (one, place);
+      if (place.doubt == null) {
+        if (_exact(place, result)) return (one, place);
+        nearly ??= (one, place);
+        continue;
+      }
+      // Of what is called otherwise only its length says that it is the one.
+      final told = _videoSeconds > 0 && place.episode.seconds > 0;
+      if (place.doubt == DanmakuDoubt.name && !told) continue;
+      if (!there || !one.another) unsure ??= (one, place);
     }
-    return unsure;
+    return nearly ?? unsure;
+  }
+
+  /// Where no site has this very video, the one whose length is nearest is
+  /// taken, if it is surely this episode.
+  Future<void> _takeNearest() async {
+    if (_disposed ||
+        _videoSeconds == 0 ||
+        searching ||
+        _results.values.any((r) => r._shown)) {
+      return;
+    }
+    int apart(DanmakuResult r) => (r.seconds - _videoSeconds).abs();
+    final near = [
+      for (final r in results)
+        if (r.on &&
+            r.state == DanmakuState.unsure &&
+            r.doubt == DanmakuDoubt.length &&
+            r._certain(r.show) &&
+            apart(r) * 100 <= _videoSeconds * _nearest)
+          r,
+    ]..sort((a, b) => apart(a) - apart(b));
+    if (near.firstOrNull case final result?) {
+      final platform = _platform(result.site);
+      // One at a time: the other sites come here too.
+      result
+        ..state = DanmakuState.searching
+        .._stopgap = true;
+      try {
+        await _take(platform, result, result.show!, result.episode!, null);
+      } catch (error) {
+        _failed(result, error);
+      }
+    }
   }
 
   Future<void> _find(DanmakuPlatform platform) async {
+    await _findOn(platform);
+    await _takeNearest();
+  }
+
+  Future<void> _findOn(DanmakuPlatform platform) async {
     final site = platform.site;
     final result = _results[site]!;
     try {
@@ -590,6 +717,7 @@ class DanmakuSearch extends ChangeNotifier {
       if (kept?['show'] case final Map saved) {
         result
           .._offset = (kept!['offset'] as num?)?.toInt() ?? 0
+          .._chosen = {...?(kept['episodes'] as Map?)?.cast<String, dynamic>()}
           .._candidates = [_Candidate(DanmakuShow.fromJson(site, saved))]
           ..remembered = true
           ..picked = kept['picked'] == true;
@@ -622,6 +750,7 @@ class DanmakuSearch extends ChangeNotifier {
   /// fits.
   Future<void> _settle(DanmakuPlatform platform, DanmakuResult result) async {
     final turn = ++result._turn;
+    result._stopgap = false;
     bool over() => _replaced(result) || turn != result._turn;
     final q = _asked!;
     final kept = result.remembered;
@@ -649,7 +778,13 @@ class DanmakuSearch extends ChangeNotifier {
       }
     }
     if (found == null) {
-      result.state = DanmakuState.notFound;
+      result
+        ..state = DanmakuState.notFound
+        ..show = result._candidates
+            .where((one) => one.certain)
+            .firstOrNull
+            ?.show
+        ..episode = null;
       return _changed();
     }
     final (one, place) = found;
@@ -693,6 +828,7 @@ class DanmakuSearch extends ChangeNotifier {
   void _remember(DanmakuResult result) => _rememberSite(result.site, {
     'show': result.show!.toJson(),
     if (result._offset != 0) 'offset': result._offset,
+    if (result._chosen.isNotEmpty) 'episodes': result._chosen,
     if (result.picked) 'picked': true,
   });
 
@@ -711,6 +847,15 @@ class DanmakuSearch extends ChangeNotifier {
     result
       .._parts = parts
       ..state = DanmakuState.found;
+    if (!result._stopgap) {
+      for (final other in _results.values.where((r) => r._stopgap)) {
+        other
+          .._stopgap = false
+          ..state = DanmakuState.unsure
+          ..doubt = DanmakuDoubt.length
+          .._clear();
+      }
+    }
     _pump(result);
     _changed();
     return true;
@@ -768,10 +913,9 @@ class DanmakuSearch extends ChangeNotifier {
       }
       _changed(now: had);
       unawaited(
-        _settle(
-          platform,
-          result,
-        ).catchError((Object error) => _failed(result, error)),
+        _settle(platform, result)
+            .catchError((Object error) => _failed(result, error))
+            .then((_) => _takeNearest()),
       );
     }
   }
@@ -896,6 +1040,7 @@ class DanmakuSearch extends ChangeNotifier {
     name.trim().isEmpty
         ? _memory.remove('name')
         : _memory['name'] = name.trim();
+    _memory.remove('called');
     _searchedAs = null;
   });
 
@@ -928,29 +1073,82 @@ class DanmakuSearch extends ChangeNotifier {
     _changed(now: true);
   }
 
-  /// The shows a site has for a title typed by hand.
+  /// The shows a site has for [title], typed by hand or the series' own: the
+  /// one it names first, then its other seasons and what else bears the name,
+  /// each in the site's own order.
   Future<List<DanmakuShow>> shows(DanmakuSite site, String title) async {
     final platform = _platform(site);
-    final beside = _beside(platform, title);
-    final own = await platform.search(title);
-    final ids = {for (final show in own) show.id};
-    return [
-      ...own,
-      for (final show in await beside)
-        if (ids.add(show.id)) show,
-    ];
+    final wanted = DanmakuWanted([title], 1, typed: title);
+    int rank(DanmakuShow show) =>
+        switch (wanted.rate(show.title, year: show.year)) {
+          (far: final int far, doubt: null) => far,
+          (far: _?, doubt: DanmakuDoubt.season) => 10,
+          _ => wanted.holds(show.title) ? 11 : 12,
+        };
+    final found = <String, DanmakuShow>{};
+    for (final name in {title, ?wanted.seasonQuery, ?wanted.plainQuery}) {
+      final beside = _beside(platform, name);
+      try {
+        for (final show in [...await platform.search(name), ...await beside]) {
+          found.putIfAbsent(show.id, () => show);
+        }
+      } catch (_) {
+        if (found.isEmpty) rethrow;
+      }
+      if (found.values.any((show) => rank(show) < 10)) break;
+    }
+    return found.values.sortedByCompare(rank, (a, b) => a - b);
   }
 
-  /// The episodes of one of those, around the one that plays.
-  Future<List<DanmakuEpisode>> episodesOf(DanmakuShow show) async {
+  /// The episodes of [show] for a hand to pick from: those around the one that
+  /// plays as soon as they are there, then all there are.
+  Stream<List<DanmakuEpisode>> episodesOf(DanmakuShow show) async* {
     await _rows();
-    final q = _asked;
-    return _platform(show.site).episodes(
-      show,
-      around: show.isA == ShowKind.variety ? null : q?.episode,
-      issue: q?.issue,
+    final platform = _platform(show.site), issue = _asked?.issue;
+    final around = switch (_asked?.episode) {
+      // Bilibili's whole list is one answer.
+      final number?
+          when show.isA != ShowKind.variety &&
+              show.site != DanmakuSite.bilibili =>
+        number + _offsetOf(show),
+      _ => null,
+    };
+    final near = await platform.episodes(show, around: around, issue: issue);
+    final whole = around == null && issue == null;
+    if (whole || near.isNotEmpty) yield _inOrder(show, near);
+    if (whole) return;
+    try {
+      final all = await platform.episodes(show);
+      final ids = {for (final e in all) e.id};
+      final more = near.where((e) => !ids.contains(e.id));
+      yield _inOrder(show, [...all, ...more]);
+    } catch (error) {
+      if (near.isEmpty) rethrow;
+      AppLogger.log('[danmaku] all of ${platform.site.label}: $error');
+    }
+  }
+
+  /// A series by its numbers, issues by their days, what has none behind them.
+  static List<DanmakuEpisode> _inOrder(
+    DanmakuShow show,
+    List<DanmakuEpisode> list,
+  ) {
+    if (show.numbers(list)) {
+      return list.sortedBy<num>((e) => e.number ?? double.infinity);
+    }
+    // Of one day's rows a list that begins with the newest has the last first.
+    final days = [for (final e in list) ?e.day];
+    final falls = days.isNotEmpty && days.first.isAfter(days.last);
+    return (falls ? list.reversed : list).sortedBy(
+      (e) => e.day ?? DateTime.utc(9999),
     );
   }
+
+  /// How far the numbers of [show] were set off by hand.
+  int _offsetOf(DanmakuShow show) => switch (_results[show.site]) {
+    final result? when result.show?.id == show.id => result._offset,
+    _ => 0,
+  };
 
   /// The one of [episodes] of [show], which was picked by hand, that is this
   /// one, though perhaps in another cut.
@@ -961,13 +1159,34 @@ class DanmakuSearch extends ChangeNotifier {
       _asked!,
       show: show,
       seconds: _videoSeconds,
+      offset: _offsetOf(show),
     );
     return place?.doubt == DanmakuDoubt.issue ? null : place?.episode;
   }
 
+  /// Where in [episodes] to look for this one, where none is surely it: at its
+  /// number, or at the day nearest to its own.
+  int nearestTo(List<DanmakuEpisode> episodes) {
+    final day = _asked?.issue?.fullDay, number = _asked?.episode;
+    int? far(DanmakuEpisode e) => day != null
+        ? e.day?.difference(day).inDays.abs()
+        : number == null || e.number == null
+        ? null
+        : (e.number! - number).abs();
+    var at = 0;
+    int? least;
+    for (final (i, episode) in episodes.indexed) {
+      if (far(episode) case final apart? when apart < (least ?? apart + 1)) {
+        (at, least) = (i, apart);
+      }
+    }
+    return at;
+  }
+
   /// Takes [episode] of [show], which wins from now on; how far its number is
-  /// from the series' own is kept for the other episodes. [typed] is what was
-  /// searched for, asked of the other sites too.
+  /// from the series' own is kept for the other episodes. The sites that have
+  /// not found it are asked for the show by the name it has here, and for what
+  /// was [typed].
   Future<void> pick(
     DanmakuShow show,
     DanmakuEpisode episode, {
@@ -976,17 +1195,33 @@ class DanmakuSearch extends ChangeNotifier {
     await _rows();
     final number = _asked!.episode, theirs = episode.number;
     final platform = _platform(show.site);
+    final named = typed != null && typed.trim().isNotEmpty;
+    // A special's show is not the series'.
+    final another =
+        (named || !(_results[show.site]?._certain(show) ?? false)) &&
+        (number != null || film || anIssue);
+    final before = (_memory['sites'] as Map?)?[show.site.name] as Map?;
     final result = DanmakuResult(show.site)
       ..picked = true
       ..on = true
-      .._offset = number == null || theirs == null ? 0 : theirs - number;
+      ..show = show
+      ..episode = episode
+      ..seconds = episode.seconds
+      .._offset = number == null || theirs == null ? 0 : theirs - number
+      .._chosen = {
+        if ((before?['show'] as Map?)?['id'] == show.id)
+          ...?(before?['episodes'] as Map?)?.cast<String, dynamic>(),
+        ?_place: episode.id,
+      };
     _results[show.site] = result;
     _choose(() {
-      if (typed != null && typed.trim().isNotEmpty) {
-        _memory['name'] = typed.trim();
-      }
+      if (named) _memory['name'] = typed.trim();
+      if (another) _memory['called'] = firstName(show.title);
       _memory['off'] = (_off..remove(show.site.name)).toList();
     });
+    // Whether or not its comments arrive.
+    _remember(result);
+    if (another) _askOthers(show.site);
     try {
       final framed = await _framed(platform, show, episode);
       if (_replaced(result)) return;
@@ -1000,10 +1235,30 @@ class DanmakuSearch extends ChangeNotifier {
     _changed(now: true);
   }
 
-  /// Drops what was remembered for [site] and searches it again.
+  /// Asks the sites but [but] again that have not surely found the episode.
+  void _askOthers(DanmakuSite but) {
+    for (final platform in platforms) {
+      final site = platform.site;
+      if (site == but || (_results[site]?.picked ?? false)) continue;
+      if (_results[site]?.state
+          case DanmakuState.searching ||
+              DanmakuState.unsure ||
+              DanmakuState.notFound) {
+        _rememberSite(site, null);
+        _results[site] = DanmakuResult(site)..on = !_off.contains(site.name);
+        unawaited(_find(platform));
+      }
+    }
+    _changed(now: true);
+  }
+
+  /// Drops what was picked for [site] and searches it again by the series' own
+  /// names.
   Future<void> forget(DanmakuSite site) async {
     await _rows();
     _rememberSite(site, null, byHand: true);
+    _memory.remove('called');
+    _keep();
     await retry(site);
   }
 

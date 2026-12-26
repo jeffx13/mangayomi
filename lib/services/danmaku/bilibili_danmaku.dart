@@ -139,11 +139,11 @@ class BilibiliDanmaku extends DanmakuPlatform {
             id: '${r['season_id']}',
             title: plainText('${r['title']}'),
             kind: '${r['season_type_name'] ?? ''}',
-            year: r['pubtime'] is int
-                ? DateTime.fromMillisecondsSinceEpoch(
-                    (r['pubtime'] as int) * 1000,
-                  ).year
-                : null,
+            year: switch (r['pubtime']) {
+              final int time when time > 0 =>
+                DateTime.fromMillisecondsSinceEpoch(time * 1000).year,
+              _ => null,
+            },
             episodeCount: (r['eps'] as List?)?.length,
             cover: '${r['cover'] ?? ''}',
           ),

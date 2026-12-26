@@ -10688,7 +10688,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String danmaku_unsure_length(String theirs, String ours) {
-    return '不确定：它长 $theirs，本视频长 $ours';
+    return '它长 $theirs，本视频长 $ours';
   }
 
   @override
@@ -10697,6 +10697,16 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String danmaku_unsure_name(String name) {
     return '不确定：找到的是《$name》';
+  }
+
+  @override
+  String danmaku_lacks_episode(String show) {
+    return '有《$show》，但没有这一集';
+  }
+
+  @override
+  String danmaku_video_length(String length) {
+    return '本视频长 $length';
   }
 
   @override

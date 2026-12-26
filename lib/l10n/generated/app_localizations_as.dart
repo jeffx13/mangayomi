@@ -11259,7 +11259,7 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String danmaku_unsure_length(String theirs, String ours) {
-    return 'নিশ্চিত নহয়: ই $theirs দীঘল, এই ভিডিঅ\' $ours';
+    return 'ই $theirs দীঘল, এই ভিডিঅ\' $ours';
   }
 
   @override
@@ -11268,6 +11268,16 @@ class AppLocalizationsAs extends AppLocalizations {
   @override
   String danmaku_unsure_name(String name) {
     return 'নিশ্চিত নহয়: $name নামেৰে পোৱা গৈছে';
+  }
+
+  @override
+  String danmaku_lacks_episode(String show) {
+    return '$show আছে, কিন্তু এই খণ্ড নাই';
+  }
+
+  @override
+  String danmaku_video_length(String length) {
+    return 'এই ভিডিঅ’ $length দীঘল';
   }
 
   @override

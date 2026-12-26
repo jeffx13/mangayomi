@@ -11438,7 +11438,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String danmaku_unsure_length(String theirs, String ours) {
-    return 'Incerto: dura $theirs, este vídeo $ours';
+    return 'Dura $theirs, este vídeo $ours';
   }
 
   @override
@@ -11447,6 +11447,16 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String danmaku_unsure_name(String name) {
     return 'Incerto: encontrado como $name';
+  }
+
+  @override
+  String danmaku_lacks_episode(String show) {
+    return '$show existe, mas não este episódio';
+  }
+
+  @override
+  String danmaku_video_length(String length) {
+    return 'Este vídeo dura $length';
   }
 
   @override
@@ -22903,7 +22913,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String danmaku_unsure_length(String theirs, String ours) {
-    return 'Incerto: dura $theirs, este vídeo $ours';
+    return 'Dura $theirs, este vídeo $ours';
   }
 
   @override
@@ -22912,6 +22922,16 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String danmaku_unsure_name(String name) {
     return 'Incerto: encontrado como $name';
+  }
+
+  @override
+  String danmaku_lacks_episode(String show) {
+    return '$show está lá, mas não este episódio';
+  }
+
+  @override
+  String danmaku_video_length(String length) {
+    return 'Este vídeo dura $length';
   }
 
   @override

@@ -11307,7 +11307,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String danmaku_unsure_length(String theirs, String ours) {
-    return 'Belum pasti: panjangnya $theirs, video ini $ours';
+    return 'Panjangnya $theirs, video ini $ours';
   }
 
   @override
@@ -11316,6 +11316,16 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String danmaku_unsure_name(String name) {
     return 'Belum pasti: ditemukan sebagai $name';
+  }
+
+  @override
+  String danmaku_lacks_episode(String show) {
+    return '$show ada, tetapi bukan episode ini';
+  }
+
+  @override
+  String danmaku_video_length(String length) {
+    return 'Panjang video ini $length';
   }
 
   @override

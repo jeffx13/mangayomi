@@ -46,6 +46,7 @@ final _seasonMarks = [
   RegExp(r'第\s*([0-9]{1,2}|[一二三四五六七八九十]{1,3})\s*[季部期]'),
   RegExp(r'\bseason\s*([0-9]{1,2})\b', caseSensitive: false),
   RegExp(r'\b([0-9]{1,2})(?:st|nd|rd|th)\s+season\b', caseSensitive: false),
+  RegExp(r'(?<![a-z0-9])s([0-9]{1,2})(?![a-z0-9])', caseSensitive: false),
 ];
 
 /// A number in place of a season, which may as well belong to the name.
@@ -89,6 +90,9 @@ List<_Reading> _readings(String name) {
 
 /// 甄嬛传(别名:后宫甄嬛传), as Youku calls a show by both its names.
 final _alias = RegExp(r'[(（]\s*别名\s*[:：]\s*([^)）]+)[)）]');
+
+/// [title] without the second name that stands behind it.
+String firstName(String title) => title.replaceFirst(_alias, '').trim();
 
 /// Another cut of a show, or something beside it, under nearly its name.
 final _otherCut = RegExp(
@@ -154,6 +158,18 @@ class DanmakuWanted {
         : text;
   }
 
+  /// The [query] with its season written out, 现在就出发 第4季 for 现在就出发4,
+  /// for a site that takes the number for a part of the name; null where it
+  /// has none.
+  String? get seasonQuery {
+    final text = simplified(_name);
+    final said = _readings(text).last;
+    final season = said.season;
+    if (season == null || season < 2 || said.rest.isNotEmpty) return null;
+    final written = '${said.base} 第$season季';
+    return bareName(written) == bareName(text) ? null : written;
+  }
+
   /// The same, where [others] are names of it too.
   DanmakuWanted calledAlso(List<String> others) => DanmakuWanted(
     [...names, ...others],
@@ -192,6 +208,15 @@ class DanmakuWanted {
     return (far != null, doubt);
   }
 
+  /// Whether what is asked says which season it is.
+  late final bool saysSeason = season > 1 || _own.any((r) => r.season != null);
+
+  /// Whether [candidate] bears the show's name, whatever else it says.
+  bool holds(String candidate) {
+    final name = bareName(candidate);
+    return _own.any((mine) => name.contains(mine.base));
+  }
+
   /// [judge], and how far the name is from what is asked, null for no: the
   /// nearest of a site's shows is looked into first.
   ({int? far, DanmakuDoubt? doubt}) rate(String candidate, {int? year}) {
@@ -222,18 +247,23 @@ class DanmakuWanted {
       }
     }
     if (best != null) return best;
-    final near = _own.any(
+    bool any(bool Function(String mine, String their) alike) => _own.any(
       (mine) => theirs.any(
         (their) =>
             mine.base.length > 1 &&
             their.base.length > 1 &&
-            (their.base.contains(mine.base) ||
-                mine.base.startsWith(their.base)),
+            alike(mine.base, their.base),
       ),
     );
-    return near
-        ? (far: 3 + _years(year, this.year), doubt: DanmakuDoubt.name)
-        : (far: null, doubt: null);
+    // 奔跑吧 lacks more of 奔跑吧大湾区篇 than what only says more than that.
+    final more = any((mine, their) => their.contains(mine))
+        ? 4
+        : any((mine, their) => mine.startsWith(their))
+        ? 6
+        : null;
+    return more == null
+        ? (far: null, doubt: null)
+        : (far: more + _years(year, this.year), doubt: DanmakuDoubt.name);
   }
 
   static int _years(int? a, int? b) =>

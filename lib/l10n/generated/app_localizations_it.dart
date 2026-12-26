@@ -11443,7 +11443,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String danmaku_unsure_length(String theirs, String ours) {
-    return 'Non sicuro: dura $theirs, questo video $ours';
+    return 'Dura $theirs, questo video $ours';
   }
 
   @override
@@ -11452,6 +11452,16 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String danmaku_unsure_name(String name) {
     return 'Non sicuro: trovato come $name';
+  }
+
+  @override
+  String danmaku_lacks_episode(String show) {
+    return '$show c’è, ma non questo episodio';
+  }
+
+  @override
+  String danmaku_video_length(String length) {
+    return 'Questo video dura $length';
   }
 
   @override

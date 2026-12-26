@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:mangayomi/models/danmaku.dart';
 import 'package:mangayomi/services/danmaku/danmaku_names.dart';
 import 'package:mangayomi/services/danmaku/danmaku_platform.dart';
@@ -121,6 +122,28 @@ class MangoDanmaku extends DanmakuPlatform {
       list.add(episode);
     }
     return list;
+  }
+
+  /// Where its opening is over and its ending starts, among the points that
+  /// name its scenes.
+  @override
+  Future<DanmakuEpisode> framed(
+    DanmakuShow show,
+    DanmakuEpisode episode,
+  ) async {
+    final j = await net.json(
+      Uri.parse(
+        'https://mobile-stream.api.mgtv.com/v1/video/source'
+        '?videoId=${episode.id}&clipId=${show.id}&appVersion=9.3.3'
+        '&osType=android&did=0&_support=10100001',
+      ),
+    );
+    int at(int type) => switch ((j['data']?['point'] as List? ?? const [])
+        .firstWhereOrNull((point) => point['pointType'] == type)) {
+      {'pointStart': final int second} => second,
+      _ => 0,
+    };
+    return episode.timed(begins: at(1), ends: at(2));
   }
 
   @override

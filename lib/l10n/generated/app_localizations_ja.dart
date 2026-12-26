@@ -10774,7 +10774,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String danmaku_unsure_length(String theirs, String ours) {
-    return '不確か：長さ $theirs、この動画は $ours';
+    return '長さ $theirs、この動画は $ours';
   }
 
   @override
@@ -10783,6 +10783,16 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String danmaku_unsure_name(String name) {
     return '不確か：「$name」として見つかりました';
+  }
+
+  @override
+  String danmaku_lacks_episode(String show) {
+    return '「$show」はありますが、この回はありません';
+  }
+
+  @override
+  String danmaku_video_length(String length) {
+    return 'この動画の長さは $length';
   }
 
   @override

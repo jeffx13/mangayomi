@@ -11282,7 +11282,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String danmaku_unsure_length(String theirs, String ours) {
-    return 'पक्का नहीं: इसकी लंबाई $theirs है, इस वीडियो की $ours';
+    return 'इसकी लंबाई $theirs है, इस वीडियो की $ours';
   }
 
   @override
@@ -11291,6 +11291,16 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String danmaku_unsure_name(String name) {
     return 'पक्का नहीं: $name नाम से मिला';
+  }
+
+  @override
+  String danmaku_lacks_episode(String show) {
+    return '$show है, पर यह एपिसोड नहीं';
+  }
+
+  @override
+  String danmaku_video_length(String length) {
+    return 'इस वीडियो की लंबाई $length है';
   }
 
   @override

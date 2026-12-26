@@ -11161,7 +11161,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String danmaku_unsure_length(String theirs, String ours) {
-    return 'ไม่แน่ใจ: ยาว $theirs วิดีโอนี้ยาว $ours';
+    return 'ยาว $theirs วิดีโอนี้ยาว $ours';
   }
 
   @override
@@ -11170,6 +11170,16 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String danmaku_unsure_name(String name) {
     return 'ไม่แน่ใจ: พบในชื่อ $name';
+  }
+
+  @override
+  String danmaku_lacks_episode(String show) {
+    return 'มี $show แต่ไม่มีตอนนี้';
+  }
+
+  @override
+  String danmaku_video_length(String length) {
+    return 'วิดีโอนี้ยาว $length';
   }
 
   @override

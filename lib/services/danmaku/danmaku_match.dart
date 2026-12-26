@@ -13,12 +13,17 @@ typedef DanmakuPlace = ({
 });
 
 /// How a site's video compares with one of the same name by their lengths:
-/// the very same, one cut, another, or nobody knows.
-enum _Length { very, alike, other, unknown }
+/// the very same, one cut, nearly one, another, a piece of it, or nobody
+/// knows.
+enum _Length { very, alike, near, other, piece, unknown }
 
 /// Lengths up to this far apart, in seconds, are one cut of a video, those of
 /// [_very] the very same one, below [_telling] every trailer is alike.
 const _slack = 90, _very = 5, _telling = 600;
+
+/// Up to this far apart, and a twentieth of the whole, a video differs in what
+/// frames it: a sponsor's words, a notice, an advertisement.
+const _nearly = 300;
 
 /// How well a copy without its opening and ending has to fit what is left.
 const _frameSlack = 20;
@@ -41,7 +46,10 @@ const _credits = 480;
       return (_Length.alike, from);
     }
   }
-  return (_Length.other, 0);
+  if (site.seconds * 3 < seconds) return (_Length.piece, 0);
+  return apart <= _nearly && apart * 20 <= seconds
+      ? (_Length.near, 0)
+      : (_Length.other, 0);
 }
 
 /// Whether a video of [seconds] could be the site's [episode] without its
@@ -50,6 +58,14 @@ bool mayBeCut(DanmakuEpisode episode, int seconds) =>
     seconds > 0 &&
     episode.seconds - seconds > _slack &&
     episode.begins + episode.ends == 0;
+
+/// Whether a video of [seconds] is the site's [episode] in one cut, with or
+/// without its opening and ending.
+bool sameCut(DanmakuEpisode episode, int seconds) =>
+    switch (_compare(episode, seconds).$1) {
+      _Length.very || _Length.alike => true,
+      _ => false,
+    };
 
 /// The seconds of [episode] that a video of [seconds] does without at the
 /// start.
@@ -102,7 +118,11 @@ DanmakuPlace? placeOf(
   if (issue != null) return _issue(list, issue, show, doubt, seconds);
   final asked = q.episode;
   if (asked == null) return null;
-  final byNumber = {for (final e in list) ?e.number: e};
+  final byNumber = <int, DanmakuEpisode>{};
+  for (final e in list) {
+    // An extra can bear its episode's number, behind it.
+    if (e.number case final number?) byNumber.putIfAbsent(number, () => e);
+  }
   // Some sources count a variety show's issues as episodes.
   if (byNumber.isEmpty) {
     final counted = ShowIssue(number: asked + offset);
@@ -113,9 +133,11 @@ DanmakuPlace? placeOf(
       : episodeOf(byNumber, asked);
   if (found == null) return null;
   final (length, lacks) = _compare(found, seconds);
+  // All the site has of it is a preview.
+  if (length == _Length.piece) return null;
   if (doubt != null) {
     // Neither its name nor its length: another show.
-    if (length == _Length.other) return null;
+    if (length == _Length.other || length == _Length.near) return null;
     // Episodes of anime are all of one length, which tells nothing.
     final same =
         doubt == DanmakuDoubt.name &&
@@ -150,13 +172,13 @@ DanmakuPlace? _film(
     return (b.seconds - seconds).abs() < (a.seconds - seconds).abs() ? b : a;
   });
   final (length, lacks) = _compare(found, seconds);
+  if (length == _Length.piece) return null;
   if (doubt != null) {
     return switch (length) {
       _Length.very => (episode: found, doubt: null, lacks: lacks),
-      _Length.other => null,
-      // Some trailer, which nothing says is this film.
-      _Length.unknown when seconds > 0 => null,
-      _ => (episode: found, doubt: doubt, lacks: lacks),
+      _Length.alike => (episode: found, doubt: doubt, lacks: lacks),
+      // Nothing says that it is this film.
+      _ => null,
     };
   }
   final less = found.seconds - seconds;
@@ -195,11 +217,14 @@ DanmakuPlace? _issue(
   DanmakuPlace? best;
   // Below one it is not worth offering.
   var most = 0, several = false, best0 = _Length.unknown;
+  // Taken for its kind and its length alone, which another may share.
+  var byKind = false;
   int? before;
   for (final (episode, issue) in rows) {
     if (!issue.extra && issue.number != null) before = issue.number;
     final days = wanted.daysFrom(issue);
     final (length, lacks) = _compare(episode, seconds);
+    if (length == _Length.piece) continue;
     final very = length == _Length.very;
     final kind = all.isEmpty ? issue.kind : all;
     final extra = kind.isNotEmpty;
@@ -237,14 +262,19 @@ DanmakuPlace? _issue(
     if (wanted.part.isNotEmpty &&
         issue.part.isNotEmpty &&
         _halves.contains(wanted.part[0]) == _halves.contains(issue.part[0])) {
+      // The other half is not this one, though much about it is alike.
+      if (wanted.part != issue.part && !very) continue;
       score += wanted.part == issue.part ? 2 : -6;
     }
     score += switch (length) {
       _Length.very => 5,
       _Length.alike => 2,
+      _Length.near => 1,
       _Length.other => -3,
-      _Length.unknown => 0,
+      _ => 0,
     };
+    // Of a show that may be another one, an issue of another day is.
+    if (doubt != null && days != null && days > 3 && !very) continue;
     if (score < most) continue;
     if (score == most) {
       if (best == null) continue;
@@ -263,9 +293,17 @@ DanmakuPlace? _issue(
       DanmakuDoubt.season => near,
       _ => near && (very || length == _Length.alike),
     };
+    // 新年特辑 is what both call it, and it is as long.
+    byKind =
+        !told &&
+        doubt == null &&
+        wanted.extra &&
+        kind == wanted.kind &&
+        length == _Length.alike &&
+        (wanted.number == null || (issue.number ?? before) == null);
     // The very same length says it where the site calls it something else.
     final surely =
-        alike && told ||
+        alike && (told || byKind) ||
         very && doubt != DanmakuDoubt.name && (days == null || days <= 3);
     best = (
       episode: episode,
@@ -274,6 +312,13 @@ DanmakuPlace? _issue(
     );
   }
   if (best == null) return null;
+  if (byKind && several) {
+    return (
+      episode: best.episode,
+      doubt: DanmakuDoubt.issue,
+      lacks: best.lacks,
+    );
+  }
   if (best.doubt != null) {
     // Neither what it is called nor its length: nothing to offer.
     return best0 == _Length.other ? null : best;

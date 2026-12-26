@@ -10789,7 +10789,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String danmaku_unsure_length(String theirs, String ours) {
-    return '확실하지 않음: 길이 $theirs, 이 영상은 $ours';
+    return '길이 $theirs, 이 영상은 $ours';
   }
 
   @override
@@ -10798,6 +10798,16 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String danmaku_unsure_name(String name) {
     return '확실하지 않음: $name(으)로 찾음';
+  }
+
+  @override
+  String danmaku_lacks_episode(String show) {
+    return '$show은(는) 있지만 이 회차는 없음';
+  }
+
+  @override
+  String danmaku_video_length(String length) {
+    return '이 영상의 길이는 $length';
   }
 
   @override

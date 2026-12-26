@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:mangayomi/services/crash_report.dart';
+import 'package:mangayomi/services/http/doh/doh_providers.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/utils/constant.dart';
 
@@ -39,17 +40,32 @@ class ServiceFailure implements Exception {
 }
 
 /// The requests of one search service, through the app's own client and with a
-/// browser's name; a connection that fails is tried once more.
+/// browser's name; a connection that fails is tried once more, its address
+/// asked for elsewhere: a router can fail to look up a site for minutes.
 class ServiceNet {
-  ServiceNet({http.Client? client, this.limit = const Duration(seconds: 8)})
-    : _given = client;
+  /// [elsewhere] is what asks for the addresses the network doesn't know.
+  ServiceNet({
+    http.Client? client,
+    this._elsewhere,
+    this.limit = const Duration(seconds: 8),
+  }) : _given = client;
 
-  final http.Client? _given;
+  final http.Client? _given, _elsewhere;
   final Duration limit;
 
-  http.Client get _client =>
-      _given ??
-      MClient.httpClient(dnsSettings: MClient.dnsOf(MClient.dohProvider));
+  /// The hosts whose address had to be asked for elsewhere.
+  static final _unfound = <String>{};
+
+  http.Client _clientFor(Uri uri) {
+    final unfound = _unfound.contains(uri.host);
+    return (unfound ? _elsewhere : null) ??
+        _given ??
+        MClient.httpClient(
+          dnsSettings: MClient.dnsOf(
+            MClient.dohProvider ?? (unfound ? DoHProviders.cloudflare : null),
+          ),
+        );
+  }
 
   Future<http.Response> send(
     Uri uri, {
@@ -71,7 +87,7 @@ class ServiceNet {
             request.body = jsonEncode(body);
           }
         }
-        return await _client
+        return await _clientFor(uri)
             .send(request)
             .then(http.Response.fromStream)
             .timeout(within ?? limit);
@@ -80,6 +96,7 @@ class ServiceNet {
         if (attempt > 0 || failure.trouble != ServiceTrouble.unreachable) {
           throw failure;
         }
+        _unfound.add(uri.host);
       }
     }
   }

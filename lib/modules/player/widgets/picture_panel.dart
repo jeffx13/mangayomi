@@ -91,19 +91,19 @@ class _PicturePlace extends StatelessWidget {
             margin + (beside ? endSafe : 0),
             margin + foot,
           ),
-          child: beside
-              ? SizedBox(
-                  width: (size.width * 0.4).clamp(300.0, 380.0),
-                  height: size.height - safe.top - foot - margin * 2,
-                  child: panel,
-                )
-              : ConstrainedBox(
-                  constraints: BoxConstraints(
+          // One widget for both, or the panel starts anew when the device turns.
+          child: ConstrainedBox(
+            constraints: beside
+                ? BoxConstraints.tightFor(
+                    width: (size.width * 0.4).clamp(300.0, 380.0),
+                    height: size.height - safe.top - foot - margin * 2,
+                  )
+                : BoxConstraints(
                     maxWidth: 560,
                     maxHeight: tallest > 280 ? tallest : 280,
                   ),
-                  child: panel,
-                ),
+            child: panel,
+          ),
         ),
       ),
     );
