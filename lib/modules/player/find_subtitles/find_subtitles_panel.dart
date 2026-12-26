@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/modules/player/lines/word_at.dart';
 import 'package:mangayomi/modules/player/find_subtitles/subtitle_keys_rows.dart';
@@ -20,6 +21,7 @@ import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
 import 'package:mangayomi/services/http/service_net.dart';
 import 'package:mangayomi/services/local_books/local_folders.dart';
 import 'package:mangayomi/services/subtitles/cinemeta.dart';
+import 'package:mangayomi/services/subtitles/subhd_source.dart';
 import 'package:mangayomi/services/subtitles/subtitle_options.dart';
 import 'package:mangayomi/services/subtitles/subtitle_search.dart';
 import 'package:mangayomi/services/subtitles/subtitle_source.dart';
@@ -149,6 +151,7 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
       imdb: imdb,
       options: _options,
     )..addListener(_redraw);
+    search.openPage = _openPage;
     setState(() {
       _search = search;
       _page = _Page.files;
@@ -156,6 +159,24 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
       _error = null;
     });
     unawaited(search.search());
+  }
+
+  /// The page a file is had on, with the video waiting behind it.
+  Future<Uri?> _openPage(SubtitleHit hit) async {
+    final player = widget.player;
+    final playing = player.state.playing;
+    if (playing) await player.pause();
+    if (!mounted) return null;
+    final given = await context.push<Object>(
+      '/mangawebview',
+      extra: {
+        'url': '${hit.url}',
+        'title': hit.source.label,
+        'take': SubhdSource.script,
+      },
+    );
+    if (playing) unawaited(player.play());
+    return given is String ? Uri.tryParse(given) : null;
   }
 
   Future<void> _run(Future<void> Function(bool Function() current) load) async {
@@ -863,10 +884,12 @@ class _FindSubtitlesPanelState extends ConsumerState<FindSubtitlesPanel> {
     final about = [
       if (fits) l10n.subtitle_fits,
       hit.source.label,
+      hit.note,
       hit.format.toUpperCase(),
       if (length != null)
         '${length ~/ 60000}:${(length ~/ 1000 % 60).toString().padLeft(2, '0')}',
       if (hit.hearingImpaired) l10n.subtitle_hearing,
+      if (hit.onPage) l10n.subtitle_on_page,
     ].where((s) => s.isNotEmpty).join(' · ');
     final problem = switch (hit.problem) {
       SubtitleProblem.broken => l10n.subtitle_broken,

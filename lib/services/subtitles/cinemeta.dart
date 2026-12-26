@@ -25,9 +25,21 @@ class CinemetaTitle {
   final String imdb, name;
   final bool film;
   final String? poster, years;
+
+  /// The name with the year it began.
+  String get label =>
+      [name, ?RegExp(r'\d{4}').firstMatch(years ?? '')?[0]].join(' · ');
 }
 
 typedef CinemetaEpisode = ({int season, int episode, String name});
+
+/// What a series is: its [episodes] in order, whether it is [drawn], and how
+/// many [minutes] an episode takes.
+typedef CinemetaSeries = ({
+  List<CinemetaEpisode> episodes,
+  bool drawn,
+  int? minutes,
+});
 
 /// Titles and episodes by name, in any language, with no key.
 class Cinemeta {
@@ -53,31 +65,45 @@ class Cinemeta {
       (await net.json(Uri.parse('$_host/meta/series/$imdb.json')))['meta']
           as Map?;
 
-  Future<List<CinemetaEpisode>> episodes(String imdb) async {
+  Future<List<CinemetaEpisode>> episodes(String imdb) async =>
+      (await series(imdb)).episodes;
+
+  Future<CinemetaSeries> series(String imdb) async {
     final meta = await _meta(imdb);
-    return [
-      for (final v in meta?['videos'] as List? ?? const [])
-        if (v['season'] is int && v['episode'] is int)
-          (
-            season: v['season'] as int,
-            episode: v['episode'] as int,
-            name: '${v['name'] ?? v['title'] ?? ''}',
+    final time = RegExp(r'(?:(\d+)\s*h)?\s*(?:(\d+)\s*min)?')
+        .firstMatch('${meta?['runtime'] ?? ''}');
+    final minutes =
+        60 * int.parse(time?[1] ?? '0') + int.parse(time?[2] ?? '0');
+    return (
+      episodes:
+          [
+            for (final v in meta?['videos'] as List? ?? const [])
+              if (v['season'] is int && v['episode'] is int)
+                (
+                  season: v['season'] as int,
+                  episode: v['episode'] as int,
+                  name: '${v['name'] ?? v['title'] ?? ''}',
+                ),
+          ]..sort(
+            (a, b) => a.season != b.season
+                ? a.season.compareTo(b.season)
+                : a.episode.compareTo(b.episode),
           ),
-    ]..sort(
-      (a, b) => a.season != b.season
-          ? a.season.compareTo(b.season)
-          : a.episode.compareTo(b.episode),
+      drawn: _isDrawn(meta),
+      minutes: minutes > 0 ? minutes : null,
     );
   }
 
+  static bool _isDrawn(Map? meta) => '${meta?['genres']}'.contains('Animation');
+
   /// The title [q] means. Where several shows share a name, the one that has
-  /// the episode, and for anime the drawn one.
+  /// the episode, and is drawn or not as the source says.
   Future<CinemetaTitle?> find(EpisodeQuery q) async {
     final found = await search(q.title, film: q.film);
     if (found.isEmpty) return null;
-    final anime = q.malId != null || q.aniListId != null;
+    final drawn = q.isAnime;
     final number = q.episode ?? 0;
-    if (q.film || !(anime || number > 30)) return found.first;
+    if (q.film || drawn == null && number <= 30) return found.first;
     final some = found.take(3).toList();
     final metas = await Future.wait([
       for (final title in some)
@@ -89,8 +115,9 @@ class Cinemeta {
       final regular = (meta['videos'] as List? ?? const [])
           .where((v) => (v['season'] ?? 0) > 0)
           .length;
-      final drawn = '${meta['genres']}'.contains('Animation');
-      if (regular >= number && (!anime || drawn)) return some[i];
+      if (regular >= number && (drawn == null || _isDrawn(meta) == drawn)) {
+        return some[i];
+      }
     }
     return found.first;
   }

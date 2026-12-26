@@ -170,4 +170,34 @@ void main() {
       expect(kept.endOf(_length, automatic: true), _length);
     });
   });
+
+  test('times marked in another cut are left out', () {
+    const length = Duration(minutes: 45);
+    List<(SkipPart, int, int, bool)> read(Object? agreed, Object? marked) => [
+      for (final s in readMarkedTimes(agreed, marked, length))
+        (s.part, s.start.inSeconds, s.end.inSeconds, s.mixed),
+    ];
+    expect(
+      read({
+        'intro': [
+          {'start_ms': 1500000, 'end_ms': 1590000},
+          {'start_ms': 90000, 'end_ms': 180000},
+        ],
+        'credits': [
+          {'start_ms': 2580000, 'end_ms': null},
+        ],
+      }, null),
+      [
+        (SkipPart.opening, 90, 180, false),
+        (SkipPart.ending, 2580, 2700, false),
+      ],
+    );
+    expect(
+      read(null, {
+        'intro': {'start_ms': 0, 'end_ms': 95000, 'submission_count': 1},
+        'outro': {'start_ms': 2710000, 'end_ms': 2800000},
+      }),
+      [(SkipPart.opening, 0, 95, true)],
+    );
+  });
 }

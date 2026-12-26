@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/models/skip_times.dart';
+import 'package:mangayomi/modules/player/find_subtitles/subtitle_providers.dart';
 import 'package:mangayomi/modules/player/mixins/anime_skip_mixin.dart';
 import 'package:mangayomi/modules/player/utils/series_picks.dart';
 import 'package:mangayomi/modules/player/widgets/settings/number_wheel.dart';
@@ -11,15 +12,15 @@ import 'package:mangayomi/modules/player/widgets/settings/settings_rows.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
-import 'package:mangayomi/services/discovery/discovery_media.dart';
 import 'package:mangayomi/services/discovery/show_search.dart';
 import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
+import 'package:mangayomi/services/subtitles/cinemeta.dart';
 import 'package:mangayomi/utils/duration_text.dart';
 import 'package:shiori/shiori.dart';
 
 String _time(int seconds) => clockTime(Duration(seconds: seconds));
 
-/// Openings and endings: skipping by itself, AniSkip's times and the show's.
+/// Openings and endings: skipping by itself, viewers' times and the show's.
 class SkipSectionWidget extends ConsumerWidget {
   const SkipSectionWidget({
     super.key,
@@ -41,7 +42,7 @@ class SkipSectionWidget extends ConsumerWidget {
   /// Told the opening's length once marks have set it.
   final ValueChanged<int>? onOpeningLength;
 
-  /// A file of sound has its own times only: AniSkip knows shows.
+  /// A file of sound has its own times only: viewers mark shows.
   final bool sound;
 
   /// The series' picks, which keep its own times.
@@ -52,7 +53,7 @@ class SkipSectionWidget extends ConsumerWidget {
   final ValueListenable<SkipReport> report;
   final ValueListenable<Duration> position;
   final ValueListenable<Duration?> total;
-  final ValueChanged<DiscoveryMedia> onShow;
+  final ValueChanged<SkipChoice> onShow;
 
   /// Asks for the skip button's length, which is also the opening's.
   final VoidCallback onPickOpeningLength;
@@ -184,7 +185,7 @@ class SkipSectionWidget extends ConsumerWidget {
                 title: l10n.aniskip_show,
                 value: report.value.show ?? l10n.search,
                 onTap: () async {
-                  final show = await showShioriSheet<DiscoveryMedia>(
+                  final show = await showShioriSheet<SkipChoice>(
                     context,
                     title: l10n.aniskip_show,
                     scrollable: false,
@@ -341,25 +342,51 @@ class _Marks extends StatelessWidget {
   );
 }
 
-/// Searches for the show to ask AniSkip about.
-class _ShowSearch extends StatefulWidget {
+/// Searches for the show the title is: an anime, or any other series.
+class _ShowSearch extends ConsumerStatefulWidget {
   const _ShowSearch(this.title);
 
   final String title;
 
   @override
-  State<_ShowSearch> createState() => _ShowSearchState();
+  ConsumerState<_ShowSearch> createState() => _ShowSearchState();
 }
 
-class _ShowSearchState extends State<_ShowSearch> {
+class _ShowSearchState extends ConsumerState<_ShowSearch> {
   late final _query = TextEditingController(text: widget.title);
-  late Future<List<DiscoveryMedia>> _shows = searchShows(widget.title);
+  late var _shows = _found(widget.title);
+
+  /// Those of the two that answer; an error where neither does.
+  Future<List<SkipChoice>> _found(String query) async {
+    Object? trouble;
+    Future<List<SkipChoice>> from<T>(
+      Future<List<T>> found,
+      SkipChoice Function(T show) choice,
+    ) async {
+      try {
+        return [for (final show in await found) choice(show)];
+      } catch (error) {
+        trouble = error;
+        return const [];
+      }
+    }
+
+    final [anime, series] = await Future.wait([
+      from(searchShows(query), (show) => (anime: show, series: null)),
+      from(
+        Cinemeta(ref.read(subtitleNetProvider)).search(query, film: false),
+        (show) => (anime: null, series: show),
+      ),
+    ]);
+    if (anime.isEmpty && series.isEmpty && trouble != null) throw trouble!;
+    return [...anime, ...series];
+  }
 
   void _search() {
     final query = _query.text.trim();
     if (query.isEmpty) return;
     setState(() {
-      _shows = searchShows(query);
+      _shows = _found(query);
     });
   }
 
@@ -424,22 +451,28 @@ class _ShowSearchState extends State<_ShowSearch> {
     );
   }
 
-  Widget _show(BuildContext context, DiscoveryMedia show) => ShioriListRow(
-    title: show.title,
-    titleMaxLines: 2,
-    subtitle: [
-      if (show.native != show.title) ?show.native,
-      if (show.seasonYear != null) '${show.seasonYear}',
-    ].join(' · '),
-    leading: ShioriThumbnail(
-      height: context.shiori.scaled(64),
-      child: show.coverImage == null
-          ? Icon(Symbols.movie_rounded, color: context.shiori.color.fgMuted)
-          : Image(
-              image: CustomExtendedNetworkImageProvider(show.coverImage!),
-              fit: BoxFit.cover,
-            ),
-    ),
-    onTap: () => Navigator.pop(context, show),
-  );
+  Widget _show(BuildContext context, SkipChoice show) {
+    final (:anime, :series) = show;
+    final cover = anime?.coverImage ?? series?.poster;
+    return ShioriListRow(
+      title: anime?.title ?? series!.name,
+      titleMaxLines: 2,
+      subtitle: [
+        if (anime != null) context.l10n.anime,
+        if (anime?.native != anime?.title) ?anime?.native,
+        if (anime?.seasonYear case final year?) '$year',
+        ?series?.years,
+      ].join(' · '),
+      leading: ShioriThumbnail(
+        height: context.shiori.scaled(64),
+        child: cover == null
+            ? Icon(Symbols.movie_rounded, color: context.shiori.color.fgMuted)
+            : Image(
+                image: CustomExtendedNetworkImageProvider(cover),
+                fit: BoxFit.cover,
+              ),
+      ),
+      onTap: () => Navigator.pop(context, show),
+    );
+  }
 }

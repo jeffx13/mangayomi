@@ -2671,6 +2671,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get subtitle_hearing => 'per non udenti';
 
   @override
+  String get subtitle_on_page => 'opens the site\'s page';
+
+  @override
   String get subtitle_first_line => 'Prima riga';
 
   @override

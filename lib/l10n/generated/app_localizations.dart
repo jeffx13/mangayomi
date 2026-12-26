@@ -3707,7 +3707,7 @@ abstract class AppLocalizations {
   /// No description provided for @aniskip_about.
   ///
   /// In en, this message translates to:
-  /// **'Times marked by viewers, for many anime'**
+  /// **'From AniSkip for anime, from TheIntroDB and IntroDB for other series'**
   String get aniskip_about;
 
   /// No description provided for @aniskip_searching.
@@ -3731,7 +3731,7 @@ abstract class AppLocalizations {
   /// No description provided for @aniskip_failed.
   ///
   /// In en, this message translates to:
-  /// **'AniSkip couldn\'t be reached'**
+  /// **'The times couldn\'t be loaded'**
   String get aniskip_failed;
 
   /// No description provided for @aniskip_show.
@@ -3749,7 +3749,7 @@ abstract class AppLocalizations {
   /// No description provided for @own_skip_times_info.
   ///
   /// In en, this message translates to:
-  /// **'Used where AniSkip has none.'**
+  /// **'Used where viewers marked none.'**
   String get own_skip_times_info;
 
   /// No description provided for @skip_button_jumps.
@@ -4621,6 +4621,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'for the hard of hearing'**
   String get subtitle_hearing;
+
+  /// No description provided for @subtitle_on_page.
+  ///
+  /// In en, this message translates to:
+  /// **'opens the site\'s page'**
+  String get subtitle_on_page;
 
   /// No description provided for @subtitle_first_line.
   ///
@@ -9692,7 +9698,7 @@ abstract class AppLocalizations {
   /// No description provided for @aniskip.
   ///
   /// In en, this message translates to:
-  /// **'AniSkip'**
+  /// **'Times marked by viewers'**
   String get aniskip;
 
   /// No description provided for @seconds_short.

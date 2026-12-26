@@ -33,7 +33,7 @@ Future<List<SubtitleBytes>> subtitleFilesIn(
     return [
       for (final file in ZipDecoder().decodeBytes(bytes).files)
         if (file.isFile && subtitleFileName.hasMatch(file.name))
-          (name: p.basename(file.name), bytes: file.content as List<int>),
+          (name: file.name, bytes: file.content as List<int>),
     ];
   }
   if (starts(const [0x52, 0x61, 0x72, 0x21])) {
@@ -45,7 +45,7 @@ Future<List<SubtitleBytes>> subtitleFilesIn(
       return [
         for (final entry in await rar(file.path))
           if (subtitleFileName.hasMatch(entry.name))
-            (name: p.basename(entry.name), bytes: entry.bytes),
+            (name: entry.name.replaceAll(r'\', '/'), bytes: entry.bytes),
       ];
     } finally {
       await folder.delete(recursive: true);

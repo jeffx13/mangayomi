@@ -82,6 +82,7 @@ Future<void> _loadSeriesPicks() async {
     );
     airingStore
       ..pickOf = ((id) => SeriesPicks.of(id).show)
+      ..seriesOf = ((id) => SeriesPicks.of(id).series)
       ..foundOf = ((id) => SeriesPicks.of(id).foundShow)
       ..keepFound = (id, show) => SeriesPicks.of(id).foundShow = show;
   } catch (error, stack) {

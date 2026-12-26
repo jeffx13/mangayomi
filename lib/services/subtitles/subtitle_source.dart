@@ -11,6 +11,8 @@ class SubtitleHit {
     this.lengthMs,
     this.downloads,
     this.hearingImpaired = false,
+    this.onPage = false,
+    this.note = '',
   });
 
   final SubtitleSourceId source;
@@ -26,6 +28,12 @@ class SubtitleHit {
   final int? lengthMs;
   final int? downloads;
   final bool hearingImpaired;
+
+  /// Whether [url] is a page, where only a person is given the file.
+  final bool onPage;
+
+  /// What the source says of the file besides, in its own words.
+  final String note;
 
   /// Set by ranking: what is higher stands further up, and why.
   double score = 0;
@@ -52,6 +60,7 @@ enum SubtitleSourceId {
   xunlei('Xunlei'),
   gestdown('Addic7ed'),
   kitsunekko('Kitsunekko'),
+  subhd('SubHD'),
   subdl('SubDL', key: 'https://subdl.com/panel/api'),
   assrt('assrt.net', key: 'https://assrt.net/user/register.xml'),
   jimaku('Jimaku', key: 'https://jimaku.cc/account');

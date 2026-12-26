@@ -15,7 +15,9 @@ import 'package:mangayomi/services/subtitles/gestdown_source.dart';
 import 'package:mangayomi/services/subtitles/jimaku_source.dart';
 import 'package:mangayomi/services/subtitles/kitsunekko_source.dart';
 import 'package:mangayomi/services/subtitles/opensubtitles_source.dart';
+import 'package:mangayomi/services/subtitles/picked_title.dart';
 import 'package:mangayomi/services/subtitles/subdl_source.dart';
+import 'package:mangayomi/services/subtitles/subhd_source.dart';
 import 'package:mangayomi/services/subtitles/subtitle_keys.dart';
 import 'package:mangayomi/services/subtitles/subtitle_lines.dart';
 import 'package:mangayomi/services/subtitles/subtitle_names.dart';
@@ -71,7 +73,9 @@ class SubtitleSearch extends ChangeNotifier {
     SubtitleOptions? options,
     Future<String> Function(SubtitleSourceId)? keyOf,
   }) : playing = playing ?? episode,
-       episode = playing == null ? _asPicked(episode) : episode,
+       episode = playing == null
+           ? pickedTitleOf(episode)?.episode ?? episode
+           : episode,
        options = options ?? SubtitleOptions.read(),
        _given = sources,
        _net = net ?? ServiceNet(),
@@ -104,6 +108,10 @@ class SubtitleSearch extends ChangeNotifier {
   final Future<Directory> Function() _cache;
   final RarReader? _rar;
   final Future<String> Function(SubtitleSourceId) _keyOf;
+
+  /// Opens the page of a hit that is had there, and answers with the address of
+  /// the file the person was given; null where they left without.
+  Future<Uri?> Function(SubtitleHit hit)? openPage;
 
   /// Best first; what is on screen keeps its place once [freeze] was called.
   final List<SubtitleHit> hits = [];
@@ -138,30 +146,14 @@ class SubtitleSearch extends ChangeNotifier {
     }
   }
 
-  static EpisodeQuery _asPicked(EpisodeQuery playing) {
-    final series = playing.seriesId;
-    final memory = series == null ? null : SeriesMemory.read(series, _kind);
-    return switch (memory) {
-      {
-        'season': final int kept,
-        'asked': {'season': final int season, 'by': final int by},
-      }
-          when kept == playing.season =>
-        playing.shifted(by, season: season),
-      _ => playing,
-    };
-  }
-
   /// The show the series' last subtitle was found under, where it is known.
-  CinemetaTitle? get show => switch (_memory) {
-    {
-      'season': final int season,
-      'imdb': final String imdb,
-      'title': final String name,
-    }
-        when season == playing.season =>
-      CinemetaTitle(imdb: imdb, name: name, film: episode.film),
-    _ => null,
+  CinemetaTitle? get show => switch (pickedTitleOf(playing)) {
+    (:final imdb, :final title, episode: _) => CinemetaTitle(
+      imdb: imdb,
+      name: title,
+      film: episode.film,
+    ),
+    null => null,
   };
 
   /// Once the person scrolls: what arrives later goes below.
@@ -223,6 +215,8 @@ class SubtitleSearch extends ChangeNotifier {
       XunleiSource(_net),
       GestdownSource(_net),
       if (languages.contains('ja')) KitsunekkoSource(_net, directory: _cache),
+      if (languages.any((language) => language.startsWith('zh')))
+        SubhdSource(_net),
       if (keys[SubtitleSourceId.subdl]!.isNotEmpty)
         SubdlSource(_net, keys[SubtitleSourceId.subdl]!),
       if (keys[SubtitleSourceId.assrt]!.isNotEmpty)
@@ -349,6 +343,52 @@ class SubtitleSearch extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
+  /// What was handed over on the page of [hit] stays: a pack holds the next
+  /// episodes too.
+  Future<File?> keptOf(SubtitleHit hit) async {
+    if (!hit.onPage) return null;
+    final folder = Directory(p.join((await _cache()).path, 'subtitles_found'));
+    if (!await folder.exists()) return null;
+    final name = _pageName(hit);
+    await for (final file in folder.list()) {
+      if (file is File && p.basenameWithoutExtension(file.path) == name) {
+        return file;
+      }
+    }
+    return null;
+  }
+
+  static String _pageName(SubtitleHit hit) =>
+      'page-${md5.convert(utf8.encode(hit.url.path))}';
+
+  /// The bytes of [hit] and the ending of their name; null where the person
+  /// left its page without a file.
+  Future<(List<int>, String)?> _bytesOf(SubtitleHit hit) async {
+    Future<List<int>> from(Uri url) => _net.bytes(
+      url,
+      headers: hit.headers,
+      within: const Duration(seconds: 20),
+    );
+    if (!hit.onPage) return (await from(hit.url), '');
+    if (await keptOf(hit) case final kept?) {
+      return (await kept.readAsBytes(), p.extension(kept.path));
+    }
+    final given = await openPage?.call(hit);
+    if (given == null) return null;
+    final bytes = await from(given);
+    final ending = p.extension(given.path);
+    final file = File(
+      p.join(
+        (await _cache()).path,
+        'subtitles_found',
+        '${_pageName(hit)}$ending',
+      ),
+    );
+    await file.parent.create(recursive: true);
+    await file.writeAsBytes(bytes);
+    return (bytes, ending);
+  }
+
   /// The file of [hit], checked: null with [SubtitleHit.problem] set when it
   /// cannot be read, is a fragment, or its words are of another language.
   /// Throws a [ServiceFailure] when it cannot be downloaded.
@@ -356,13 +396,15 @@ class SubtitleSearch extends ChangeNotifier {
     fetching = hit;
     _changed();
     try {
-      final bytes = await _net.bytes(
-        hit.url,
-        headers: hit.headers,
-        within: const Duration(seconds: 20),
+      final given = await _bytesOf(hit);
+      if (given == null) return null;
+      final (bytes, ending) = given;
+      final files = await subtitleFilesIn(
+        bytes,
+        '${hit.name}$ending',
+        rar: _rar,
       );
-      final files = await subtitleFilesIn(bytes, hit.name, rar: _rar);
-      final file = _ofEpisode(files);
+      final file = _ofEpisode(files, hit.language);
       if (file == null) return _spoiled(hit, SubtitleProblem.broken);
       final text = decodeText(file.bytes);
       final lines = parseSubtitleLines(text);
@@ -385,7 +427,7 @@ class SubtitleSearch extends ChangeNotifier {
           return _spoiled(hit, SubtitleProblem.otherLanguage);
         }
       }
-      final ending = RegExp(
+      final format = RegExp(
         r'\.(ass|ssa|vtt)$',
         caseSensitive: false,
       ).firstMatch(file.name)?[1]?.toLowerCase();
@@ -393,7 +435,8 @@ class SubtitleSearch extends ChangeNotifier {
         p.join(
           (await _cache()).path,
           'subtitles_found',
-          '${md5.convert(utf8.encode('${hit.url}'))}.${ending ?? 'srt'}',
+          '${md5.convert(utf8.encode('${hit.url} ${file.name}'))}'
+              '.${format ?? 'srt'}',
         ),
       );
       await kept.parent.create(recursive: true);
@@ -411,19 +454,38 @@ class SubtitleSearch extends ChangeNotifier {
     }
   }
 
-  /// From a pack, the episode's own; none where it names others only.
-  SubtitleBytes? _ofEpisode(List<SubtitleBytes> files) {
-    final number = episode.episode;
-    if (files.length < 2 || episode.film || number == null) {
-      return files.firstOrNull;
-    }
-    final said = [for (final file in files) numbersIn(file.name)];
-    for (final (i, (season, ep)) in said.indexed) {
-      if (ep == number && (season == null || season == episode.season)) {
-        return files[i];
+  /// From a pack, the episode's own in [language]; none where it names others
+  /// only.
+  SubtitleBytes? _ofEpisode(List<SubtitleBytes> files, String language) {
+    SubtitleBytes? best(List<SubtitleBytes> some) {
+      for (final wanted in [language, '?']) {
+        for (final file in some) {
+          if (languageOfLabel('', file.name) == wanted) return file;
+        }
       }
+      return some.firstOrNull;
     }
-    return said.any((s) => s.$2 != null) ? null : files.first;
+
+    final number = episode.episode;
+    if (files.length < 2 || episode.film || number == null) return best(files);
+    final said = [for (final file in files) _numbersOf(file.name)];
+    final own = [
+      for (final (i, (season, ep)) in said.indexed)
+        if (ep == number && (season == null || season == episode.season))
+          files[i],
+    ];
+    return own.isEmpty && said.any((s) => s.$2 != null)
+        ? null
+        : best(own.isEmpty ? files : own);
+  }
+
+  /// A file of a pack is numbered itself, or the folder it is in: 07/chs.srt.
+  static (int?, int?) _numbersOf(String path) {
+    final said = numbersIn(p.basename(path));
+    if (said.$2 != null) return said;
+    final folder = p.basename(p.dirname(path));
+    final plain = RegExp(r'^\D{0,3}(\d{1,3})\D{0,3}$').firstMatch(folder)?[1];
+    return plain == null ? numbersIn('$folder.srt') : (null, int.parse(plain));
   }
 
   Null _spoiled(SubtitleHit hit, SubtitleProblem problem) {
@@ -434,9 +496,10 @@ class SubtitleSearch extends ChangeNotifier {
   /// remembers the choice for the series, for the [second] line apart.
   Future<SubtitleFile?> take(SubtitleHit hit, {bool second = false}) async {
     final language = hit.language;
+    // The page of another is not opened unasked.
     final others = [
       hit,
-      ...hits.where((h) => h != hit && h.language == language),
+      ...hits.where((h) => h != hit && h.language == language && !h.onPage),
     ];
     // The one tapped is tried again: what failed may have been the network.
     final due = others.where((h) => h == hit || h.problem == null);
@@ -444,6 +507,7 @@ class SubtitleSearch extends ChangeNotifier {
       next.problem = null;
       try {
         final file = await fetch(next);
+        if (file == null && next.onPage && next.problem == null) return null;
         if (file == null) continue;
         chosen = next;
         await remember(next, second: second);
@@ -507,7 +571,8 @@ class SubtitleSearch extends ChangeNotifier {
     final candidates = [
       for (final hit in hits)
         if (hit.language == language &&
-            (hit.sameRelease || hit.saysEpisode || episode.film))
+            (hit.sameRelease || hit.saysEpisode || episode.film) &&
+            (!hit.onPage || await keptOf(hit) != null))
           hit,
     ];
     final file = candidates.isEmpty

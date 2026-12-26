@@ -2704,6 +2704,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get subtitle_hearing => 'для слабослышащих';
 
   @override
+  String get subtitle_on_page => 'opens the site\'s page';
+
+  @override
   String get subtitle_first_line => 'Первая строка';
 
   @override

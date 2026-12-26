@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -15,11 +16,13 @@ import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/skip_times.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/video.dart' hide Track;
+import 'package:mangayomi/modules/player/find_subtitles/subtitle_providers.dart';
 import 'package:mangayomi/modules/player/mixins/anime_skip_mixin.dart';
 import 'package:mangayomi/modules/player/mixins/anime_track_selection_mixin.dart';
 import 'package:mangayomi/modules/player/utils/series_picks.dart';
 import 'package:mangayomi/modules/player/utils/video_prefs.dart';
 import 'package:mangayomi/services/episode_match.dart';
+import 'package:mangayomi/services/http/service_net.dart';
 import 'package:media_kit/media_kit.dart' hide Track;
 
 import '../../support/pump_until.dart';
@@ -37,7 +40,11 @@ void main() {
   });
 
   /// The third of a second cour, 24 minutes, with AniSkip on.
-  Future<Chapter> openShow(WidgetTester tester, Settings settings) async {
+  Future<Chapter> openShow(
+    WidgetTester tester,
+    Settings settings, {
+    List<String> genre = const [],
+  }) async {
     final directory = Directory.systemTemp.createTempSync('skip_lookup');
     addTearDown(() => directory.deleteSync(recursive: true));
     const channel = MethodChannel('plugins.flutter.io/path_provider');
@@ -70,7 +77,7 @@ void main() {
       source: 'Source',
       author: '',
       artist: '',
-      genre: const [],
+      genre: genre,
       imageUrl: null,
       lang: 'en',
       link: '/show',
@@ -96,10 +103,18 @@ void main() {
     return episodes[2];
   }
 
-  Future<_HostState> pumpHost(WidgetTester tester, Chapter episode) async {
+  Future<_HostState> pumpHost(
+    WidgetTester tester,
+    Chapter episode, {
+    http.Client? client,
+  }) async {
     final host = GlobalKey<_HostState>();
     await tester.pumpWidget(
       ProviderScope(
+        key: UniqueKey(),
+        overrides: [
+          subtitleNetProvider.overrideWithValue(ServiceNet(client: client)),
+        ],
         child: _Host(key: host, episode: episode),
       ),
     );
@@ -140,6 +155,92 @@ void main() {
     );
     await pumpUntil(tester, () => state.asked.isNotEmpty);
     expect(state.asked, [(5, 3)]);
+    await unmountAndClose(tester, isar);
+  });
+
+  testWidgets('a series that is no anime goes by its number at IMDb', (
+    tester,
+  ) async {
+    final episode = await openShow(tester, Settings(), genre: ['国产剧']);
+    final asked = <String>[];
+    Object answer(Uri uri) => switch (uri) {
+      Uri(host: 'v3-cinemeta.strem.io', :final path)
+          when path.contains('/catalog/') =>
+        {
+          'metas': [
+            for (final id in ['tt1', 'tt2', 'tt3'])
+              {'id': id, 'type': 'series', 'name': id, 'releaseInfo': '2019-'},
+          ],
+        },
+      // A drawn one of the same name, a short one, and the one meant, whose
+      // seasons the source counts through.
+      Uri(host: 'v3-cinemeta.strem.io', :final path) => {
+        'meta': {
+          'genres': [if (path.contains('tt1')) 'Animation' else 'Drama'],
+          'runtime': path.contains('tt2') ? '2 min' : '24 min',
+          'videos': [
+            for (final (season, count) in [(1, 10), (2, 14)])
+              for (var n = 1; n <= count; n++)
+                {'season': season, 'episode': n, 'name': '$n'},
+          ],
+        },
+      },
+      Uri(host: 'api.theintrodb.org') => {
+        'intro': [
+          {'start_ms': null, 'end_ms': 95000},
+        ],
+        'credits': const [],
+      },
+      _ => {
+        'intro': {'start_ms': 1000, 'end_ms': 60000, 'submission_count': 9},
+        'outro': {
+          'start_ms': 1380000,
+          'end_ms': 1440000,
+          'submission_count': 1,
+        },
+      },
+    };
+    final client = MockClient((request) async {
+      final MapEntry(key: host, value: about) = MapEntry(
+        request.url.host,
+        request.url.queryParameters,
+      );
+      if (about['imdb_id'] case final id?) {
+        asked.add('$host $id ${about['season']} ${about['episode']}');
+      }
+      return http.Response.bytes(
+        utf8.encode(jsonEncode(answer(request.url))),
+        200,
+      );
+    });
+    final state = await pumpHost(tester, episode, client: client);
+    state.seriesPicks
+      ..show = null
+      ..skipEnding = true
+      ..endingLength = 30;
+    unawaited(state.lookUpSkips());
+    await pumpUntil(
+      tester,
+      () => state.skipReport.value.state == SkipLookup.done,
+    );
+    expect(state.asked, isEmpty, reason: 'AniSkip knows anime only');
+    expect(asked, ['api.theintrodb.org tt3 2 5', 'api.introdb.app tt3 2 5']);
+    expect(state.skipReport.value.show, 'tt3 · 2019');
+    // The viewer's own ending goes before what one person marked.
+    expect(state.skipRanges.value, [(0, 95000), (1410000, 1440000)]);
+    state.seriesPicks.skipEnding = false;
+    expect(state.skipRanges.value, [(0, 95000), (1380000, 1440000)]);
+
+    // Kept, it needs no connection.
+    final offline = await pumpHost(
+      tester,
+      episode,
+      client: MockClient((_) => throw const SocketException('offline')),
+    );
+    offline.seriesPicks.show = null;
+    unawaited(offline.lookUpSkips());
+    await pumpUntil(tester, () => offline.skipRanges.value.length == 2);
+    expect(offline.skipReport.value.show, 'tt3 · 2019');
     await unmountAndClose(tester, isar);
   });
 

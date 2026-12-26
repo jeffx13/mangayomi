@@ -2011,7 +2011,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get enable_auto_skip_info => '끄면 대신 건너뛰기 버튼을 표시합니다';
 
   @override
-  String get aniskip_about => '시청자가 표시한 여러 애니의 시간입니다';
+  String get aniskip_about =>
+      '애니는 AniSkip, 그 외 작품은 TheIntroDB와 IntroDB에서 가져옵니다';
 
   @override
   String get aniskip_searching => '이 에피소드를 찾는 중…';
@@ -2023,7 +2024,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get aniskip_no_show => '작품을 찾을 수 없습니다';
 
   @override
-  String get aniskip_failed => 'AniSkip에 연결할 수 없습니다';
+  String get aniskip_failed => '시간을 불러오지 못했습니다';
 
   @override
   String get aniskip_show => '작품';
@@ -2032,7 +2033,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get own_skip_times => '이 작품의 시간';
 
   @override
-  String get own_skip_times_info => 'AniSkip에 시간이 없을 때 사용합니다.';
+  String get own_skip_times_info => '시청자가 표시한 시간이 없을 때 사용합니다.';
 
   @override
   String get skip_button_jumps => '건너뛰기 버튼 이동 시간';
@@ -2518,6 +2519,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get subtitle_hearing => '청각장애인용';
+
+  @override
+  String get subtitle_on_page => '사이트 페이지를 엽니다';
 
   @override
   String get subtitle_first_line => '첫째 줄';
@@ -5488,7 +5492,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get group_screen => '화면';
 
   @override
-  String get aniskip => 'AniSkip';
+  String get aniskip => '시청자가 표시한 시간';
 
   @override
   String seconds_short(num n) {

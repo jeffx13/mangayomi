@@ -8,11 +8,12 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/models/skip_times.dart';
+import 'package:mangayomi/modules/player/find_subtitles/subtitle_providers.dart';
 import 'package:mangayomi/modules/player/mixins/anime_skip_mixin.dart';
 import 'package:mangayomi/modules/player/utils/series_picks.dart';
 import 'package:mangayomi/modules/player/widgets/skip_section_widget.dart';
 import 'package:mangayomi/providers/player_state_provider.dart';
-import 'package:mangayomi/services/discovery/discovery_media.dart';
+import 'package:mangayomi/services/http/service_net.dart';
 
 import '../../support/shots.dart';
 import '../../support/test_app.dart';
@@ -23,7 +24,8 @@ void main() {
   late ValueNotifier<SkipReport> report;
   late ValueNotifier<Duration> position;
   late ValueNotifier<Duration?> total;
-  late List<DiscoveryMedia> picked;
+  late List<SkipChoice> picked;
+  http.Client? cinemeta;
 
   setUp(() {
     picks = SeriesPicks();
@@ -43,6 +45,7 @@ void main() {
             enableAutoSkipStateProvider.overrideWithBuild((_, _) => true),
             enableAniSkipStateProvider.overrideWithBuild((_, _) => true),
             defaultSkipIntroLengthStateProvider.overrideWithBuild((_, _) => 85),
+            subtitleNetProvider.overrideWithValue(ServiceNet(client: cinemeta)),
           ],
           child: shotApp(
             Scaffold(
@@ -151,13 +154,18 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 11));
   });
 
-  testWidgets("AniSkip's answer is told as it comes", (tester) async {
+  testWidgets('the answer is told as it comes', (tester) async {
     await open(tester);
-    expect(find.text('Times marked by viewers, for many anime'), findsOne);
+    expect(
+      find.text(
+        'From AniSkip for anime, from TheIntroDB and IntroDB for other series',
+      ),
+      findsOne,
+    );
     for (final (state, text) in [
       (SkipLookup.searching, 'Looking for this episode…'),
       (SkipLookup.noShow, 'Show not found'),
-      (SkipLookup.failed, "AniSkip couldn't be reached"),
+      (SkipLookup.failed, "The times couldn't be loaded"),
       (SkipLookup.done, 'No times for this episode'),
     ]) {
       report.value = (state: state, found: const [], show: null);
@@ -195,8 +203,20 @@ void main() {
       200,
       headers: {'content-type': 'application/json; charset=utf-8'},
     );
-    final client = MockClient((request) async {
+    final client = cinemeta = MockClient((request) async {
       if (request.url.host == 'api.bgm.tv') return json({'data': const []});
+      if (request.url.host == 'v3-cinemeta.strem.io') {
+        return json({
+          'metas': [
+            {
+              'id': 'tt2560140',
+              'type': 'series',
+              'name': 'Attack on Titan: The Play',
+              'releaseInfo': '2015-2016',
+            },
+          ],
+        });
+      }
       final asked = (jsonDecode(request.body) as Map)['variables'] as Map;
       return json({
         'data': {
@@ -238,7 +258,14 @@ void main() {
       }
       await tester.tap(find.text('Attack on Titan Season 2'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Show'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Attack on Titan: The Play'));
+      await tester.pumpAndSettle();
     }, () => client);
-    expect([for (final show in picked) show.idMal], [25777]);
+    expect(
+      [for (final show in picked) show.anime?.idMal ?? show.series?.imdb],
+      [25777, 'tt2560140'],
+    );
   });
 }

@@ -2670,6 +2670,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get subtitle_hearing => 'para personas sordas';
 
   @override
+  String get subtitle_on_page => 'opens the site\'s page';
+
+  @override
   String get subtitle_first_line => 'Primera línea';
 
   @override

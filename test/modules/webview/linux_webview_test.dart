@@ -29,6 +29,7 @@ void main() {
       onNavigation: (_) {},
       onUrl: (_) {},
       onClosed: () {},
+      onGiven: (_) {},
     );
 
     final opening = view.open(

@@ -1990,7 +1990,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get enable_auto_skip_info => '关闭时改为显示“跳过”按钮';
 
   @override
-  String get aniskip_about => '由观众标记的时间，涵盖许多动画';
+  String get aniskip_about => '动漫来自 AniSkip，其他剧集来自 TheIntroDB 和 IntroDB';
 
   @override
   String get aniskip_searching => '正在查找本集…';
@@ -2002,7 +2002,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aniskip_no_show => '未找到作品';
 
   @override
-  String get aniskip_failed => '无法连接 AniSkip';
+  String get aniskip_failed => '无法加载这些时间';
 
   @override
   String get aniskip_show => '作品';
@@ -2011,7 +2011,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get own_skip_times => '本作品自己的时间';
 
   @override
-  String get own_skip_times_info => '在 AniSkip 没有时间时使用。';
+  String get own_skip_times_info => '在没有观众标记的时间时使用。';
 
   @override
   String get skip_button_jumps => '“跳过”按钮前进时长';
@@ -2489,6 +2489,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get subtitle_hearing => '听障字幕';
+
+  @override
+  String get subtitle_on_page => '会打开网站页面';
 
   @override
   String get subtitle_first_line => '第一行';
@@ -5423,7 +5426,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get group_screen => '屏幕';
 
   @override
-  String get aniskip => 'AniSkip';
+  String get aniskip => '观众标记的时间';
 
   @override
   String seconds_short(num n) {

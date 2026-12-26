@@ -307,6 +307,7 @@ class RouterNotifier extends ChangeNotifier {
         url: data["url"]!,
         title: data['title']!,
         check: data['check'] ?? false,
+        take: data['take'],
       ),
     ),
     _genericRoute<(bool, int)>(

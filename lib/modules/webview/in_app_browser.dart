@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:mangayomi/eval/lnreader/preferences.dart';
 import 'package:mangayomi/services/http/m_client.dart';
@@ -15,7 +17,11 @@ class MyInAppBrowser extends InAppBrowser {
     required this.onProgress,
     required this.onExitCallback,
     required this.onLoaded,
-  }) : super(webViewEnvironment: webViewEnvironment);
+    UnmodifiableListView<UserScript>? scripts,
+  }) : super(
+         webViewEnvironment: webViewEnvironment,
+         initialUserScripts: scripts,
+       );
 
   @override
   Future onBrowserCreated() async {

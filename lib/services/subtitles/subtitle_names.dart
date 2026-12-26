@@ -28,6 +28,17 @@ final _seasonMarks = [
   return (null, text);
 }
 
+final _severalSeasons = RegExp(
+  r'\bS(\d{1,2})\s*[-~]\s*S?(\d{1,2})(?![0-9a-z])',
+  caseSensitive: false,
+);
+
+/// The seasons a pack's name spans: S01-S05.
+Set<int> seasonsIn(String name) => switch (_severalSeasons.firstMatch(name)) {
+  null => const {},
+  final m => {for (var n = int.parse(m[1]!); n <= int.parse(m[2]!); n++) n},
+};
+
 final _both = [
   RegExp(r'\bS(\d{1,2})[ ._-]*E(\d{1,4})(?!\d)', caseSensitive: false),
   RegExp(r'(?<!\d)(\d{1,2})x(\d{2,3})(?!\d)'),
@@ -52,6 +63,7 @@ final _episodeMarks = [
 
 /// The season and episode a file's name carries, null where it says neither.
 (int?, int?) numbersIn(String name) {
+  if (seasonsIn(name).isNotEmpty) return (null, null);
   for (final mark in _both) {
     if (mark.firstMatch(name) case final m?) {
       return (int.parse(m[1]!), int.parse(m[2]!));
@@ -159,8 +171,8 @@ String languageOfLabel(String label, [String name = '']) {
   if (RegExp(r'chs|简|zh[-_]?(cn|hans)|chinese|中文|\.sc[.\]]').hasMatch(n)) {
     return 'zh-Hans';
   }
-  if (RegExp(r'[. _\[](en|eng)([. _\]]|$)').hasMatch(n)) return 'en';
-  if (RegExp(r'[. _\[](ja|jpn|jp)([. _\[\]]|$)').hasMatch(n)) return 'ja';
+  if (RegExp(r'(^|[/. _\[])(en|eng)([. _\]]|$)').hasMatch(n)) return 'en';
+  if (RegExp(r'(^|[/. _\[])(ja|jpn|jp)([. _\[\]]|$)').hasMatch(n)) return 'ja';
   return '?';
 }
 

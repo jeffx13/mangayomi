@@ -2652,6 +2652,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get subtitle_hearing => 'işitme engelliler için';
 
   @override
+  String get subtitle_on_page => 'opens the site\'s page';
+
+  @override
   String get subtitle_first_line => 'Birinci satır';
 
   @override

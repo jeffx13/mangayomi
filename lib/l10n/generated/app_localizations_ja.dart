@@ -2008,7 +2008,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get enable_auto_skip_info => 'オフのときはスキップボタンを表示します';
 
   @override
-  String get aniskip_about => '視聴者が記録した、多くのアニメの時間です';
+  String get aniskip_about => 'アニメは AniSkip、ほかの作品は TheIntroDB と IntroDB から';
 
   @override
   String get aniskip_searching => 'このエピソードを検索中…';
@@ -2020,7 +2020,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get aniskip_no_show => '作品が見つかりません';
 
   @override
-  String get aniskip_failed => 'AniSkip に接続できませんでした';
+  String get aniskip_failed => '時間を読み込めませんでした';
 
   @override
   String get aniskip_show => '作品';
@@ -2029,7 +2029,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get own_skip_times => 'この作品の時間';
 
   @override
-  String get own_skip_times_info => 'AniSkip に時間がないときに使います。';
+  String get own_skip_times_info => '視聴者が記録した時間がないときに使います。';
 
   @override
   String get skip_button_jumps => 'スキップボタンで進む時間';
@@ -2514,6 +2514,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get subtitle_hearing => '聴覚障害者向け';
+
+  @override
+  String get subtitle_on_page => 'サイトのページを開きます';
 
   @override
   String get subtitle_first_line => '1行目';
@@ -5478,7 +5481,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get group_screen => '画面';
 
   @override
-  String get aniskip => 'AniSkip';
+  String get aniskip => '視聴者が記録した時間';
 
   @override
   String seconds_short(num n) {

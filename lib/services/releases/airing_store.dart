@@ -39,6 +39,9 @@ class AiringStore extends ChangeNotifier {
 
   SkipShow? Function(int mangaId) pickOf = (_) => null;
 
+  /// One picked that is no anime, for its openings.
+  SkipSeries? Function(int mangaId) seriesOf = (_) => null;
+
   /// A linked tracker goes before this.
   SkipShow? Function(int mangaId) foundOf = (_) => null;
   void Function(int mangaId, SkipShow show) keepFound = (_, _) {};

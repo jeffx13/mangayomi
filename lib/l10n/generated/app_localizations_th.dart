@@ -2629,6 +2629,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get subtitle_hearing => 'สำหรับผู้บกพร่องทางการได้ยิน';
 
   @override
+  String get subtitle_on_page => 'opens the site\'s page';
+
+  @override
   String get subtitle_first_line => 'บรรทัดแรก';
 
   @override

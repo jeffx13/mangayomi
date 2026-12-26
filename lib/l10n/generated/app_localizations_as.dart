@@ -2642,6 +2642,9 @@ class AppLocalizationsAs extends AppLocalizations {
   String get subtitle_hearing => 'কম শুনা লোকৰ বাবে';
 
   @override
+  String get subtitle_on_page => 'opens the site\'s page';
+
+  @override
   String get subtitle_first_line => 'প্ৰথম শাৰী';
 
   @override

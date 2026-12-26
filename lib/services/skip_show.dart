@@ -7,8 +7,11 @@ import 'package:mangayomi/services/aniskip.dart';
 import 'package:mangayomi/services/discovery/anilist_discovery.dart';
 import 'package:mangayomi/services/discovery/show_search.dart';
 import 'package:mangayomi/services/episode_match.dart';
+import 'package:mangayomi/services/http/service_net.dart';
+import 'package:mangayomi/services/marked_times.dart';
 import 'package:mangayomi/services/releases/airing_store.dart';
 import 'package:mangayomi/services/show_info.dart';
+import 'package:mangayomi/services/show_kind.dart';
 import 'package:mangayomi/services/trackers/seasons.dart';
 import 'package:mangayomi/models/listed_season.dart';
 import 'package:mangayomi/utils/error_toast.dart';
@@ -122,29 +125,91 @@ Future<int?> _skipNumberOf(
   return episodeNumberIn(show, manga.name ?? '', episode);
 }
 
+/// Whether [manga] is an anime: picked or linked as one, or by what its source
+/// calls it; null where nothing says.
+bool? _isAnime(Manga manga, SkipShow? picked) =>
+    picked != null ||
+        [1, 2].any(
+          (tracker) =>
+              trackRepository.getMediaIdBySyncAndManga(tracker, manga.id!) !=
+                  null ||
+              manga.idsOnTrackers[tracker] != null,
+        )
+    ? true
+    : switch (showKindOf(manga.genre ?? const [])) {
+        ShowKind.anime => true,
+        ShowKind.series || ShowKind.variety || ShowKind.documentary => false,
+        _ => null,
+      };
+
+/// The show [episode] was taken for, null where none was found, and what
+/// viewers marked in it: AniSkip knows anime, by [aniSkip], and [marked] any
+/// other series. Where nothing says which a title is, both are asked.
+Future<(String?, List<SkipSpan>)> skipTimesOf(
+  Chapter episode, {
+  required bool webInfo,
+  required Future<List<SkipSpan>> Function(int malId, int number) aniSkip,
+  required Future<(SkipSeries?, List<SkipSpan>)> Function() marked,
+  SkipShow? picked,
+  SkipShow? found,
+  SkipSeries? series,
+}) async {
+  final anime = series != null ? false : _isAnime(episode.manga.value!, picked);
+  String? name;
+  Object? trouble;
+  StackTrace? where;
+  if (anime != false) {
+    try {
+      final (show, number) = await skipLookupOf(
+        episode,
+        webInfo: webInfo,
+        picked: picked,
+        found: found,
+      );
+      name = show?.title;
+      if (show != null && number != null) {
+        final times = await aniSkip(show.malId, number);
+        if (times.isNotEmpty) return (name, times);
+      }
+    } catch (error, stack) {
+      if (anime == true) rethrow;
+      (trouble, where) = (error, stack);
+    }
+  }
+  if (anime != true) {
+    final (other, times) = await marked();
+    if (other != null && (times.isNotEmpty || name == null)) {
+      return (other.title, times);
+    }
+  }
+  if (trouble != null) Error.throwWithStackTrace(trouble, where!);
+  return (name, const <SkipSpan>[]);
+}
+
 /// For a downloaded [episode], played with no connection.
 Future<void> keepSkipTimes(Chapter episode, {required bool webInfo}) async {
   try {
-    final manga = episode.manga.value!;
-    final (show, number) = await skipLookupOf(
+    final id = episode.mangaId!;
+    final keptIn = await skipTimesDirectory();
+    // A download's length isn't known: all lengths are asked for.
+    await skipTimesOf(
       episode,
       webInfo: webInfo,
-      picked: airingStore.pickOf(manga.id!),
-      found: airingStore.foundOf(manga.id!),
-    );
-    if (show == null || number == null) return;
-    // A download's length isn't known: all lengths are asked for.
-    await fetchSkipTimes(
-      show.malId,
-      number,
-      Duration.zero,
-      keptIn: await skipTimesDirectory(),
+      picked: airingStore.pickOf(id),
+      found: airingStore.foundOf(id),
+      series: airingStore.seriesOf(id),
+      aniSkip: (malId, number) =>
+          fetchSkipTimes(malId, number, Duration.zero, keptIn: keptIn),
+      marked: () => MarkedTimes(
+        ServiceNet(),
+        keptIn: keptIn,
+      ).of(episode, Duration.zero, picked: airingStore.seriesOf(id)),
     );
   } catch (error, stack) {
     recordError(
       error,
       stack: stack,
-      source: 'aniskip',
+      source: 'skip_times',
       level: LogLevel.warning,
     );
   }

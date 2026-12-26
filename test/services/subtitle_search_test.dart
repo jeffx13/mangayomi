@@ -309,7 +309,9 @@ void main() {
         ..addFile(ArchiveFile.string('a/x.srt', _srt('a')))
         ..addFile(ArchiveFile.string('readme.txt', 'no')),
     );
-    expect((await subtitleFilesIn(zip, 'x.zip')).map((f) => f.name), ['x.srt']);
+    expect((await subtitleFilesIn(zip, 'x.zip')).map((f) => f.name), [
+      'a/x.srt',
+    ]);
     expect(await subtitleFilesIn([0x37, 0x7A, 0xBC, 0xAF, 0], 'x.7z'), isEmpty);
   });
 

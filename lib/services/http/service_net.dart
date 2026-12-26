@@ -111,6 +111,10 @@ class ServiceNet {
     }, 'HTTP ${answer.statusCode} from ${uri.host}');
   }
 
+  /// A page's text.
+  Future<String> text(Uri uri, {Duration? within}) async =>
+      utf8.decode(await bytes(uri, within: within), allowMalformed: true);
+
   /// A JSON answer; null for a status in [absent].
   Future<dynamic> json(
     Uri uri, {

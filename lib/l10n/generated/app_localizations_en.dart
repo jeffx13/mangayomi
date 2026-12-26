@@ -2113,7 +2113,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enable_auto_skip_info => 'Off shows a Skip button instead';
 
   @override
-  String get aniskip_about => 'Times marked by viewers, for many anime';
+  String get aniskip_about =>
+      'From AniSkip for anime, from TheIntroDB and IntroDB for other series';
 
   @override
   String get aniskip_searching => 'Looking for this episode…';
@@ -2125,7 +2126,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aniskip_no_show => 'Show not found';
 
   @override
-  String get aniskip_failed => 'AniSkip couldn\'t be reached';
+  String get aniskip_failed => 'The times couldn\'t be loaded';
 
   @override
   String get aniskip_show => 'Show';
@@ -2134,7 +2135,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get own_skip_times => 'This show\'s own times';
 
   @override
-  String get own_skip_times_info => 'Used where AniSkip has none.';
+  String get own_skip_times_info => 'Used where viewers marked none.';
 
   @override
   String get skip_button_jumps => 'Skip button jumps';
@@ -2652,6 +2653,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subtitle_hearing => 'for the hard of hearing';
+
+  @override
+  String get subtitle_on_page => 'opens the site\'s page';
 
   @override
   String get subtitle_first_line => 'First line';
@@ -5820,7 +5824,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get group_screen => 'Screen';
 
   @override
-  String get aniskip => 'AniSkip';
+  String get aniskip => 'Times marked by viewers';
 
   @override
   String seconds_short(num n) {

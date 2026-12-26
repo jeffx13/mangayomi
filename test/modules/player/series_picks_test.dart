@@ -79,6 +79,12 @@ void main() {
       expect((back.skipEnding, back.endingLength), (true, 100));
       expect(back.show, (malId: 52991, title: 'Frieren'));
       expect((back.speed, back.subDelayMs, back.subSpeed), (1.25, 300, 1.04));
+
+      back.series = (imdb: 'tt11273352', title: 'Joy of Life');
+      final other = await reload(3);
+      expect(other.show, isNull);
+      expect(other.series, (imdb: 'tt11273352', title: 'Joy of Life'));
+      expect(other.choices['show'], containsPair('imdb', 'tt11273352'));
     });
 
     test('what a search found by itself stays when choices arrive', () async {

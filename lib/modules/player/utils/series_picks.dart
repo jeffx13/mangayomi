@@ -186,6 +186,16 @@ class SeriesPicks extends ChangeNotifier {
   SkipShow? get show => _show;
   set show(SkipShow? v) => _change(() {
     _show = v;
+    _series = null;
+    _foundShow = null;
+  });
+
+  /// The one picked where it is no anime.
+  SkipSeries? get series => _series;
+  SkipSeries? _series;
+  set series(SkipSeries? v) => _change(() {
+    _series = v;
+    _show = null;
     _foundShow = null;
   });
 
@@ -286,7 +296,7 @@ class SeriesPicks extends ChangeNotifier {
       ..remove('elsewhere')
       ..remove('added')
       ..remove('addedSecond');
-    if (_show == null) json.remove('show');
+    if (_show == null && _series == null) json.remove('show');
     for (final kind in _searchKinds) {
       json.remove(kind);
       if (_searches[kind] case final kept?) {
@@ -376,6 +386,7 @@ class SeriesPicks extends ChangeNotifier {
       _endingTail == 0 &&
       _elsewhere == null &&
       _show == null &&
+      _series == null &&
       _foundShow == null &&
       _changedAt == null &&
       _added.isEmpty &&
@@ -409,7 +420,9 @@ class SeriesPicks extends ChangeNotifier {
     if (_endingLength != defaultEndingLength) 'endingLength': _endingLength,
     if (_endingTail != 0) 'endingTail': _endingTail,
     'elsewhere': ?_elsewhere,
-    if (_show ?? _foundShow case final show?)
+    if (_series case final series?)
+      'show': {'imdb': series.imdb, 'title': series.title, 'picked': true}
+    else if (_show ?? _foundShow case final show?)
       'show': {
         'malId': show.malId,
         'title': show.title,
@@ -502,13 +515,18 @@ class SeriesPicks extends ChangeNotifier {
         (json['endingLength'] as num?)?.toInt() ?? defaultEndingLength;
     _endingTail = (json['endingTail'] as num?)?.toInt() ?? 0;
     _show = null;
-    if (json['show'] case {
-      'malId': final int malId,
-      'title': final String title,
-      'picked': true,
-    }) {
-      _show = (malId: malId, title: title);
-      _foundShow = null;
+    _series = null;
+    switch (json['show']) {
+      case {
+        'malId': final int malId,
+        'title': final String title,
+        'picked': true,
+      }:
+        _show = (malId: malId, title: title);
+        _foundShow = null;
+      case {'imdb': final String imdb, 'title': final String title}:
+        _series = (imdb: imdb, title: title);
+        _foundShow = null;
     }
   }
 

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:io';
 
 import 'package:desktop_webview_window/desktop_webview_window.dart';
@@ -28,11 +29,16 @@ class MangaWebView extends ConsumerStatefulWidget {
   /// Whether it shows a site's check, and closes with true once that lets the
   /// app in.
   final bool check;
+
+  /// A script for its pages, for something the person is to be given on them:
+  /// the page closes with the text it calls `give` with.
+  final String? take;
   const MangaWebView({
     super.key,
     required this.url,
     required this.title,
     this.check = false,
+    this.take,
   });
 
   @override
@@ -74,6 +80,38 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
     super.dispose();
   }
 
+  /// The page's script, with [send] as the body of its `give`.
+  String? _script(String send) => widget.take == null
+      ? null
+      : '(() => { const give = (value) => { $send };\n${widget.take} })();';
+
+  late final _scripts = UnmodifiableListView([
+    if (_script("window.flutter_inappwebview.callHandler('give', value)")
+        case final script?)
+      UserScript(
+        source: script,
+        injectionTime: UserScriptInjectionTime.AT_DOCUMENT_START,
+      ),
+  ]);
+
+  void _control(InAppWebViewController controller) {
+    _webViewController = controller;
+    if (widget.take == null) return;
+    controller.addJavaScriptHandler(
+      handlerName: 'give',
+      callback: (said) => _given('${said.first}'),
+    );
+  }
+
+  void _given(String value) {
+    if (Platform.isLinux) {
+      _linux.close();
+    } else {
+      _closeBrowser();
+    }
+    _popWebviewRoute(value);
+  }
+
   bool _browserClosed = false;
 
   /// Closes at most once: disposing twice throws "used after being disposed".
@@ -99,15 +137,16 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
       if (mounted && url != _url) setState(() => _url = url);
     },
     onClosed: _popWebviewRoute,
+    onGiven: _given,
   );
   bool _routePopped = false;
 
   /// Pops this route at most once.
-  void _popWebviewRoute([bool passed = false]) {
+  void _popWebviewRoute([Object? result]) {
     if (_routePopped) return;
     _routePopped = true;
     if (mounted) {
-      Navigator.pop(context, passed);
+      Navigator.pop(context, result);
     }
   }
 
@@ -143,12 +182,12 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
         widget.url,
         title: widget.title,
         size: MediaQuery.sizeOf(context),
+        script: _script('window.given = value'),
       );
     } else {
       browser = MyInAppBrowser(
-        controller: (controller) {
-          _webViewController = controller;
-        },
+        scripts: _scripts,
+        controller: _control,
         onProgress: (progress) async {
           final canGoback = await _webViewController?.canGoBack();
           final canGoForward = await _webViewController?.canGoForward();
@@ -378,9 +417,8 @@ class _MangaWebViewState extends ConsumerState<MangaWebView> {
                         autofocus: isTv,
                         child: InAppWebView(
                           webViewEnvironment: webViewEnvironment,
-                          onWebViewCreated: (controller) async {
-                            _webViewController = controller;
-                          },
+                          initialUserScripts: _scripts,
+                          onWebViewCreated: _control,
                           onLoadStart: (controller, url) async {
                             if (mounted) {
                               setState(() {

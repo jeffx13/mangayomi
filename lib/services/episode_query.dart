@@ -52,6 +52,13 @@ class EpisodeQuery {
 
   String get title => names.isEmpty ? '' : names.first;
 
+  /// Null where neither the source nor a tracker says.
+  bool? get isAnime => switch (kind) {
+    ShowKind.anime => true,
+    ShowKind.series || ShowKind.variety || ShowKind.documentary => false,
+    _ => malId != null || aniListId != null ? true : null,
+  };
+
   /// The same with its number [by] further on, of [season] where another list
   /// has it there.
   EpisodeQuery shifted(int by, {int? season}) =>
