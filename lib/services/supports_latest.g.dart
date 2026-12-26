@@ -65,7 +65,7 @@ final class SupportsLatestProvider extends $FunctionalProvider<bool, bool, bool>
   }
 }
 
-String _$supportsLatestHash() => r'8124d7f02c46a44deeeac507b1e0723247588202';
+String _$supportsLatestHash() => r'af4197b82ce36cd7e49a29224ddd9a204daebf24';
 
 final class SupportsLatestFamily extends $Family
     with $FunctionalFamilyOverride<bool, Source> {

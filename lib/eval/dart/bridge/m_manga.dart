@@ -3,6 +3,7 @@ import 'package:mangayomi/eval/dart/bridge/bridge_cast.dart';
 import 'package:mangayomi/eval/model/m_chapter.dart';
 import 'package:mangayomi/eval/model/m_manga.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/tracker_ids.dart';
 
 class MMangaBridge {
   final mMangaBridgedClass = BridgedClass(
@@ -20,6 +21,8 @@ class MMangaBridge {
           link: namedArgs.get<String?>('link'),
           chapters: namedArgs.get<List?>('chapters')?.cast() ?? [],
           name: namedArgs.get<String?>('name'),
+          nextUpdate: MManga.millisOf(namedArgs.get<Object?>('nextUpdate')),
+          trackerIds: trackerIdsFrom(namedArgs.get<Object?>('trackerIds')),
         );
       },
     },
@@ -33,6 +36,8 @@ class MMangaBridge {
       'imageUrl': (visitor, target) => (target as MManga).imageUrl,
       'link': (visitor, target) => (target as MManga).link,
       'chapters': (visitor, target) => (target as MManga).chapters,
+      'nextUpdate': (visitor, target) => (target as MManga).nextUpdate,
+      'trackerIds': (visitor, target) => (target as MManga).trackerIds,
     },
     setters: {
       'name': (visitor, target, value) =>
@@ -53,6 +58,10 @@ class MMangaBridge {
           (target as MManga).link = value as String,
       'chapters': (visitor, target, value) => (target as MManga).chapters =
           asBridgedList<MChapter>(value, 'MManga.chapters'),
+      'nextUpdate': (visitor, target, value) =>
+          (target as MManga).nextUpdate = MManga.millisOf(value),
+      'trackerIds': (visitor, target, value) =>
+          (target as MManga).trackerIds = trackerIdsFrom(value),
     },
   );
   void registerBridgedClasses(D4rt interpreter) {

@@ -3,9 +3,18 @@ import 'dart:convert';
 import 'package:d4rt/d4rt.dart';
 import 'package:http_interceptor/http_interceptor.dart';
 import 'package:mangayomi/eval/model/m_source.dart';
+import 'package:mangayomi/eval/source_deadline.dart';
 import 'package:mangayomi/services/http/m_client.dart';
+import 'package:mangayomi/services/http/request_headers.dart';
+
+Future<T> _answer<T>(Future<T> request) => request.whenComplete(sourceAnswered);
 
 class HttpBridge {
+  HttpBridge({this.site});
+
+  /// The source's own address.
+  final String? site;
+
   final clientBridgedClass = BridgedClass(
     nativeType: InterceptedClient,
     name: 'Client',
@@ -23,61 +32,69 @@ class HttpBridge {
       },
     },
     methods: {
-      'get': (visitor, target, positionalArgs, namedArgs) =>
-          (target as Client).get(
-            positionalArgs[0] as Uri,
-            headers: namedArgs.get<Map?>('headers')?.cast(),
-          ),
-      'post': (visitor, target, positionalArgs, namedArgs) =>
-          (target as Client).post(
-            positionalArgs[0] as Uri,
-            headers: namedArgs.get<Map?>('headers')?.cast(),
-            body: namedArgs.get<Object?>('body'),
-            encoding: namedArgs.get<Encoding?>('encoding'),
-          ),
-      'put': (visitor, target, positionalArgs, namedArgs) =>
-          (target as Client).put(
-            positionalArgs[0] as Uri,
-            headers: namedArgs.get<Map?>('headers')?.cast(),
-            body: namedArgs.get<Object?>('body'),
-            encoding: namedArgs.get<Encoding?>('encoding'),
-          ),
-      'delete': (visitor, target, positionalArgs, namedArgs) =>
-          (target as Client).delete(
-            positionalArgs[0] as Uri,
-            headers: namedArgs.get<Map?>('headers')?.cast(),
-            body: namedArgs.get<Object?>('body'),
-            encoding: namedArgs.get<Encoding?>('encoding'),
-          ),
-      'head': (visitor, target, positionalArgs, namedArgs) =>
-          (target as Client).head(
-            positionalArgs[0] as Uri,
-            headers: namedArgs.get<Map?>('headers')?.cast(),
-          ),
-      'patch': (visitor, target, positionalArgs, namedArgs) =>
-          (target as Client).patch(
-            positionalArgs[0] as Uri,
-            headers: namedArgs.get<Map?>('headers')?.cast(),
-            body: namedArgs.get<Object?>('body'),
-            encoding: namedArgs.get<Encoding?>('encoding'),
-          ),
-      'read': (visitor, target, positionalArgs, namedArgs) =>
-          (target as Client).read(
-            positionalArgs[0] as Uri,
-            headers: namedArgs.get<Map?>('headers')?.cast(),
-          ),
-      'readBytes': (visitor, target, positionalArgs, namedArgs) =>
-          (target as Client).readBytes(
-            positionalArgs[0] as Uri,
-            headers: namedArgs.get<Map?>('headers')?.cast(),
-          ),
+      'get': (visitor, target, positionalArgs, namedArgs) => _answer(
+        (target as Client).get(
+          positionalArgs[0] as Uri,
+          headers: namedArgs.get<Map?>('headers')?.cast(),
+        ),
+      ),
+      'post': (visitor, target, positionalArgs, namedArgs) => _answer(
+        (target as Client).post(
+          positionalArgs[0] as Uri,
+          headers: namedArgs.get<Map?>('headers')?.cast(),
+          body: namedArgs.get<Object?>('body'),
+          encoding: namedArgs.get<Encoding?>('encoding'),
+        ),
+      ),
+      'put': (visitor, target, positionalArgs, namedArgs) => _answer(
+        (target as Client).put(
+          positionalArgs[0] as Uri,
+          headers: namedArgs.get<Map?>('headers')?.cast(),
+          body: namedArgs.get<Object?>('body'),
+          encoding: namedArgs.get<Encoding?>('encoding'),
+        ),
+      ),
+      'delete': (visitor, target, positionalArgs, namedArgs) => _answer(
+        (target as Client).delete(
+          positionalArgs[0] as Uri,
+          headers: namedArgs.get<Map?>('headers')?.cast(),
+          body: namedArgs.get<Object?>('body'),
+          encoding: namedArgs.get<Encoding?>('encoding'),
+        ),
+      ),
+      'head': (visitor, target, positionalArgs, namedArgs) => _answer(
+        (target as Client).head(
+          positionalArgs[0] as Uri,
+          headers: namedArgs.get<Map?>('headers')?.cast(),
+        ),
+      ),
+      'patch': (visitor, target, positionalArgs, namedArgs) => _answer(
+        (target as Client).patch(
+          positionalArgs[0] as Uri,
+          headers: namedArgs.get<Map?>('headers')?.cast(),
+          body: namedArgs.get<Object?>('body'),
+          encoding: namedArgs.get<Encoding?>('encoding'),
+        ),
+      ),
+      'read': (visitor, target, positionalArgs, namedArgs) => _answer(
+        (target as Client).read(
+          positionalArgs[0] as Uri,
+          headers: namedArgs.get<Map?>('headers')?.cast(),
+        ),
+      ),
+      'readBytes': (visitor, target, positionalArgs, namedArgs) => _answer(
+        (target as Client).readBytes(
+          positionalArgs[0] as Uri,
+          headers: namedArgs.get<Map?>('headers')?.cast(),
+        ),
+      ),
       'close': (visitor, target, positionalArgs, namedArgs) =>
           (target as Client).close(),
       'send': (visitor, target, positionalArgs, namedArgs) =>
-          (target as Client).send(positionalArgs[0] as BaseRequest),
+          _answer((target as Client).send(positionalArgs[0] as BaseRequest)),
     },
   );
-  final baseRequestBridgedClass = BridgedClass(
+  late final baseRequestBridgedClass = BridgedClass(
     nativeType: BaseRequest,
     name: 'BaseRequest',
     nativeNames: ['Request'],
@@ -89,7 +106,8 @@ class HttpBridge {
     getters: {
       'contentLength': (visitor, target) =>
           (target as BaseRequest).contentLength,
-      'headers': (visitor, target) => (target as BaseRequest).headers,
+      'headers': (visitor, target) =>
+          shownHeaders(target as BaseRequest, site: site),
       'url': (visitor, target) => (target as BaseRequest).url,
       'persistentConnection': (visitor, target) =>
           (target as BaseRequest).persistentConnection,

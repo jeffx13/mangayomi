@@ -1,18 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mangayomi/modules/browse/browse_screen.dart';
+import 'package:mangayomi/modules/browse/global_search/no_sources_reason.dart';
 import 'package:mangayomi/modules/widgets/custom_sliver_grouped_list_view.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/modules/browse/sources/widgets/source_list_tile.dart';
-import 'package:mangayomi/modules/more/settings/browse/providers/browse_state_provider.dart';
+import 'package:mangayomi/providers/browse_state_provider.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
 import 'package:mangayomi/modules/browse/widgets/extension_server_warning_banner.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/language.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:mangayomi/modules/settings/settings_pages.dart';
+import 'package:go_router/go_router.dart';
 
 final getSourcesStreamProvider = StreamProvider.family<List<Source>, ItemType>((
   ref,
@@ -22,13 +24,12 @@ final getSourcesStreamProvider = StreamProvider.family<List<Source>, ItemType>((
 });
 
 class SourcesScreen extends ConsumerStatefulWidget {
-  final Function(int) tabIndex;
-  final List<BrowseTab> tabs;
+  /// Where the empty list leads: this kind's extensions.
+  final VoidCallback onShowExtensions;
   final ItemType itemType;
   const SourcesScreen({
-    required this.tabIndex,
+    required this.onShowExtensions,
     required this.itemType,
-    required this.tabs,
     super.key,
   });
 
@@ -48,13 +49,8 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
   FocusNode _node(Map<int, FocusNode> m, int? id) =>
       m.putIfAbsent(id ?? -1, () => FocusNode());
 
-  /// One source entry: the TV 3-button row on Android TV, else the classic tile.
-  ///
-  /// [shareNodes] keys the row's focus nodes by source id so d-pad focus follows
-  /// a source when pinning moves it between the pinned and language groups
-  /// (mutually exclusive, so never contested). Last used is a *second* row for a
-  /// source already in one of those groups; a FocusNode attaches to one widget
-  /// at a time, so it gets its own nodes to stay focusable.
+  /// [shareNodes] keys the focus nodes by source, so focus follows it when pinned;
+  /// Last used shows it twice, and a node attaches to one widget.
   Widget _row(Source source, {bool shareNodes = true}) {
     if (isTv) {
       return TvSourceRow(
@@ -67,6 +63,12 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
     }
     return SourceListTile(source: source, itemType: widget.itemType);
   }
+
+  /// Heads what lies on this device.
+  Widget _onDevice() => ShioriSectionHeader(
+    title: context.l10n.sources_on_device(deviceWord(context)),
+    overline: true,
+  );
 
   @override
   void dispose() {
@@ -89,38 +91,41 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
 
     return Padding(
       padding: EdgeInsets.only(
-        top: ShioriSpace.s12,
+        // The TV's pills are above; elsewhere the headings bring their room.
+        top: isTv ? ShioriSpace.s12 : 0,
         left: tvHorizontalInset,
         right: tvHorizontalInset,
       ),
       child: sourcesStream.when(
         data: (snapshotData) {
           final showNSFW = ref.watch(showNSFWStateProvider);
-          List<Source> sources = snapshotData
+          final runnable = snapshotData.where(sourceRunsHere).toList();
+          final sources = runnable
               .where((e) => showNSFW || !(e.isNsfw ?? false))
               .toList();
           if (sources.isEmpty) {
-            return Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+            final allNsfw =
+                noSourcesReason(
+                  installed: runnable.length,
+                  pinnedOnly: false,
+                ) ==
+                NoSourcesReason.allNsfw;
+            return ListView(
               children: [
                 const ExtensionServerWarningBanner(),
                 ShioriEmptyState(
-                  icon: Symbols.extension_rounded,
-                  title: context.l10n.no_sources_installed,
+                  mood: ShioriMood.smiling,
+                  title: allNsfw
+                      ? l10n.global_search_all_nsfw
+                      : l10n.no_sources_installed,
+                  message: allNsfw ? l10n.global_search_all_nsfw_hint : null,
                   compact: true,
-                  actionLabel: context.l10n.show_extensions,
-                  onAction: () {
-                    final extensionIndex = widget.tabs.indexWhere(
-                      (t) =>
-                          t.type == widget.itemType &&
-                          t.kind == BrowseTabKind.extensions,
-                    );
-                    if (extensionIndex != -1) {
-                      widget.tabIndex(extensionIndex);
-                    }
-                  },
+                  actionLabel: allNsfw ? l10n.settings : l10n.show_extensions,
+                  onAction: allNsfw
+                      ? () => context.push(SettingsPage.sources.route)
+                      : widget.onShowExtensions,
                 ),
-                ShioriSectionHeader(title: l10n.other, overline: true),
+                _onDevice(),
                 SourceListTile(
                   source: Source(
                     name: "local",
@@ -143,7 +148,8 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
           return Scrollbar(
             interactive: true,
             controller: controller,
-            thickness: 12,
+            // iOS draws its own, thin until it is held.
+            thickness: isIOS ? null : 12,
             radius: const Radius.circular(ShioriShape.card),
             child: CustomScrollView(
               controller: controller,
@@ -164,8 +170,7 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
                     return _row(element, shareNodes: false);
                   },
                   groupComparator: (group1, group2) => group1.compareTo(group2),
-                  itemComparator: (item1, item2) =>
-                      item1.name!.compareTo(item2.name!),
+                  itemComparator: compareSourceNames,
                   order: GroupedListOrder.ASC,
                 ),
                 CustomSliverGroupedListView<Source, String>(
@@ -177,8 +182,7 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
                     return _row(element);
                   },
                   groupComparator: (group1, group2) => group1.compareTo(group2),
-                  itemComparator: (item1, item2) =>
-                      item1.name!.compareTo(item2.name!),
+                  itemComparator: compareSourceNames,
                   order: GroupedListOrder.ASC,
                 ),
                 CustomSliverGroupedListView<Source, String>(
@@ -191,14 +195,13 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
                     return _row(element);
                   },
                   groupComparator: (group1, group2) => group1.compareTo(group2),
-                  itemComparator: (item1, item2) =>
-                      item1.name!.compareTo(item2.name!),
+                  itemComparator: compareSourceNames,
                   order: GroupedListOrder.ASC,
                 ),
                 SliverToBoxAdapter(
                   child: Column(
                     children: [
-                      ShioriSectionHeader(title: l10n.other, overline: true),
+                      _onDevice(),
                       SourceListTile(
                         source: Source(
                           name: "local",
@@ -210,9 +213,7 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
                     ],
                   ),
                 ),
-                // Trailing room rather than padding around the viewport, so rows
-                // scroll under the translucent bar, which is what gives it
-                // something to blur, and only the last one clears it.
+                // Room after the list, not padding, so rows scroll under the translucent bar.
                 SliverToBoxAdapter(
                   child: SizedBox(height: pageBottomInsets(context).bottom),
                 ),
@@ -221,7 +222,7 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
           );
         },
         error: (error, _) => ErrorState(
-          detail: error.toString(),
+          detail: error,
           onRetry: () =>
               ref.invalidate(getSourcesStreamProvider(widget.itemType)),
         ),

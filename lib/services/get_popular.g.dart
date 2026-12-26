@@ -58,7 +58,7 @@ final class GetPopularProvider
   }
 }
 
-String _$getPopularHash() => r'51ed21ca8117b04eaae3d7adefcb9f57d56e4911';
+String _$getPopularHash() => r'5ccf3bb88ce8c710f7a7f36bfead364ccfc384c2';
 
 final class GetPopularFamily extends $Family
     with

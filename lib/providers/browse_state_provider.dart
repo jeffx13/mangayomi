@@ -1,16 +1,19 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:http_interceptor/http_interceptor.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
-import 'package:mangayomi/models/source.dart';
+import 'package:http/http.dart' show ClientException;
+import 'package:mangayomi/providers/settings_invalidation.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/services/fetch_item_sources.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/extension_store_service.dart';
+import 'package:mangayomi/services/m_extension_server.dart';
+import 'package:mangayomi/services/extension_update.dart';
+import 'package:mangayomi/utils/android_proxy_address.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:mangayomi/utils/error_toast.dart';
@@ -20,43 +23,18 @@ part 'browse_state_provider.g.dart';
 class AndroidProxyServerState extends _$AndroidProxyServerState {
   @override
   String build() {
-    String proxyServer =
-        settingsRepository.currentOrNull?.androidProxyServer ??
-        "http://127.0.0.1:8080";
-    if (!proxyServer.startsWith("http")) {
-      proxyServer = "http://$proxyServer";
-    }
-    final parts = proxyServer.replaceAll("://", ":").split(":");
-    if (parts.length >= 2 &&
-        (proxyServer.contains("localhost") ||
-            RegExp(r'^((25[0-5]|(2[0-4]|1[0-9]|[1-9]|)[0-9])(\.(?!$)|$)){4}$')
-                .hasMatch(parts[1])) &&
-        proxyServer.split(":").length < 3) {
-      proxyServer = "$proxyServer:8080";
-    }
-    return proxyServer;
+    ref.watch(settingsRowProvider);
+    return MExtensionServerPlatform.forThisRun ??
+        normalizeAndroidProxyAddress(
+          settingsRepository.currentOrNull?.androidProxyServer ??
+              'http://127.0.0.1:8080',
+        );
   }
 
   void set(String value) {
-    state = value;
-    settingsRepository.update((s) => s.androidProxyServer = value);
-  }
-}
-
-@riverpod
-class AutoStartExtensionServerOnLaunchState
-    extends _$AutoStartExtensionServerOnLaunchState {
-  @override
-  bool build() {
-    return settingsRepository.currentOrNull?.autoStartExtensionServerOnLaunch ??
-        false;
-  }
-
-  void set(bool value) {
-    state = value;
-    settingsRepository.update(
-      (s) => s.autoStartExtensionServerOnLaunch = value,
-    );
+    MExtensionServerPlatform.forThisRun = null;
+    state = normalizeAndroidProxyAddress(value);
+    settingsRepository.update((s) => s.androidProxyServer = state);
   }
 }
 
@@ -67,6 +45,7 @@ final developerModeStateProvider = NotifierProvider<DeveloperModeState, bool>(
 class DeveloperModeState extends Notifier<bool> {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.currentOrNull?.developerMode ?? false;
   }
 
@@ -80,7 +59,8 @@ class DeveloperModeState extends Notifier<bool> {
 class OnlyIncludePinnedSourceState extends _$OnlyIncludePinnedSourceState {
   @override
   bool build() {
-    return settingsRepository.current.onlyIncludePinnedSources!;
+    ref.watch(settingsRowProvider);
+    return settingsRepository.current.onlyIncludePinnedSources ?? false;
   }
 
   void set(bool value) {
@@ -93,6 +73,7 @@ class OnlyIncludePinnedSourceState extends _$OnlyIncludePinnedSourceState {
 class ShowNSFWState extends _$ShowNSFWState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.showNSFW ?? false;
   }
 
@@ -106,6 +87,7 @@ class ShowNSFWState extends _$ShowNSFWState {
 class ShowNavDoubleTapTooltipState extends _$ShowNavDoubleTapTooltipState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.showNavDoubleTapTooltip ?? true;
   }
 
@@ -135,6 +117,7 @@ class ExtensionsRepoState extends _$ExtensionsRepoState {
 
   @override
   List<Repo> build(ItemType itemType) {
+    ref.watch(settingsRowProvider);
     final settings = settingsRepository.current;
     final list =
         switch (itemType) {
@@ -146,18 +129,9 @@ class ExtensionsRepoState extends _$ExtensionsRepoState {
     return _deduplicate(list);
   }
 
-  bool containsRepo(String url) {
-    final clean = url.trim().toLowerCase();
-    return state.any((r) {
-      final rUrl = r.jsonUrl?.trim().toLowerCase();
-      if (rUrl == null) return false;
-      return rUrl == clean || rUrl == '$clean/' || '$rUrl/' == clean;
-    });
-  }
-
   void setVisibility(Repo repo, bool hidden) {
     final value = state.map((e) {
-      if (e == repo) {
+      if (isSameRepo(e, repo)) {
         return Repo(
           name: e.name,
           website: e.website,
@@ -167,13 +141,19 @@ class ExtensionsRepoState extends _$ExtensionsRepoState {
       }
       return e;
     }).toList();
-    unawaited(set(value));
+    // Only what the tab shows, so there's nothing to refetch.
+    unawaited(set(value, refresh: false));
   }
 
-  Future<void> set(List<Repo> value) async {
+  /// [found] is what a read of the repositories came to, not the person.
+  Future<void> set(
+    List<Repo> value, {
+    bool refresh = true,
+    bool found = false,
+  }) async {
     final deduplicated = _deduplicate(value);
     state = deduplicated;
-    await settingsRepository.update((s) {
+    await settingsRepository.update(found: found, (s) {
       switch (itemType) {
         case ItemType.manga:
           s.mangaExtensionsRepo = deduplicated;
@@ -185,7 +165,7 @@ class ExtensionsRepoState extends _$ExtensionsRepoState {
           s.novelExtensionsRepo = deduplicated;
       }
     });
-    unawaited(_refreshSources());
+    if (refresh) unawaited(_refreshSources());
   }
 
   Future<void> _refreshSources() async {
@@ -209,6 +189,7 @@ class ExtensionsRepoState extends _$ExtensionsRepoState {
 class AutoUpdateExtensionsState extends _$AutoUpdateExtensionsState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.autoExtensionsUpdates ?? false;
   }
 
@@ -222,6 +203,7 @@ class AutoUpdateExtensionsState extends _$AutoUpdateExtensionsState {
 class CheckForExtensionsUpdateState extends _$CheckForExtensionsUpdateState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.checkForExtensionUpdates ?? true;
   }
 
@@ -231,8 +213,66 @@ class CheckForExtensionsUpdateState extends _$CheckForExtensionsUpdateState {
   }
 }
 
+/// The repositories added, each once by its address, whichever libraries list
+/// it; hidden only when all that list it hide it.
+final allRepositoriesProvider = Provider.autoDispose<List<Repo>>((ref) {
+  final all = <Repo>[];
+  for (final type in ItemType.values) {
+    for (final repo in ref.watch(extensionsRepoStateProvider(type))) {
+      final at = all.indexWhere((r) => isSameRepo(r, repo));
+      if (at < 0) {
+        all.add(repo);
+      } else if (!(repo.hidden ?? false)) {
+        all[at] = repo;
+      }
+    }
+  }
+  return all;
+});
+
+/// The addresses whose index could not be read the last time it was asked.
+final unansweredReposProvider = NotifierProvider<UnansweredRepos, Set<String>>(
+  UnansweredRepos.new,
+);
+
+class UnansweredRepos extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+
+  void set(String url, {required bool answered}) {
+    if (answered != state.contains(url)) return;
+    state = answered ? ({...state}..remove(url)) : {...state, url};
+  }
+}
+
+/// A repository as its address says it is, and the libraries it has sources
+/// for.
+typedef RepoInfo = ({Repo repo, Set<ItemType> kinds});
+
+/// Adds [info]'s repository to every library it has sources for, and says
+/// whether any lacked it.
+Future<bool> addRepository(WidgetRef ref, RepoInfo info) async {
+  final known = ref
+      .read(allRepositoriesProvider)
+      .where((r) => isSameRepo(r, info.repo))
+      .firstOrNull;
+  var added = false;
+  for (final type in ItemType.values.where(info.kinds.contains)) {
+    final current = ref.read(extensionsRepoStateProvider(type));
+    if (current.any((r) => isSameRepo(r, info.repo))) continue;
+    added = true;
+    await ref.read(extensionsRepoStateProvider(type).notifier).set([
+      ...current,
+      known ?? info.repo,
+    ]);
+  }
+  return added;
+}
+
+/// The repository at [jsonUrl], or null when it is no index with sources.
+/// Throws when the address can't be reached.
 @riverpod
-Future<Repo?> getRepoInfos(Ref ref, {required String jsonUrl}) async {
+Future<RepoInfo?> getRepoInfos(Ref ref, {required String jsonUrl}) async {
   final http = MClient.init(reqcopyWith: {'useDartHttpClient': true});
   final cleanUrl = jsonUrl.trim();
 
@@ -250,71 +290,36 @@ Future<Repo?> getRepoInfos(Ref ref, {required String jsonUrl}) async {
     ]);
   }
 
-  // 1. Try ExtensionStoreService (.pb, NetworkExtensionStore JSON, Aidoku JSON index, legacy JSON store)
   for (final url in urlsToTry) {
     try {
       final result = await ExtensionStoreService.fetchStore(url, http);
-      if (result != null &&
-          (result.sources.isNotEmpty || result.name.isNotEmpty)) {
-        String repoName = result.name;
-        if (repoName.isEmpty ||
-            repoName.endsWith('.json') ||
-            repoName == '.dist' ||
-            repoName == 'dist') {
-          repoName = _inferRepoName(Uri.parse(url));
-        }
-        return Repo(
+      final kinds = {for (final source in result.sources) source.itemType};
+      if (kinds.isEmpty) continue;
+      String repoName = result.name;
+      if (repoName.isEmpty ||
+          repoName.endsWith('.json') ||
+          repoName == '.dist' ||
+          repoName == 'dist') {
+        repoName = _inferRepoName(Uri.parse(url));
+      }
+      return (
+        repo: Repo(
           name: repoName,
           website: result.website ?? url,
           jsonUrl: result.indexUrl,
-        );
-      }
+        ),
+        kinds: kinds,
+      );
     } catch (error, stackTrace) {
+      // The other spellings are on the same host.
+      if (error is IOException ||
+          error is ClientException ||
+          error is TimeoutException) {
+        rethrow;
+      }
       recordError(error, stack: stackTrace, source: 'browse_state_provider');
     }
   }
-
-  // 2. Fallback for custom / legacy JSON list format
-  for (final url in urlsToTry) {
-    try {
-      final res = await http.get(Uri.parse(url));
-      if (_checkValidUrl(res)) {
-        Map<String, dynamic> infos = {};
-        final match = RegExp(r'^(.*)/[^/]+\.json$').firstMatch(url);
-        if (match != null) {
-          String baseUrl = match.group(1)!;
-          try {
-            final repoRes = await http.get(Uri.parse("$baseUrl/repo.json"));
-            if (repoRes.statusCode == 200) {
-              final decoded = jsonDecode(repoRes.body);
-              if (decoded is Map<String, dynamic>) {
-                infos.addAll(decoded);
-              }
-            }
-          } catch (error, stackTrace) {
-            recordError(
-              error,
-              stack: stackTrace,
-              source: 'browse_state_provider',
-            );
-          }
-        }
-        infos["jsonUrl"] = url;
-        final repo = Repo.fromJson(infos);
-        if (repo.name == null ||
-            repo.name!.isEmpty ||
-            repo.name!.endsWith('.json') ||
-            repo.name == '.dist' ||
-            repo.name == 'dist') {
-          repo.name = _inferRepoName(Uri.parse(url));
-        }
-        return repo;
-      }
-    } catch (error, stackTrace) {
-      recordError(error, stack: stackTrace, source: 'browse_state_provider');
-    }
-  }
-
   return null;
 }
 
@@ -336,27 +341,10 @@ String _inferRepoName(Uri uri) {
   return segments.lastOrNull ?? uri.host;
 }
 
-bool _checkValidUrl(Response res) {
-  try {
-    final decoded = jsonDecode(res.body);
-    if (decoded is List) {
-      final first = decoded.firstOrNull;
-      if (first is Map && (first['name'] != null || first['site'] != null)) {
-        return true;
-      }
-      final sourceList = decoded.map((e) => Source.fromJson(e));
-      if (sourceList.firstOrNull?.name != null) {
-        return true;
-      }
-    } else if (decoded is Map && decoded['sources'] is List) {
-      return true;
-    }
-  } catch (err, stackTrace) {
-    recordError(err, stack: stackTrace, source: 'browse_state_provider');
-    return false;
-  }
-  return false;
-}
+/// Whether a Mihon extension is installed or offered by a repository.
+final usesMihonProvider = StreamProvider<bool>(
+  (ref) => sourceRepository.watchAnyMihon(),
+);
 
 final isExtensionServerInstalledStreamProvider = StreamProvider<bool>((
   ref,

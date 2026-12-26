@@ -24,7 +24,7 @@ final class GetChapterPagesProvider
         $FutureProvider<GetChapterPagesModel> {
   GetChapterPagesProvider._({
     required GetChapterPagesFamily super.from,
-    required ({Chapter chapter, bool forceRefresh}) super.argument,
+    required Chapter super.argument,
   }) : super(
          retry: null,
          name: r'getChapterPagesProvider',
@@ -40,7 +40,7 @@ final class GetChapterPagesProvider
   String toString() {
     return r'getChapterPagesProvider'
         ''
-        '$argument';
+        '($argument)';
   }
 
   @$internal
@@ -51,12 +51,8 @@ final class GetChapterPagesProvider
 
   @override
   FutureOr<GetChapterPagesModel> create(Ref ref) {
-    final argument = this.argument as ({Chapter chapter, bool forceRefresh});
-    return getChapterPages(
-      ref,
-      chapter: argument.chapter,
-      forceRefresh: argument.forceRefresh,
-    );
+    final argument = this.argument as Chapter;
+    return getChapterPages(ref, chapter: argument);
   }
 
   @override
@@ -70,14 +66,10 @@ final class GetChapterPagesProvider
   }
 }
 
-String _$getChapterPagesHash() => r'a66f484ee4dffced26bd6e94138fd22f0d1988b3';
+String _$getChapterPagesHash() => r'5e7e0bd8f9e58bf90c55063698f5e13d49586a42';
 
 final class GetChapterPagesFamily extends $Family
-    with
-        $FunctionalFamilyOverride<
-          FutureOr<GetChapterPagesModel>,
-          ({Chapter chapter, bool forceRefresh})
-        > {
+    with $FunctionalFamilyOverride<FutureOr<GetChapterPagesModel>, Chapter> {
   GetChapterPagesFamily._()
     : super(
         retry: null,
@@ -87,13 +79,8 @@ final class GetChapterPagesFamily extends $Family
         isAutoDispose: true,
       );
 
-  GetChapterPagesProvider call({
-    required Chapter chapter,
-    bool forceRefresh = false,
-  }) => GetChapterPagesProvider._(
-    argument: (chapter: chapter, forceRefresh: forceRefresh),
-    from: this,
-  );
+  GetChapterPagesProvider call({required Chapter chapter}) =>
+      GetChapterPagesProvider._(argument: chapter, from: this);
 
   @override
   String toString() => r'getChapterPagesProvider';

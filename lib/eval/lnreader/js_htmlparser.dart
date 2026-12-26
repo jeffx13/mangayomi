@@ -6,6 +6,24 @@ class JsHtmlParser {
 
   void init() {
     runtime.evaluate('''
+const _htmlEntities = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0",
+  ndash: "\u2013", mdash: "\u2014", lsquo: "\u2018", rsquo: "\u2019",
+  ldquo: "\u201c", rdquo: "\u201d", hellip: "\u2026", copy: "\u00a9",
+  reg: "\u00ae", trade: "\u2122", bull: "\u2022", middot: "\u00b7",
+  laquo: "\u00ab", raquo: "\u00bb", times: "\u00d7", deg: "\u00b0",
+};
+function decodeHtmlEntities(text) {
+  return text.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z][a-z0-9]*);/gi, (m, e) => {
+    if (e[0] === "#") {
+      const code = e[1] === "x" || e[1] === "X"
+        ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : m;
+    }
+    return _htmlEntities[e] ?? m;
+  });
+}
+
 class Parser {
     constructor(options = {}) {
         this.options = options;
@@ -41,31 +59,44 @@ class Parser {
         let i = 0;
         let textStart = 0;
         const len = this.buffer.length;
-        let insideQuote = null;
 
         while (i < len) {
             const ch = this.buffer[i];
 
-            // Track string literals
-            if ((ch === '"' || ch === "'")) {
-                if (insideQuote === ch) {
-                    insideQuote = null;
-                } else if (insideQuote === null) {
-                    insideQuote = ch;
+            if (ch === '<') {
+                const next = this.buffer[i + 1];
+                const startsTag = /[a-zA-Z!?]/.test(next || '') ||
+                    (next === '/' && /[a-zA-Z]/.test(this.buffer[i + 2] || ''));
+                if (!startsTag) {
+                    i++;
+                    continue;
                 }
-                i++;
-                continue;
-            }
 
-            if (ch === '<' && insideQuote === null) {
                 // Emit any text before the tag
                 if (i > textStart && this.options.ontext) {
                     const text = this.buffer.slice(textStart, i);
-                    this.options.ontext(text);
+                    this.options.ontext(decodeHtmlEntities(text));
                 }
 
                 const tagStart = i;
                 i++;
+
+                if (next === '!' || next === '?') {
+                    const isComment = this.buffer.startsWith('<!--', tagStart);
+                    const end = this.buffer.indexOf(isComment ? '-->' : '>', tagStart + (isComment ? 4 : 2));
+                    const close = end < 0 ? len : end + (isComment ? 3 : 1);
+                    if (isComment) {
+                        if (this.options.oncomment) {
+                            this.options.oncomment(this.buffer.slice(tagStart + 4, end < 0 ? len : end));
+                        }
+                    } else if (this.options.onprocessinginstruction) {
+                        const data = this.buffer.slice(tagStart + 1, end < 0 ? len : end);
+                        this.options.onprocessinginstruction(data.split(/\\s/)[0], data);
+                    }
+                    i = close;
+                    textStart = i;
+                    continue;
+                }
 
                 const isClosing = this.buffer[i] === '/';
                 if (isClosing) i++;
@@ -92,6 +123,7 @@ class Parser {
                 let attrValue = '';
                 let readingAttrName = true;
                 let inAttrQuote = null;
+                let selfClosing = false;
 
                 while (i < len && this.buffer[i] !== '>') {
                     const c = this.buffer[i];
@@ -104,18 +136,9 @@ class Parser {
 
                     // Handle self-closing tag
                     if (c === '/' && this.buffer[i + 1] === '>') {
-                        if (!isClosing && this.options.onselfclosingtag) {
-                            this.options.onselfclosingtag();
-                        }
-                        i += 2;
-                        textStart = i;
-                        if (this.options.onopentag) {
-                            this.options.onopentag(tagName, attrs);
-                        }
-                        if (this.options.onopentagend) {
-                            this.options.onopentagend();
-                        }
-                        continue;
+                        selfClosing = true;
+                        i++;
+                        break;
                     }
 
                     // Parse attribute name
@@ -140,13 +163,13 @@ class Parser {
 
                             const valStart = i;
                             while (i < len && this.buffer[i] !== inAttrQuote) i++;
-                            attrValue = this.buffer.slice(valStart, i);
+                            attrValue = decodeHtmlEntities(this.buffer.slice(valStart, i));
                             i++; // skip closing quote
                         } else {
                             // Unquoted value
                             const valStart = i;
                             while (i < len && /[^\\s>]/.test(this.buffer[i])) i++;
-                            attrValue = this.buffer.slice(valStart, i);
+                            attrValue = decodeHtmlEntities(this.buffer.slice(valStart, i));
                         }
 
                         // Emit merged attribute callback
@@ -167,15 +190,33 @@ class Parser {
                     }
                 }
 
-                // Closing normal tag '>'
-                i++; // skip '>'
+                // Skip the '>'
+                i++;
 
-                if (!isClosing && this.options.onopentag) {
-                    this.options.onopentag(tagName, attrs);
-                }
-
-                if (this.options.onopentagend) {
-                    this.options.onopentagend();
+                if (!isClosing) {
+                    if (selfClosing && this.options.onselfclosingtag) {
+                        this.options.onselfclosingtag();
+                    }
+                    if (this.options.onopentag) {
+                        this.options.onopentag(tagName, attrs);
+                    }
+                    if (this.options.onopentagend) {
+                        this.options.onopentagend();
+                    }
+                    if (this.isVoidElement(tagName.toLowerCase()) || selfClosing) {
+                        if (this.options.onclosetag) {
+                            this.options.onclosetag(tagName, true);
+                        }
+                    } else if (/^(script|style)\$/i.test(tagName)) {
+                        // Raw text: no tags inside
+                        const lower = this.buffer.toLowerCase();
+                        const rawEnd = lower.indexOf('</' + tagName.toLowerCase(), i);
+                        const stop = rawEnd < 0 ? len : rawEnd;
+                        if (stop > i && this.options.ontext) {
+                            this.options.ontext(this.buffer.slice(i, stop));
+                        }
+                        i = stop;
+                    }
                 }
 
                 textStart = i;
@@ -187,8 +228,9 @@ class Parser {
         // Emit any remaining text
         if (textStart < len && this.options.ontext) {
             const text = this.buffer.slice(textStart, len);
-            this.options.ontext(text);
+            this.options.ontext(decodeHtmlEntities(text));
         }
+        this.buffer = '';
     }
 
     end() {

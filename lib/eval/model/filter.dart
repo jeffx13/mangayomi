@@ -285,6 +285,36 @@ List<Map<String, dynamic>?> filterValuesListToJson(List<dynamic> values) {
   }).toList();
 }
 
+final _authorFilterName = RegExp(
+  r'author|writer|mangaka|autor|auteur|作者|作家|著者|작가',
+  caseSensitive: false,
+);
+final _artistFilterName = RegExp(
+  r'artist|illustrator|dessinateur|画师|畫師|绘师|繪師|絵師|作画|그림',
+  caseSensitive: false,
+);
+
+/// Writes [name] into the text filter for authors, or artists, among
+/// [filters]. Says whether there is one.
+bool setCreatorFilter(
+  List<dynamic> filters,
+  String name, {
+  required bool artist,
+}) {
+  final wanted = artist ? _artistFilterName : _authorFilterName;
+  for (final filter in filters) {
+    if (filter is TextFilter && wanted.hasMatch(filter.name)) {
+      filter.state = name;
+      return true;
+    }
+    if (filter is GroupFilter &&
+        setCreatorFilter(filter.state, name, artist: artist)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /// Picks [genre] in [filters], in a group of checkboxes or tri-states or among
 /// the options of a list, ignoring case. Says whether a filter has that name.
 bool selectGenreFilter(List<dynamic> filters, String genre) {

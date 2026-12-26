@@ -5,19 +5,14 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
-import 'package:mangayomi/services/http/m_client.dart' show webViewEnvironment;
+import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/services/remote_webview/darwin_request_interceptor.dart';
 import 'package:mangayomi/services/remote_webview/remote_webview_channel.dart';
 import 'package:mangayomi/services/remote_webview/remote_webview_config.dart';
 import 'package:mangayomi/utils/log/log.dart';
 
-/// One `android.webkit.WebView` of an extension, hosted here as a headless
-/// WebView.
-///
-/// Commands from the extension server drive it; its lifecycle goes back as
-/// events in the order the engine produced them. The decisions Android makes
-/// synchronously — `shouldInterceptRequest`, `shouldOverrideUrlLoading` and
-/// JavaScript interface calls — hold the page until the extension answers.
+/// A headless WebView the server drives. As on Android, interception, navigation
+/// and JavaScript calls hold the page until the extension answers.
 class RemoteWebViewSession {
   RemoteWebViewSession({
     required this.id,
@@ -139,7 +134,7 @@ class RemoteWebViewSession {
       'method': request['method'] ?? 'GET',
       'headers': _stringMap(request['headers']),
       'isForMainFrame': request['isForMainFrame'] ?? false,
-      'isRedirect': false,
+      'isRedirect': request['isRedirect'] ?? false,
       'hasGesture': false,
     });
     if (result is! Map) return null;
@@ -157,10 +152,6 @@ class RemoteWebViewSession {
     _disposed = true;
     await _disposeWebView();
   }
-
-  // ---------------------------------------------------------------------------
-  // WebView lifecycle
-  // ---------------------------------------------------------------------------
 
   /// The WebView configured as the command asks, creating it when needed.
   Future<InAppWebViewController> _prepare(Map<String, dynamic> params) async {
@@ -370,10 +361,6 @@ class RemoteWebViewSession {
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // Decisions the extension makes synchronously
-  // ---------------------------------------------------------------------------
-
   Future<NavigationActionPolicy> _shouldOverrideUrlLoading(
     NavigationAction action,
   ) async {
@@ -470,10 +457,6 @@ class RemoteWebViewSession {
       return null;
     }
   }
-
-  // ---------------------------------------------------------------------------
-  // Helpers
-  // ---------------------------------------------------------------------------
 
   void _emit(String method, Future<Map<String, Object?>> Function() params) {
     _events = _events.then((_) async {

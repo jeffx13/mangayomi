@@ -1,0 +1,53 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:shiori/shiori.dart';
+import 'package:mangayomi/modules/widgets/tv_pill.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
+
+/// The height of a row of [MangasCardSelector]s, which larger text makes
+/// taller by what it adds to a line.
+double selectorRowHeight(BuildContext context) =>
+    45 + MediaQuery.textScalerOf(context).scale(20) - 20;
+
+class MangasCardSelector extends StatelessWidget {
+  final String text;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onPressed;
+  const MangasCardSelector({
+    super.key,
+    required this.text,
+    required this.icon,
+    required this.selected,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (isTv) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: ShioriSpace.s4),
+          child: TvPill(
+            label: text,
+            icon: icon,
+            selected: selected,
+            onTap: onPressed,
+          ),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(
+        start: ShioriSpace.s8,
+        top: ShioriSpace.s4,
+        bottom: ShioriSpace.s4,
+      ),
+      child: ChoiceChip(
+        selected: selected,
+        avatar: Icon(icon, fill: selected ? 1 : 0),
+        label: Text(text),
+        onSelected: (_) => onPressed(),
+      ),
+    );
+  }
+}

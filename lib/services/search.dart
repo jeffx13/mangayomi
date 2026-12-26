@@ -1,9 +1,8 @@
 import 'package:mangayomi/eval/model/m_pages.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/providers/browse_state_provider.dart';
-import 'package:mangayomi/repositories/manga_repository.dart';
-import 'package:mangayomi/services/isolate_service.dart';
-import 'package:mangayomi/services/local_source_page.dart';
+import 'package:mangayomi/services/source_workers.dart';
+import 'package:mangayomi/services/source_failure.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'search.g.dart';
 
@@ -15,23 +14,19 @@ Future<MPages?> search(
   required int page,
   required List<dynamic> filterList,
 }) async {
-  if (source.name == "local" && source.lang == "") {
-    return localSourcePage(
-      (offset, limit) => mangaRepository.searchLocalByItemType(
-        source.itemType,
-        query,
-        offset,
-        limit,
-      ),
-      page,
-    );
-  }
-  return getIsolateService.get<MPages?>(
-    query: query,
-    filterList: filterList,
-    source: source,
-    page: page,
-    serviceType: 'search',
-    proxyServer: ref.read(androidProxyServerStateProvider),
+  final proxyServer = ref.read(androidProxyServerStateProvider);
+  return explainingSourceFailures(
+    () => sourceWorkers.search(
+      source: source,
+      query: query,
+      page: page,
+      filters: filterList,
+      proxyServer: proxyServer,
+    ),
+    nothing: (pages) => pages?.list.isEmpty ?? true,
+    // Its plugins read an error page as a list with nothing on it; past the
+    // first page that is how a list ends.
+    errorFails:
+        page == 1 && source.sourceCodeLanguage == SourceCodeLanguage.lnreader,
   );
 }

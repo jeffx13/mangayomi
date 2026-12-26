@@ -1,5 +1,6 @@
 import 'package:mangayomi/eval/model/m_chapter.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/models/tracker_ids.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 
 class MManga {
@@ -21,6 +22,15 @@ class MManga {
 
   List<MChapter>? chapters;
 
+  /// When the next release comes, where the source says: milliseconds since
+  /// 1970. Optional; a source may give a number or a text.
+  int? nextUpdate;
+
+  /// The title's ids on trackers, where the source knows them: any of
+  /// `{"anilist": 1, "mal": 2, "kitsu": 3, "simkl": 4}`. Optional; an id may
+  /// be a number or a text.
+  Map<String, int>? trackerIds;
+
   MManga({
     this.author,
     this.artist,
@@ -31,6 +41,8 @@ class MManga {
     this.status = Status.unknown,
     this.description,
     this.chapters,
+    this.nextUpdate,
+    this.trackerIds,
   });
 
   factory MManga.fromJson(Map<String, dynamic> json) {
@@ -55,8 +67,17 @@ class MManga {
           : json['episodes'] != null
           ? (json['episodes'] as List).map((e) => MChapter.fromJson(e)).toList()
           : [],
+      nextUpdate: millisOf(json['nextUpdate']),
+      trackerIds: trackerIdsFrom(json['trackerIds']),
     );
   }
+
+  static int? millisOf(Object? value) => switch (value) {
+    final num millis => millis.toInt(),
+    final String text => int.tryParse(text.trim()),
+    _ => null,
+  };
+
   Map<String, dynamic> toJson() {
     return {
       'name': name,
@@ -68,6 +89,8 @@ class MManga {
       'status': status.toString().substringAfter("."),
       'genre': genre,
       'chapters': chapters!.map((e) => e.toJson()).toList(),
+      'nextUpdate': nextUpdate,
+      'trackerIds': trackerIds,
     };
   }
 }

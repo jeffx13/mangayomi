@@ -63,8 +63,6 @@ class Source {
   /// For Mihon ext
   String? preferenceList;
 
-  bool? isManga;
-
   @Index(composite: [CompositeIndex('isAdded')])
   @enumerated
   late ItemType itemType;
@@ -84,9 +82,8 @@ class Source {
 
   Repo? repo;
 
-  /// Where the update in [versionLast] comes from, when there is one. It is
-  /// [repo] unless only another repository offers a newer build, which is
-  /// then installed only once the reader agrees to it.
+  /// [repo], unless only another repository offers a newer build, installed
+  /// only once the reader agrees.
   Repo? updateRepo;
 
   int? updatedAt;
@@ -116,7 +113,6 @@ class Source {
     this.supportLatest,
     this.filterList,
     this.preferenceList,
-    this.isManga,
     this.itemType = ItemType.manga,
     this.appMinVerReq = "",
     this.additionalParams = "",
@@ -147,7 +143,6 @@ class Source {
     isActive = json['isActive'];
     isAdded = json['isAdded'];
     isFullData = json['isFullData'];
-    isManga = json['isManga'];
     itemType = ItemType.values[json['itemType'] ?? 0];
     isNsfw = json['isNsfw'];
     isPinned = json['isPinned'];
@@ -188,7 +183,6 @@ class Source {
     'isActive': isActive,
     'isAdded': isAdded,
     'isFullData': isFullData,
-    'isManga': isManga,
     'itemType': itemType.index,
     'isNsfw': isNsfw,
     'isPinned': isPinned,
@@ -227,5 +221,9 @@ class Source {
     );
   }
 }
+
+/// The order of sources by name, capitals or not.
+int compareSourceNames(Source a, Source b) =>
+    (a.name ?? '').toLowerCase().compareTo((b.name ?? '').toLowerCase());
 
 enum SourceCodeLanguage { dart, javascript, mihon, lnreader, aidoku }

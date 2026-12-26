@@ -65,7 +65,7 @@ final class GetExtensionsStreamProvider
 }
 
 String _$getExtensionsStreamHash() =>
-    r'9b75909791610244bdbd420ec7d722108cfb7f33';
+    r'1c8e78da4cf726a1adfeaa581ae2f3104e2d8fb7';
 
 final class GetExtensionsStreamFamily extends $Family
     with $FunctionalFamilyOverride<Stream<List<Source>>, ItemType> {

@@ -1,12 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/browse/browse_screen.dart';
 
-/// A tab for [BrowseScreen] to open on, set by whoever sends the user there.
-///
-/// Read on the way in and [clear]ed after that frame, so a request steers only
-/// the one visit it was made for and an ordinary trip to Browse still opens
-/// where it always did. The clear has to wait: Riverpod counts initState as
-/// part of the build and refuses a write there.
+/// A tab [BrowseScreen] should open on, for one visit. It is cleared after that
+/// frame: Riverpod refuses a write in initState.
 class BrowseInitialTab extends Notifier<BrowseTab?> {
   @override
   BrowseTab? build() => null;

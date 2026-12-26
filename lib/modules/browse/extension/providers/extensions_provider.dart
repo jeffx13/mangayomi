@@ -6,5 +6,5 @@ part 'extensions_provider.g.dart';
 
 @riverpod
 Stream<List<Source>> getExtensionsStream(Ref ref, ItemType itemType) async* {
-  yield* sourceRepository.watchActiveVisibleByItemType(itemType);
+  yield* sourceRepository.watchListedByItemType(itemType);
 }

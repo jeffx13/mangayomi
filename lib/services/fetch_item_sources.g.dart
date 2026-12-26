@@ -8,23 +8,17 @@ part of 'fetch_item_sources.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Reads the extension repositories of [itemType], or acts on the one
-/// extension [id]: installs it, or installs the update the last read found
-/// for it, from where it was found.
+/// Reads the repositories of [itemType], or installs or updates extension [id].
 
 @ProviderFor(fetchItemSourcesList)
 final fetchItemSourcesListProvider = FetchItemSourcesListFamily._();
 
-/// Reads the extension repositories of [itemType], or acts on the one
-/// extension [id]: installs it, or installs the update the last read found
-/// for it, from where it was found.
+/// Reads the repositories of [itemType], or installs or updates extension [id].
 
 final class FetchItemSourcesListProvider
     extends $FunctionalProvider<AsyncValue<void>, void, FutureOr<void>>
     with $FutureModifier<void>, $FutureProvider<void> {
-  /// Reads the extension repositories of [itemType], or acts on the one
-  /// extension [id]: installs it, or installs the update the last read found
-  /// for it, from where it was found.
+  /// Reads the repositories of [itemType], or installs or updates extension [id].
   FetchItemSourcesListProvider._({
     required FetchItemSourcesListFamily super.from,
     required ({int? id, bool reFresh, ItemType itemType}) super.argument,
@@ -75,11 +69,9 @@ final class FetchItemSourcesListProvider
 }
 
 String _$fetchItemSourcesListHash() =>
-    r'74b867f748d5002f820ad967714d086e362975e7';
+    r'b644f86434d15684643b1b4aee3ae8bf5673fbd2';
 
-/// Reads the extension repositories of [itemType], or acts on the one
-/// extension [id]: installs it, or installs the update the last read found
-/// for it, from where it was found.
+/// Reads the repositories of [itemType], or installs or updates extension [id].
 
 final class FetchItemSourcesListFamily extends $Family
     with
@@ -96,9 +88,7 @@ final class FetchItemSourcesListFamily extends $Family
         isAutoDispose: false,
       );
 
-  /// Reads the extension repositories of [itemType], or acts on the one
-  /// extension [id]: installs it, or installs the update the last read found
-  /// for it, from where it was found.
+  /// Reads the repositories of [itemType], or installs or updates extension [id].
 
   FetchItemSourcesListProvider call({
     int? id,

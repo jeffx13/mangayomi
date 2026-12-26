@@ -89,13 +89,10 @@ class SourceNovel extends NovelItem {
 
   factory SourceNovel.fromJson(Map<String, dynamic> json) {
     if (json['path'] == null) {
-      // Reported as "path is null" and filed as an app bug (#936), because a
-      // bare string says nothing about whose fault it is. A novel with no
-      // path came from the plugin, and the fix belongs wherever that plugin
-      // is maintained.
+      // A novel without a path is the plugin's fault, and the message says so.
       throw Exception(
         'The source returned a novel with no path, so it cannot be opened. '
-        'This is the extension rather than Mangayomi'
+        'This is the extension rather than Tabiyomi'
         '${json['name'] is String ? ' (while reading "${json['name']}")' : ''}.',
       );
     }

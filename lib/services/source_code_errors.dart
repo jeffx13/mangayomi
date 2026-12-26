@@ -22,11 +22,8 @@ class SourceCodeError {
   String toString() => '$what: $message\n\n$stack';
 }
 
-/// The last failure of each source's code, by source id.
-///
-/// The screens fall back (no filters, no headers...) so a reader is never
-/// stopped by a broken source; what fell back is reported here, to the log,
-/// and to the console with its stack trace.
+/// The last failure of each source's code, by source id: screens fall back without
+/// it, so it is reported here and to the log.
 class SourceCodeErrors {
   SourceCodeErrors._();
 

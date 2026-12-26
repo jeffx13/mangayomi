@@ -72,7 +72,7 @@ final class SearchProvider
   }
 }
 
-String _$searchHash() => r'165aa9dc4316efcbea768bad4b5f75499f8ed4a4';
+String _$searchHash() => r'8bcb1d330c7af650291a21887ee14a4986767184';
 
 final class SearchFamily extends $Family
     with

@@ -2,8 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
-import 'dart:ui' as ui show Codec, ImmutableBuffer;
+import 'dart:ui' as ui show Codec;
 
 import 'package:extended_image_library/src/extended_image_provider.dart';
 import 'package:extended_image_library/src/platform.dart';
@@ -11,114 +10,17 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:http_client_helper/http_client_helper.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
-import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/services/http/image_cache_eviction.dart';
 import 'package:mangayomi/services/http/m_client.dart';
-import 'package:mangayomi/utils/avif.dart';
+import 'package:mangayomi/services/http/site_checks.dart';
+import 'package:mangayomi/services/http/image_download.dart';
+import 'package:mangayomi/services/http/page_load_error.dart';
+import 'package:mangayomi/utils/downloaded_page_file.dart';
 import 'package:path/path.dart';
 import 'package:extended_image_library/src/network/extended_network_image_provider.dart'
     as image_provider;
 
-// NOTE: encoded image bytes are intentionally NOT cached in memory here.
-// The on-disk cache plus Flutter's decoded imageCache already cover repeat
-// loads; an extra encoded-bytes layer only added ~50MB of resident memory.
-
-/// Cache metadata for LRU eviction
-class _CacheMetadata {
-  final String path;
-  final int size;
-  final DateTime lastAccessed;
-
-  _CacheMetadata({
-    required this.path,
-    required this.size,
-    required this.lastAccessed,
-  });
-}
-
-/// Global cache manager
-class _CacheManager {
-  static const _maxCacheSize = 500 * 1024 * 1024; // 500MB
-  static final Map<String, DateTime> _lastEvictionCheck = {};
-  static const _evictionThrottleInterval = Duration(minutes: 10);
-  static bool _isEvicting = false;
-
-  static Future<int> getCacheSize(Directory cacheDir) async {
-    if (!await cacheDir.exists()) return 0;
-
-    int totalSize = 0;
-    try {
-      await for (final entity in cacheDir.list(recursive: true)) {
-        if (entity is File) {
-          totalSize += await entity.length();
-        }
-      }
-    } catch (_) {}
-    return totalSize;
-  }
-
-  /// Triggers cache eviction asynchronously in the background without blocking the UI
-  static void evictOldestIfNeededThrottled(Directory cacheDir) {
-    final now = DateTime.now();
-    final lastCheck = _lastEvictionCheck[cacheDir.path];
-    if (lastCheck != null &&
-        now.difference(lastCheck) < _evictionThrottleInterval) {
-      return;
-    }
-    _lastEvictionCheck[cacheDir.path] = now;
-    unawaited(evictOldestIfNeeded(cacheDir));
-  }
-
-  static Future<void> evictOldestIfNeeded(Directory cacheDir) async {
-    if (_isEvicting) return;
-    _isEvicting = true;
-    try {
-      final size = await getCacheSize(cacheDir);
-      if (size <= _maxCacheSize) return;
-
-      // Collect all cache files with metadata
-      final List<_CacheMetadata> files = [];
-      await for (final entity in cacheDir.list(recursive: true)) {
-        if (entity is File) {
-          try {
-            final stat = await entity.stat();
-            final lastTime = stat.accessed.isAfter(stat.modified)
-                ? stat.accessed
-                : stat.modified;
-            files.add(
-              _CacheMetadata(
-                path: entity.path,
-                size: stat.size,
-                lastAccessed: lastTime,
-              ),
-            );
-          } catch (_) {}
-        }
-      }
-
-      // Sort by last accessed/modified (oldest first)
-      files.sort((a, b) => a.lastAccessed.compareTo(b.lastAccessed));
-
-      // Delete until under limit
-      int currentSize = size;
-      for (final file in files) {
-        if (currentSize <= _maxCacheSize) break;
-        try {
-          final f = File(file.path);
-          if (await f.exists()) {
-            await f.delete();
-            currentSize -= file.size;
-          }
-        } catch (e) {
-          if (kDebugMode) print('Failed to delete cache file: $e');
-        }
-      }
-    } catch (e) {
-      if (kDebugMode) print('Error during cache eviction: $e');
-    } finally {
-      _isEvicting = false;
-    }
-  }
-}
+// Encoded bytes are not kept in memory: disk and decoded caches cover reloads.
 
 class CustomExtendedNetworkImageProvider
     extends ImageProvider<image_provider.ExtendedNetworkImageProvider>
@@ -127,16 +29,12 @@ class CustomExtendedNetworkImageProvider
   /// Deduplication map for in-flight image downloads to prevent multiple concurrent HTTP GET requests for the same URL
   static final Map<String, Future<Uint8List?>> _inFlightRequests = {};
 
-  /// When each recently failed bounded image may be asked for again. A
-  /// failed image is dropped from the image cache, so every rebuild of a
-  /// tile showing it would otherwise start another round of attempts at a
-  /// host that does not answer, the tile empty all the while.
+  /// When a failed bounded image may be tried again: every rebuild would otherwise
+  /// start another round against a dead host.
   static final Map<String, DateTime> _failedUntil = {};
   static const Duration _failureMemo = Duration(minutes: 2);
 
-  /// Normalizes loopback proxy URLs (`http://127.0.0.1:<port>/image/<token>`)
-  /// by stripping the dynamic port so deterministic proxy tokens hit the same
-  /// disk cache entry across app restarts.
+  /// Without a loopback proxy's port, so its images are cached across restarts.
   static String normalizeCacheUrl(String rawUrl) {
     final uri = Uri.tryParse(rawUrl);
     if (uri != null &&
@@ -149,12 +47,7 @@ class CustomExtendedNetworkImageProvider
     return rawUrl;
   }
 
-  /// The file [url] was downloaded to by a provider caching under
-  /// [imageCacheFolderName], or null while it is not there.
-  ///
-  /// The provider's own place and name: the reader looking it up elsewhere,
-  /// or under the raw url when the provider strips a loopback proxy's port,
-  /// never found it, and so the page was decoded and encoded again.
+  /// The cached file of [url] under this provider's name for it, or null.
   static Future<File?> findCachedFile(
     String url,
     String? imageCacheFolderName,
@@ -165,7 +58,9 @@ class CustomExtendedNetworkImageProvider
     final file = File(
       join(directory.path, keyToMd5(normalizeCacheUrl(url.trim()))),
     );
-    return await file.exists() ? file : null;
+    return await file.exists() && await isValidImageCacheFile(file)
+        ? file
+        : null;
   }
 
   /// Decode Base64 or URL-encoded data URI (e.g. data:image/gif;base64,...)
@@ -186,9 +81,6 @@ class CustomExtendedNetworkImageProvider
     return null;
   }
 
-  /// Creates an object that fetches the image at the given URL.
-  ///
-  /// The arguments must not be null.
   CustomExtendedNetworkImageProvider(
     this.url, {
     this.scale = 1.0,
@@ -196,6 +88,7 @@ class CustomExtendedNetworkImageProvider
     this.cache = true,
     this.retries = 3,
     this.timeLimit,
+    this.stallLimit,
     this.timeRetry = const Duration(milliseconds: 100),
     this.cacheKey,
     this.printError = true,
@@ -205,16 +98,17 @@ class CustomExtendedNetworkImageProvider
     this.imageCacheFolderName,
     this.cacheMaxAge = const Duration(days: 30),
     this.showCloudFlareError = false,
+    this.isPage = false,
   });
+
+  /// A reader's page: asked again after what may pass, and failing with a
+  /// [PageLoadError] that says why.
+  final bool isPage;
 
   /// The name of [ImageCache], you can define custom [ImageCache] to store this provider.
   @override
   final String? imageCacheName;
 
-  /// Whether cache raw data if you need to get raw data directly.
-  /// For example, we need raw image data to edit,
-  /// but [ui.Image.toByteData()] is very slow. So we cache the image
-  /// data here.
   @override
   final bool cacheRawData;
 
@@ -222,6 +116,10 @@ class CustomExtendedNetworkImageProvider
   /// null.
   @override
   final Duration? timeLimit;
+
+  /// As [timeLimit], and also between chunks, but no failure is remembered.
+  /// [timeLimit] takes its place when both are set.
+  final Duration? stallLimit;
 
   /// The time to retry to request
   @override
@@ -273,18 +171,22 @@ class CustomExtendedNetworkImageProvider
     image_provider.ExtendedNetworkImageProvider key,
     ImageDecoderCallback decode,
   ) {
-    // Ownership of this controller is handed off to [_loadAsync]; it is that
-    // method's responsibility to close the controller's stream when the image
-    // has been loaded or an error is thrown.
+    // [_loadAsync] closes the controller.
     final StreamController<ImageChunkEvent> chunkEvents =
         StreamController<ImageChunkEvent>();
 
     return MultiFrameImageStreamCompleter(
-      codec: _loadAsync(
-        key as CustomExtendedNetworkImageProvider,
-        chunkEvents,
-        decode,
-      ),
+      codec:
+          _loadAsync(
+            key as CustomExtendedNetworkImageProvider,
+            chunkEvents,
+            decode,
+          ).catchError((Object error, StackTrace stack) {
+            // Left in the image cache, a failure answers every later look at
+            // the image, with nothing asked again.
+            scheduleMicrotask(() => key.imageCache.evict(key));
+            Error.throwWithStackTrace(error, stack);
+          }),
       scale: key.scale,
       chunkEvents: chunkEvents.stream,
       debugLabel: key.url,
@@ -307,40 +209,34 @@ class CustomExtendedNetworkImageProvider
     return SynchronousFuture<CustomExtendedNetworkImageProvider>(this);
   }
 
-  @override
-  Future<bool> evict({
-    ImageCache? cache,
-    ImageConfiguration configuration = ImageConfiguration.empty,
-    bool includeLive = true,
-  }) async {
-    final String md5Key = cacheKey ?? keyToMd5(normalizeCacheUrl(url));
+  /// Deletes the downloaded file unless it is a whole picture, so that only a
+  /// broken one is fetched again.
+  Future<void> dropBrokenFile() async {
+    final file = await findCachedFile(url, imageCacheFolderName);
+    if (file == null) return;
     try {
-      final Directory cacheImagesDirectory = await StorageProvider()
-          .createCacheDirectory(imageCacheFolderName);
-      final File cacheFile = File(join(cacheImagesDirectory.path, md5Key));
-      if (await cacheFile.exists()) {
-        await cacheFile.delete();
-      }
-    } catch (_) {}
-    return super.evict(
-      cache: cache,
-      configuration: configuration,
-      includeLive: includeLive,
-    );
+      final codec = await instantiateImageCodec(
+        await file.readAsBytes(),
+        PaintingBinding.instance.instantiateImageCodecWithSize,
+      );
+      (await codec.getNextFrame()).image.dispose();
+      codec.dispose();
+    } catch (_) {
+      await _dropCacheFile(cacheKey ?? keyToMd5(normalizeCacheUrl(url)));
+    }
   }
 
-  @override
-  Future<ui.Codec> instantiateImageCodec(
-    Uint8List data,
-    ImageDecoderCallback decode,
-  ) async {
-    try {
-      return await super.instantiateImageCodec(data, decode);
-    } catch (_) {
-      if (!Platform.isIOS || !isAvifImage(data)) rethrow;
-      final png = await decodeAvifToPng(data);
-      return decode(await ui.ImmutableBuffer.fromUint8List(png));
-    }
+  /// Forgets a failure, so that the picture is asked for before its time.
+  void forgive() =>
+      _failedUntil.remove(cacheKey ?? keyToMd5(normalizeCacheUrl(url)));
+
+  /// Throws out the downloaded file and the memory of a failure, so that the
+  /// picture is fetched anew.
+  Future<void> forget() async {
+    final key = cacheKey ?? keyToMd5(normalizeCacheUrl(url));
+    _failedUntil.remove(key);
+    await _dropCacheFile(key);
+    await evict();
   }
 
   Future<ui.Codec> _loadAsync(
@@ -373,8 +269,7 @@ class CustomExtendedNetworkImageProvider
       _failedUntil.remove(md5Key);
     }
     ui.Codec? result;
-    // Kept so the final error, if any, says why instead of just "failed" —
-    // both attempts below were previously swallowing the real exception.
+    // For the final error to say why, not only that it failed.
     Object? lastError;
     if (cache) {
       try {
@@ -384,18 +279,18 @@ class CustomExtendedNetworkImageProvider
         }
       } catch (e) {
         lastError = e;
+        // A cached file that does not decode would fail the same way on
+        // every open, and reading it keeps it fresh.
+        if (e is! PageLoadError) await _dropCacheFile(md5Key);
         if (kDebugMode) {
           print(e);
         }
       }
     }
 
-    // Without a cache file the cache path has already asked the network,
-    // and a failed download comes back as null rather than an error: asking
-    // again would only make a dead host take twice as long to give up. The
-    // network is tried here when there is no cache, or when the cache path
-    // itself failed (an unreadable file, a corrupt image).
-    if (result == null && (!cache || lastError != null)) {
+    // A download that failed is not asked again: a dead host would take twice as long.
+    if (result == null &&
+        (!cache || lastError != null && lastError is! PageLoadError)) {
       try {
         final Uint8List? data = await _loadNetworkWithDeduplication(
           key,
@@ -404,6 +299,7 @@ class CustomExtendedNetworkImageProvider
         );
         if (data != null) {
           result = await instantiateImageCodec(data, decode);
+          if (cache) await _storeCacheFile(md5Key, data);
         }
       } catch (e) {
         lastError = e;
@@ -419,6 +315,12 @@ class CustomExtendedNetworkImageProvider
         _failedUntil[md5Key] = DateTime.now().add(_failureMemo);
       }
       //result = await ui.instantiateImageCodec(kTransparentImage);
+      if (lastError case final PageLoadError error) {
+        if (error.check case final check? when !isPage && hasWebView) {
+          siteChecks.metByPicture(check, () => _failedUntil.remove(md5Key));
+        }
+        return Future<ui.Codec>.error(error);
+      }
       return Future<ui.Codec>.error(
         StateError(
           'Failed to load $url.${lastError != null ? ' Cause: $lastError' : ''}',
@@ -427,6 +329,24 @@ class CustomExtendedNetworkImageProvider
     }
 
     return result;
+  }
+
+  Future<void> _dropCacheFile(String md5Key) async {
+    try {
+      final directory = await StorageProvider().createCacheDirectory(
+        imageCacheFolderName,
+      );
+      await File(join(directory.path, md5Key)).delete();
+    } catch (_) {}
+  }
+
+  Future<void> _storeCacheFile(String md5Key, Uint8List data) async {
+    try {
+      final directory = await StorageProvider().createCacheDirectory(
+        imageCacheFolderName,
+      );
+      await writeImageCacheFile(File(join(directory.path, md5Key)), data);
+    } catch (_) {}
   }
 
   /// Helper to deduplicate in-flight network downloads for non-cached or fallback requests
@@ -501,10 +421,11 @@ class CustomExtendedNetworkImageProvider
         if (data != null) {
           try {
             // cache image file
-            await File(join(cacheImagesDirectory.path, md5Key))
-                .writeAsBytes(data);
+            await writeImageCacheFile(cacheFile, data);
             // Evict old cache in background if needed (throttled)
-            _CacheManager.evictOldestIfNeededThrottled(cacheImagesDirectory);
+            ImageCacheEviction.evictOldestIfNeededThrottled(
+              cacheImagesDirectory,
+            );
           } catch (_) {}
         }
       } finally {
@@ -515,129 +436,23 @@ class CustomExtendedNetworkImageProvider
     return data;
   }
 
-  /// Get the image from network.
+  /// The picture's bytes, from the network unless its address holds them.
   Future<Uint8List?> _loadNetwork(
     CustomExtendedNetworkImageProvider key,
     StreamController<ImageChunkEvent>? chunkEvents,
   ) async {
-    if (key.url.startsWith('data:')) {
-      return tryDecodeDataUri(key.url);
-    }
-    try {
-      final Uri resolved = Uri.base.resolve(key.url);
-      final StreamedResponse? response = await _tryGetResponse(resolved);
-
-      if (response == null || response.statusCode != HttpStatus.ok) {
-        return null;
-      }
-
-      final int total = response.contentLength ?? 0;
-      final BytesBuilder bytesBuilder = BytesBuilder(copy: false);
-      int received = 0;
-
-      await for (final chunk in response.stream) {
-        bytesBuilder.add(chunk);
-        received += chunk.length;
-        chunkEvents?.add(
-          ImageChunkEvent(
-            cumulativeBytesLoaded: received,
-            expectedTotalBytes: total > 0 ? total : null,
-          ),
-        );
-      }
-
-      final Uint8List bytes = bytesBuilder.takeBytes();
-      if (bytes.isEmpty) {
-        return await Future<Uint8List>.error(
-          StateError('NetworkImage is an empty file: $resolved'),
-        );
-      }
-
-      return bytes;
-    } on OperationCanceledError catch (_) {
-      if (kDebugMode) {
-        print('User cancel request $url.');
-      }
-      return Future<Uint8List>.error(StateError('User cancel request $url.'));
-    } catch (e) {
-      if (kDebugMode) {
-        print(e);
-      }
-    } finally {
-      await chunkEvents?.close();
-    }
-    return null;
-  }
-
-  Future<StreamedResponse> _getResponse(Uri resolved) async {
-    // Optimize headers for better caching and compression
-    final optimizedHeaders = {
-      ...?headers,
-      'Accept-Encoding': 'gzip, deflate, br',
-      'Accept': 'image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
-      'Connection': 'keep-alive',
-    };
-
-    var request = Request('GET', resolved);
-    request.headers.addAll(optimizedHeaders);
-    if (request.headers['User-Agent'] == 'Aidoku') {
-      request.headers['User-Agent'] = settingsRepository.current.userAgent!;
-    }
-    StreamedResponse response = await MClient.init(
+    if (key.url.startsWith('data:')) return tryDecodeDataUri(key.url);
+    return ImageDownload(
+      url: key.url,
+      isPage: isPage,
+      headers: headers,
+      retries: retries,
+      timeRetry: timeRetry,
+      timeLimit: timeLimit,
+      stallLimit: stallLimit,
+      cancelToken: cancelToken,
       showCloudFlareError: showCloudFlareError,
-    ).send(request);
-
-    if (response.statusCode != HttpStatus.ok) {
-      final retryRequest = Request('GET', resolved);
-      retryRequest.headers.addAll(optimizedHeaders);
-      final res = await MClient.init(
-        reqcopyWith: {'useDartHttpClient': true},
-        showCloudFlareError: showCloudFlareError,
-      ).send(retryRequest);
-      return res;
-    }
-
-    return response;
-  }
-
-  // Http get with cancel, exponential backoff retry
-  Future<StreamedResponse?> _tryGetResponse(Uri resolved) async {
-    cancelToken?.throwIfCancellationRequested();
-
-    int attempt = 0;
-    while (attempt < retries) {
-      try {
-        // Bounded when a limit is set: a host that never answers otherwise
-        // holds the image in its loading state for as long as the system's
-        // own connection timeout, once per attempt.
-        final response = _getResponse(resolved);
-        return await CancellationTokenSource.register(
-          cancelToken,
-          timeLimit == null ? response : response.timeout(timeLimit!),
-        );
-      } catch (e) {
-        attempt++;
-        if (attempt >= retries) {
-          rethrow;
-        }
-
-        // Exponential backoff: 100ms, 200ms, 400ms, 800ms, etc.
-        final backoffDelay = Duration(
-          milliseconds: timeRetry.inMilliseconds * (1 << attempt),
-        );
-
-        if (kDebugMode) {
-          print(
-            'Retry attempt $attempt/$retries after ${backoffDelay.inMilliseconds}ms',
-          );
-        }
-
-        await Future.delayed(backoffDelay);
-        cancelToken?.throwIfCancellationRequested();
-      }
-    }
-
-    return null;
+    ).run(chunkEvents);
   }
 
   @override
@@ -650,10 +465,12 @@ class CustomExtendedNetworkImageProvider
         scale == other.scale &&
         cacheRawData == other.cacheRawData &&
         timeLimit == other.timeLimit &&
+        stallLimit == other.stallLimit &&
         cancelToken == other.cancelToken &&
         timeRetry == other.timeRetry &&
         cache == other.cache &&
         cacheKey == other.cacheKey &&
+        isPage == other.isPage &&
         //headers == other.headers &&
         retries == other.retries &&
         imageCacheName == other.imageCacheName &&
@@ -666,10 +483,12 @@ class CustomExtendedNetworkImageProvider
     scale,
     cacheRawData,
     timeLimit,
+    stallLimit,
     cancelToken,
     timeRetry,
     cache,
     cacheKey,
+    isPage,
     //headers,
     retries,
     imageCacheName,

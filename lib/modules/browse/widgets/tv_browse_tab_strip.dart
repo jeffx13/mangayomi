@@ -1,11 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/widgets/tv_pill.dart';
 
-/// A TV tab row that stays centered when it fits and scrolls when it does not.
-///
-/// [TvPill] reveals itself when focused, so remote traversal can reach every
-/// tab even when translations or the available viewport make the row wider
-/// than the screen.
+/// Centered when it fits, scrolling when not; [TvPill] reveals itself when focused.
 class TvBrowseTabStrip extends StatelessWidget {
   const TvBrowseTabStrip({
     super.key,

@@ -1,9 +1,11 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
-import 'package:flutter_qjs/quickjs/ffi.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mangayomi/modules/more/settings/browse/providers/browse_state_provider.dart';
+import 'package:mangayomi/providers/browse_state_provider.dart';
+import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/modules/widgets/custom_sliver_grouped_list_view.dart';
+import 'package:mangayomi/modules/widgets/error_state.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/browse/extension/providers/extensions_provider.dart';
@@ -12,6 +14,7 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/modules/browse/extension/widgets/foreign_updates_dialog.dart';
 import 'package:mangayomi/services/extension_update.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/services/extension_install.dart';
 import 'package:mangayomi/services/fetch_sources_list.dart';
 import 'package:mangayomi/utils/language.dart';
 import 'package:mangayomi/modules/browse/extension/widgets/extension_list_tile_widget.dart';
@@ -60,13 +63,25 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
     return ref.read(provider.future);
   }
 
-  /// Updates [entries], asking first, once for all of them, about those
-  /// whose update comes from another repository. One that fails doesn't stop
-  /// the others, and says so.
-  Future<void> _updateAll(
-    List<Source> entries,
-    void Function(VoidCallback) setRowState,
-  ) async {
+  /// Like [_updateSource] for an installed extension, reading each
+  /// repository's index through [indexes].
+  Future<void> _updateInstalled(Source source, RepoIndexCache indexes) async {
+    final installed = await sourceRepository.findByIdAsync(source.id!);
+    if (installed == null || !(installed.isAdded ?? false)) {
+      return _updateSource(source);
+    }
+    await installExtensionUpdate(
+      installed: installed,
+      repos: ref.read(extensionsRepoStateProvider(source.itemType)),
+      androidProxyServer: ref.read(androidProxyServerStateProvider),
+      itemType: source.itemType,
+      fetchSources: indexes.call,
+    );
+  }
+
+  /// Updates [entries], asking once about those from another repository. One that
+  /// fails does not stop the others.
+  Future<void> _updateAll(List<Source> entries) async {
     final foreign = entries.where(isForeignUpdate).toList();
     var toUpdate = entries;
     if (foreign.isNotEmpty) {
@@ -80,17 +95,18 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
         toUpdate = entries.where((s) => !isForeignUpdate(s)).toList();
       }
     }
-    setRowState(() => isUpdating = true);
+    setState(() => isUpdating = true);
+    final indexes = RepoIndexCache();
     try {
       for (final source in toUpdate) {
         try {
-          await _updateSource(source);
+          await _updateInstalled(source, indexes);
         } catch (e, stack) {
           toastError(e, stack: stack, source: 'extension update all');
         }
       }
     } finally {
-      if (mounted) setRowState(() => isUpdating = false);
+      if (mounted) setState(() => isUpdating = false);
     }
   }
 
@@ -120,15 +136,16 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
       child: Padding(
         // Match the sources tab's inset so the two Browse tabs line up on TV.
         padding: EdgeInsets.only(
-          top: ShioriSpace.s12,
+          top: isTv ? ShioriSpace.s12 : 0,
           left: tvHorizontalInset,
           right: tvHorizontalInset,
         ),
         child: streamExtensions.when(
           data: (data) {
+            final runnable = data.where(sourceRunsHere);
             final filteredData = widget.query.isEmpty
-                ? data
-                : data
+                ? runnable.toList()
+                : runnable
                       .where(
                         (element) =>
                             element.name?.toLowerCase().contains(
@@ -144,10 +161,13 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
             var showWarning = false;
 
             for (var element in filteredData) {
-              if (repositories
-                      .firstWhereOrNull((e) => e == element.repo)
-                      ?.hidden ??
-                  false) {
+              final isInstalled = element.isAdded ?? false;
+              // Hiding a repository hides what it offers, not what's installed
+              // from it, which must stay visible to be updated and uninstalled.
+              if (!isInstalled &&
+                  repositories.any(
+                    (e) => isSameRepo(e, element.repo) && (e.hidden ?? false),
+                  )) {
                 continue;
               }
               if (!showNSFW && (element.isNsfw ?? false)) {
@@ -156,17 +176,7 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
               if (element.sourceCodeLanguage == SourceCodeLanguage.mihon) {
                 showWarning = true;
               }
-              final isInstalled = element.isAdded ?? false;
-              final hasUpdate =
-                  isInstalled &&
-                  !(element.isObsolete ?? false) &&
-                  compareVersions(
-                        element.version ?? '',
-                        element.versionLast ?? '',
-                      ) <
-                      0;
-
-              if (hasUpdate) {
+              if (hasUpdate(element)) {
                 updateEntries.add(element);
               } else if (isInstalled) {
                 installedEntries.add(element);
@@ -175,10 +185,51 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
               }
             }
 
+            // Nothing listed: link to the repositories, where extensions come
+            // from.
+            if (updateEntries.isEmpty &&
+                installedEntries.isEmpty &&
+                notInstalledEntries.isEmpty) {
+              if (widget.query.isNotEmpty) {
+                return ShioriEmptyState(
+                  mood: ShioriMood.searching,
+                  title: l10n.no_result,
+                  compact: true,
+                );
+              }
+              // Pull to refresh the listing.
+              return LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                    ),
+                    child: Center(
+                      child: ShioriEmptyState(
+                        mood: ShioriMood.smiling,
+                        title: repositories.isEmpty
+                            ? l10n.no_extension_repositories
+                            : l10n.no_extensions_listed,
+                        message: repositories.isEmpty
+                            ? null
+                            : l10n.pull_to_refresh_extensions,
+                        compact: true,
+                        actionLabel: repositories.isEmpty
+                            ? l10n.add_repository
+                            : l10n.manage_repositories,
+                        onAction: () => context.push('/SourceRepositories'),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }
             return Scrollbar(
               interactive: true,
               controller: controller,
-              thickness: 12,
+              // iOS draws its own, thin until it is held.
+              thickness: isIOS ? null : 12,
               radius: const Radius.circular(ShioriShape.card),
               child: CustomScrollView(
                 controller: controller,
@@ -193,9 +244,7 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
                     _buildInstalledSection(installedEntries, l10n),
                   if (notInstalledEntries.isNotEmpty)
                     _buildNotInstalledSection(notInstalledEntries),
-                  // Trailing room rather than padding around the viewport, so
-                  // rows scroll under the translucent bar (which is what gives
-                  // it something to blur) and only the last one clears it.
+                  // Room after the list, not padding, so rows scroll under the translucent bar.
                   SliverToBoxAdapter(
                     child: SizedBox(height: pageBottomInsets(context).bottom),
                   ),
@@ -203,16 +252,14 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
               ),
             );
           },
-          error: (error, _) => ShioriEmptyState(
-            icon: Symbols.cloud_off_rounded,
-            title: '$error',
-            compact: true,
-            actionLabel: context.l10n.refresh,
-            onAction: _refreshSources,
-          ),
-          loading: () => ListView(
-            physics: const NeverScrollableScrollPhysics(),
-            children: [for (var i = 0; i < 8; i++) const ShioriSkeletonRow()],
+          error: (error, _) =>
+              ErrorState(detail: error, onRetry: _refreshSources),
+          loading: () => ShioriLoadingRegion(
+            label: context.l10n.loading,
+            child: ListView(
+              physics: const NeverScrollableScrollPhysics(),
+              children: [for (var i = 0; i < 8; i++) const ShioriSkeletonRow()],
+            ),
           ),
         ),
       ),
@@ -223,31 +270,23 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
     return CustomSliverGroupedListView<Source, String>(
       elements: updateEntries,
       groupBy: (_) => "",
-      groupSeparatorBuilder: (_) => StatefulBuilder(
-        builder: (context, setState) {
-          // The group's label as the other groups', with Update all as its
-          // action, as Download all heads a day of updates: a full button
-          // stood taller than the label and pushed into the row above.
-          return ShioriSectionHeader(
-            overline: true,
-            title: l10n.update_pending,
-            padding: const EdgeInsets.fromLTRB(
-              ShioriSpace.s16,
-              ShioriSpace.s16,
-              ShioriSpace.s8,
-              ShioriSpace.s4,
-            ),
-            actionLabel: l10n.update_all,
-            actionBusy: isUpdating,
-            onAction: () => _updateAll(updateEntries, setState),
-          );
-        },
+      groupSeparatorBuilder: (_) => ShioriSectionHeader(
+        overline: true,
+        title: l10n.update_pending,
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          ShioriSpace.s16,
+          ShioriSpace.s16,
+          ShioriSpace.s8,
+          ShioriSpace.s4,
+        ),
+        actionLabel: l10n.update_all,
+        actionBusy: isUpdating,
+        onAction: () => _updateAll(updateEntries),
       ),
       itemBuilder: (context, Source element) =>
           ExtensionListTileWidget(key: ValueKey(element.id), source: element),
       groupComparator: (group1, group2) => group1.compareTo(group2),
-      itemComparator: (item1, item2) =>
-          item1.name?.compareTo(item2.name ?? '') ?? 0,
+      itemComparator: compareSourceNames,
       order: GroupedListOrder.ASC,
     );
   }
@@ -268,8 +307,7 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
       itemBuilder: (context, Source element) =>
           ExtensionListTileWidget(key: ValueKey(element.id), source: element),
       groupComparator: (group1, group2) => group1.compareTo(group2),
-      itemComparator: (item1, item2) =>
-          item1.name?.compareTo(item2.name ?? '') ?? 0,
+      itemComparator: compareSourceNames,
       order: GroupedListOrder.ASC,
     );
   }
@@ -291,8 +329,7 @@ class _ExtensionScreenState extends ConsumerState<ExtensionScreen> {
       itemBuilder: (context, Source element) =>
           ExtensionListTileWidget(key: ValueKey(element.id), source: element),
       groupComparator: (group1, group2) => group1.compareTo(group2),
-      itemComparator: (item1, item2) =>
-          item1.name?.compareTo(item2.name ?? '') ?? 0,
+      itemComparator: compareSourceNames,
       order: GroupedListOrder.ASC,
     );
   }

@@ -1,15 +1,16 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:d4rt/d4rt.dart' hide Logger;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_qjs/flutter_qjs.dart';
 import 'package:http/http.dart' as http;
+import 'package:mangayomi/eval/js_runtime.dart';
 import 'package:mangayomi/eval/model/filter.dart';
+import 'package:mangayomi/eval/chapter_date.dart';
 import 'package:mangayomi/eval/model/m_bridge.dart';
 import 'package:mangayomi/eval/model/m_provider.dart';
 import 'package:mangayomi/services/extension_preferences_service.dart';
-import 'package:mangayomi/services/http/m_client.dart';
+import 'package:mangayomi/services/http/webview_server.dart';
 import 'package:mangayomi/utils/extensions/string_extensions.dart';
 import 'package:mangayomi/utils/log/log.dart';
 
@@ -245,7 +246,7 @@ class MProviderBridged {
     );
     interpreter.registertopLevelFunction(
       'parseDates',
-      (visitor, positionalArgs, namedArgs, _) => MBridge.parseDates(
+      (visitor, positionalArgs, namedArgs, _) => parseDates(
         positionalArgs[0] as List,
         positionalArgs[1] as String,
         positionalArgs[2] as String,
@@ -314,13 +315,21 @@ class MProviderBridged {
     interpreter.registertopLevelFunction(
       'evalJs',
       (visitor, positionalArgs, namedArgs, _) =>
-          getJavascriptRuntime().evaluateAsync(positionalArgs[0] as String),
+          _evalJs(positionalArgs[0] as String),
     );
-    interpreter.registertopLevelFunction(
-      'evalJsSync',
-      (visitor, positionalArgs, namedArgs, _) =>
-          getJavascriptRuntime().evaluate(positionalArgs[0] as String),
-    );
+    interpreter.registertopLevelFunction('evalJsSync', (
+      visitor,
+      positionalArgs,
+      namedArgs,
+      _,
+    ) {
+      final runtime = newJsRuntime();
+      try {
+        return runtime.evaluate(positionalArgs[0] as String);
+      } finally {
+        runtime.dispose();
+      }
+    });
     interpreter.registertopLevelFunction(
       'regExp',
       (visitor, positionalArgs, namedArgs, _) => MBridge.regExp(
@@ -354,7 +363,7 @@ class MProviderBridged {
       (visitor, positionalArgs, namedArgs, _) => http
           .post(
             Uri.parse('http://localhost:$cfPort/evaluateJavascriptViaWebview'),
-            headers: {HttpHeaders.contentTypeHeader: 'application/json'},
+            headers: webviewServerHeaders,
             body: jsonEncode({
               'url': positionalArgs[0] as String,
               'headers': (positionalArgs[1] as Map).cast<String, String>(),
@@ -378,11 +387,25 @@ class MProviderBridged {
     ) {
       if (kDebugMode || useLogger) {
         // ignore: avoid_print
-        print("LoggerLevel.warning:${positionalArgs[0]}");
+        print("${positionalArgs[0]}");
         Logger.add(LoggerLevel.warning, "${positionalArgs[0]}");
       }
 
       return null;
     });
+  }
+}
+
+/// A Dart source's script, in an engine that is closed once it has answered.
+Future<JsEvalResult> _evalJs(String code) async {
+  final runtime = newJsRuntime();
+  try {
+    final result = await runtime.evaluateAsync(code);
+    return await runtime.handlePromise(
+      result,
+      timeout: const Duration(seconds: 20),
+    );
+  } finally {
+    runtime.dispose();
   }
 }
