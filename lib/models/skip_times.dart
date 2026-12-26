@@ -45,28 +45,37 @@ List<SkipSpan> readSkipTimes(Object? answer, Duration length) {
 }
 
 /// The parts of an episode of [length] by what viewers marked, first of all
-/// what TheIntroDB says in [agreed], then IntroDB's [marked]. A [film] has the
-/// length it is known by: in a longer cut its ending is somewhere else.
+/// what TheIntroDB says in [agreed], then IntroDB's [marked]. A [film] was
+/// marked in the length it is known by: a longer cut ends as much later.
 List<SkipSpan> readMarkedTimes(
   Object? agreed,
   Object? marked,
   Duration length, {
   Duration? film,
 }) {
-  final longer = film != null && length - film > const Duration(minutes: 2);
+  // Films are known by whole minutes, and some copies begin with a logo more.
+  final known = film != null && length - film > const Duration(minutes: 2)
+      ? film
+      : length;
   final spans = <SkipPart, SkipSpan>{};
   void add(SkipPart part, Object? from, Object? to) {
     Duration? at(Object? ms) =>
         ms is num ? Duration(milliseconds: ms.round()) : null;
     final start = at(from) ?? Duration.zero;
-    var end = at(to) ?? length;
-    if (end > length) end = length;
+    var end = at(to) ?? known;
+    if (end > known) end = known;
     // Else it was marked in another cut, or another show.
     final fits = part == SkipPart.ending
-        ? start * 2 >= length && !longer
-        : end * 2 <= length;
+        ? start * 2 >= known
+        : end * 2 <= known;
     if (!fits || end - start < const Duration(seconds: 5)) return;
-    spans[part] ??= (part: part, start: start, end: end, mixed: false);
+    final later = part == SkipPart.ending ? length - known : Duration.zero;
+    spans[part] ??= (
+      part: part,
+      start: start + later,
+      end: end + later,
+      mixed: false,
+    );
   }
 
   if (agreed is Map) {

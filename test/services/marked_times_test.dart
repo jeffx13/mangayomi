@@ -131,9 +131,9 @@ void main() {
     expect(await found(4, 45), 'tt00');
   });
 
-  test('a longer cut keeps its ending', () async {
+  test('a longer cut of a film is found, and ends later', () async {
     final (found, spans) = await times(film(2), const Duration(minutes: 184));
     expect(found?.imdb, 'tt21');
-    expect(spans, [(0, 40)]);
+    expect(spans, [(0, 40), (9660, 11040)]);
   });
 }

@@ -198,27 +198,36 @@ void main() {
     );
   });
 
-  test('a longer cut of a film is not over where the known one is', () {
-    List<SkipPart> parts(Duration length) => [
+  test('a longer cut of a film ends as much later as it is longer', () {
+    List<(SkipPart, int, int)> parts(Duration length, {Object? until}) => [
       for (final s in readMarkedTimes(
-        const {
-          'intro': [
+        {
+          'intro': const [
             {'start_ms': null, 'end_ms': 38000},
           ],
           'credits': [
-            {'start_ms': 10242455, 'end_ms': null},
+            {'start_ms': 10200000, 'end_ms': until},
           ],
         },
         null,
         length,
         film: const Duration(minutes: 178),
       ))
-        s.part,
+        (s.part, s.start.inSeconds, s.end.inSeconds),
     ];
+    const logo = (SkipPart.opening, 0, 38);
     expect(parts(const Duration(minutes: 179)), [
-      SkipPart.opening,
-      SkipPart.ending,
+      logo,
+      (SkipPart.ending, 10200, 10740),
     ]);
-    expect(parts(const Duration(minutes: 228)), [SkipPart.opening]);
+    expect(parts(const Duration(minutes: 228)), [
+      logo,
+      (SkipPart.ending, 13200, 13680),
+    ]);
+    // A scene follows the credits there too.
+    expect(parts(const Duration(minutes: 228), until: 10500000), [
+      logo,
+      (SkipPart.ending, 13200, 13500),
+    ]);
   });
 }
