@@ -5,29 +5,16 @@ import 'package:ffi/ffi.dart';
 import 'package:mangayomi/services/crash_report.dart';
 import 'package:path/path.dart' as p;
 
-/// The crashes Dart cannot see.
-///
-/// [CrashReports] catches everything Dart throws, which is everything except
-/// the crashes that matter most. A SIGSEGV kills the process outright, so none
-/// of the three Dart handlers run, nothing reaches logs.txt, and the reader is
-/// left saying the app "just closes" with nothing to send. Issue #902 is that:
-/// a segfault during playback that left no trace anywhere in the app.
-///
-/// The handler itself lives in the Rust library the app already links, because
-/// a signal handler has to be native. It writes one short line and re-raises,
-/// so the process still dies exactly as it would have. This side installs it,
-/// keeps it told where the reader is, and turns whatever it left into a report
-/// on the next launch.
+/// Crashes Dart can't see, such as a SIGSEGV: the Rust library's handler writes
+/// a line, and the next launch reports it.
 class NativeCrashHandler {
   NativeCrashHandler._();
 
   static const _fileName = 'native_crash.txt';
   static File? _file;
 
-  /// Installs the handler and reports anything the last run left behind.
-  ///
-  /// Does nothing on a platform without the symbol, which is any build where
-  /// the Rust library is missing and Windows, where sigaction does not exist.
+  /// Does nothing without the symbol: no Rust library, or Windows, which has no
+  /// sigaction.
   static Future<void> init(Directory? directory) async {
     if (directory == null) return;
     _file = File(p.join(directory.path, _fileName));
@@ -42,9 +29,7 @@ class NativeCrashHandler {
     } finally {
       malloc.free(path);
     }
-    // Something to say before the first navigation. Without this a crash
-    // during startup reports no screen at all, which is the case where knowing
-    // the screen would help most.
+    // So that a crash during startup still names a screen.
     setContext('startup');
   }
 
@@ -60,10 +45,7 @@ class NativeCrashHandler {
     }
   }
 
-  /// Reads what the handler left, records it, and clears it.
-  ///
-  /// Clearing matters: the file outlives the process that wrote it, so leaving
-  /// it would re-report the same crash on every launch forever.
+  /// Cleared, or every launch would report it again.
   static Future<void> _reportPreviousCrash() async {
     final file = _file;
     if (file == null) return;
@@ -89,11 +71,8 @@ class NativeCrashHandler {
     }
   }
 
-  /// The Rust library is already loaded by the time this runs, and is
-  /// statically linked into the executable on iOS, so looking in the process
-  /// finds it either way without needing a file name per platform. Returns
-  /// null when the symbol is absent, which is any build without the Rust
-  /// library and Windows, where sigaction does not exist.
+  /// Looked up in the process, where iOS has it linked in; null without the
+  /// symbol.
   static _InstallDart? _installFn() {
     try {
       return DynamicLibrary.process()

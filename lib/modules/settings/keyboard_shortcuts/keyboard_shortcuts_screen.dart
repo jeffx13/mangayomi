@@ -1,0 +1,169 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/modules/player/utils/player_shortcuts.dart';
+import 'package:mangayomi/modules/reader_common/mixins/reader_gestures.dart';
+import 'package:mangayomi/modules/reader_common/key_bindings.dart';
+import 'package:mangayomi/providers/player_state_provider.dart';
+import 'package:mangayomi/modules/widgets/keyboard_shortcuts_dialog.dart';
+import 'package:mangayomi/providers/l10n_providers.dart';
+import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:shiori/shiori.dart';
+
+/// The fixed keys (? and F1, the frame steps, Anime4K) are left out and cannot
+/// be taken; the reader's and player's own lists still show them.
+class KeyboardShortcutsScreen extends ConsumerStatefulWidget {
+  const KeyboardShortcutsScreen({super.key});
+
+  @override
+  ConsumerState<KeyboardShortcutsScreen> createState() =>
+      _KeyboardShortcutsScreenState();
+}
+
+class _KeyboardShortcutsScreenState
+    extends ConsumerState<KeyboardShortcutsScreen> {
+  final _focus = FocusNode();
+  Enum? _listening;
+  String? _error;
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _listen(Enum? shortcut) {
+    setState(() {
+      _listening = shortcut;
+      _error = null;
+    });
+    if (shortcut != null) _focus.requestFocus();
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    final shortcut = _listening;
+    if (shortcut == null) return KeyEventResult.ignored;
+    // Flutter makes up lock-key events to sync their state (NumLock on Linux),
+    // and a modifier waits for the key it is held with.
+    final combo = KeyCombo.pressed(event.logicalKey);
+    if (event is KeyDownEvent && !event.synthesized && !combo.isModifier) {
+      final taken = shortcutFor(
+        ref.read(keyBindingsStateProvider),
+        combo,
+        sameKindAs: shortcut,
+      );
+      if (taken == null || taken == shortcut) {
+        ref.read(keyBindingsStateProvider.notifier).set(shortcut, [combo]);
+        _listen(null);
+      } else {
+        setState(
+          () => _error = context.l10n.shortcut_key_in_use(_label(taken)),
+        );
+      }
+    }
+    // Every key is swallowed, Esc too, so that any can be bound.
+    return KeyEventResult.handled;
+  }
+
+  String _label(Enum shortcut) => switch (shortcut) {
+    final ReaderShortcut s => readerShortcutLabel(s, context.l10n),
+    final PlayerShortcut s => playerShortcutLabel(
+      s,
+      context.l10n,
+      skipIntroSeconds: ref.read(defaultSkipIntroLengthStateProvider),
+    ),
+    _ => shortcut.name,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final bindings = ref.watch(keyBindingsStateProvider);
+    Widget row(Enum shortcut) {
+      final keys = bindings[shortcut]!;
+      final listening = _listening == shortcut;
+      return ShioriSettingRow(
+        title: _label(shortcut),
+        subtitle: listening ? _error ?? l10n.shortcut_press_key : null,
+        onTap: () => _listen(listening ? null : shortcut),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: ShioriSpace.s4,
+          children: [
+            if (!listening && !isDefaultBinding(shortcut, keys))
+              IconButton(
+                tooltip: l10n.reset,
+                icon: const Icon(Symbols.undo_rounded),
+                onPressed: () =>
+                    ref.read(keyBindingsStateProvider.notifier).reset(shortcut),
+              ),
+            if (listening)
+              const KeyCap('…')
+            else
+              for (final key in keyLabels(keys)) KeyCap(key),
+          ],
+        ),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.keyboard_shortcuts),
+        actions: [
+          IconButton(
+            tooltip: l10n.shortcut_reset_all,
+            icon: const Icon(Symbols.restart_alt_rounded),
+            onPressed: () async {
+              _listen(null);
+              final confirmed = await showShioriConfirm(
+                context,
+                title: l10n.shortcut_reset_all,
+                confirmLabel: l10n.reset,
+                destructive: true,
+              );
+              if (confirmed && mounted) {
+                ref.read(keyBindingsStateProvider.notifier).resetAll();
+              }
+            },
+          ),
+        ],
+      ),
+      body: Focus(
+        focusNode: _focus,
+        onKeyEvent: _onKey,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // The player's list is the longer one, so it takes the left.
+            final player = ShioriSettingsGroup(
+              title: l10n.player,
+              children: [
+                for (final shortcut in PlayerShortcut.values)
+                  if (defaultKeyBindings.containsKey(shortcut)) row(shortcut),
+              ],
+            );
+            final reader = ShioriSettingsGroup(
+              title: l10n.reader,
+              children: [
+                for (final shortcut in ReaderShortcut.values)
+                  if (defaultKeyBindings.containsKey(shortcut)) row(shortcut),
+              ],
+            );
+            // Stacked where narrow, so that keys never run into labels.
+            return SingleChildScrollView(
+              padding: pageInsets(context),
+              child: constraints.maxWidth >= 900
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: player),
+                        Expanded(child: reader),
+                      ],
+                    )
+                  : Column(children: [player, reader]),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

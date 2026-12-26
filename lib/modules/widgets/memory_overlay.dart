@@ -4,13 +4,7 @@ import 'package:shiori/shiori.dart';
 import 'package:mangayomi/utils/memory_probe.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
-/// A live readout of what the app is holding, for measuring on the device
-/// rather than guessing from a desktop.
-///
-/// Deliberately plain and legible from a sofa: the numbers are meant to be
-/// read off a television while somebody scrolls the library or reads a
-/// chapter, which is the only way to answer whether the image cache budget is
-/// the constraint on a box with little RAM.
+/// What the app holds in memory, read on the device, legible on a television.
 class MemoryOverlay extends StatelessWidget {
   const MemoryOverlay({super.key, required this.probe, this.onClose});
 
@@ -19,11 +13,7 @@ class MemoryOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The buttons are only offered where they can be pressed. A television
-    // has no pointer, and this sits in a Stack above the whole app rather than
-    // inside its focus traversal, so a d-pad can never reach them: they would
-    // be two controls that look live and are not. The settings toggle already
-    // resets the run when it is switched on, and that is reachable.
+    // A d-pad can't reach above the app's focus, so a TV gets no buttons.
     final interactive = onClose != null && !isTv;
 
     return Positioned(

@@ -2,21 +2,20 @@ import 'package:flutter/services.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:window_manager/window_manager.dart';
 
-/// Whether a screen may switch the window to fullscreen by itself, as the
-/// reader and the player do as they open when their setting asks for it.
-///
-/// Not under Wayland: with Flutter 3.50 the app can freeze for good as its
-/// window goes fullscreen there, the raster thread waiting on the compositor
-/// while holding what GTK waits for
-/// (https://github.com/flutter/flutter/issues/196529). The user can still
-/// switch it themselves. Drop this once a Flutter release has the fix
-/// (https://github.com/flutter/flutter/pull/196945).
+/// Under Wayland, Flutter 3.50 can freeze going fullscreen
+/// (flutter/flutter#196529); drop once #196945 is released.
 final bool mayEnterFullScreenOnItsOwn = !isLinuxWayland;
 
 void restoreSystemUI() => SystemChrome.setEnabledSystemUIMode(
   SystemUiMode.manual,
   overlays: SystemUiOverlay.values,
 );
+
+/// A video hides the clock, the battery and Android's bar; a file of sound
+/// keeps them.
+void setPlayerSystemUI({required bool sound}) => sound
+    ? restoreSystemUI()
+    : SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive);
 
 Future<bool> setFullScreen({bool? value}) async {
   if (value != null) {

@@ -1,29 +1,14 @@
-// Shiori, the design system the interface is written against. The contract,
-// and the reasoning behind each value, is docs/design/DESIGN.md in the app.
-//
-// Two kinds of token live here. Constants that never change with the theme
-// (spacing, shape, motion) are plain static values, usable in const
-// contexts. Values that depend on the theme or the device (colour, type,
-// density) travel in [ShioriTokens], a ThemeExtension read with
-// `context.shiori`.
+// Shiori's tokens; docs/design/DESIGN.md has the contract. What changes with
+// theme or device is in [ShioriTokens].
 import 'package:material_ui/material_ui.dart';
 
 import 'alphas.dart';
 
-/// The face the whole interface is set in. Bundled with this package, so it
-/// renders the same on every platform and needs no network. Scripts it does
-/// not cover (CJK, Arabic, Devanagari, Bengali, Thai) fall back to the
-/// platform's fonts.
-///
-/// A font declared by a package is registered under `packages/<name>/`.
+/// Bundled, so no network; other scripts fall back to the platform's fonts.
 const String shioriFontFamily = 'packages/shiori/Figtree';
 
-/// The neutral ramp Shiori puts under the content: an ink that is slightly
-/// blue, so it reads as chosen rather than as an inherited grey.
-///
-/// The user's palette never reaches these unless they ask for tinted
-/// surfaces, which is what lets their contrast be checked once instead of
-/// against every palette in the catalogue.
+/// A bluish ink ramp the palette reaches only with tinted surfaces, so contrast
+/// is checked once.
 @immutable
 class ShioriNeutrals {
   const ShioriNeutrals({
@@ -123,14 +108,44 @@ class ShioriNeutrals {
     onInverse: Color(0xFF111118),
   );
 
+  /// From a page's [ground] toward its [ink].
+  factory ShioriNeutrals.on(Color ground, Color ink) {
+    final dark = ink.computeLuminance() > ground.computeLuminance();
+    Color step(double light, double night) =>
+        Color.lerp(ground, ink, dark ? night : light)!;
+    final base = step(0.05, 0.1), high = step(0.125, 0.17);
+    // As far back from the words as still reads on a field.
+    var muted = ink;
+    for (var i = 18; i < 25; i++) {
+      final c = Color.lerp(base, ink, i / 25)!;
+      if (ShioriColors.contrast(c, high) < 4.5) continue;
+      muted = c;
+      break;
+    }
+    return ShioriNeutrals(
+      lowest: ground,
+      ground: ground,
+      low: step(0.03, 0.06),
+      base: base,
+      high: high,
+      highest: step(0.18, 0.24),
+      dim: step(0.03, 0.06),
+      bright: ground,
+      fg: ink,
+      fgMuted: muted,
+      outline: step(0.5, 0.5),
+      outlineVariant: step(0.22, 0.26),
+      inverse: ink,
+      onInverse: ground,
+    );
+  }
+
   static ShioriNeutrals of(Brightness brightness, {bool pureBlack = false}) =>
       brightness == Brightness.light
       ? light
       : (pureBlack ? ShioriNeutrals.pureBlack : dark);
 
-  /// [scheme] with its surface roles replaced by this ramp. Every other role
-  /// (primary, secondary, tertiary, error and their containers) is kept, so
-  /// the user's palette still drives the accent.
+  /// Surface roles only, so the palette still drives the accent.
   ColorScheme applyTo(ColorScheme scheme) => scheme.copyWith(
     surface: ground,
     onSurface: fg,
@@ -183,6 +198,7 @@ class ShioriColors {
     required this.accent,
     required this.accentInk,
     required this.onAccent,
+    required this.chosen,
     required this.unread,
     required this.downloaded,
     required this.offline,
@@ -209,23 +225,19 @@ class ShioriColors {
   /// Rules and connectors.
   final Color hairline;
 
-  /// The one brand signal, taken from the user's palette. For fills: a
-  /// selection, an indicator, a button. Text and icons in the accent take
-  /// [accentInk].
+  /// For fills, never for words; a marking icon takes [accentInk].
   final Color accent;
 
-  /// The accent as text or an icon on the page: the palette's own colour,
-  /// moved towards the foreground just far enough to read at 4.5:1 on
-  /// [ink0]. A pale accent in light mode or a deep one in dark mode reads
-  /// as a fill and fails as a word; this keeps the hue and fixes the word.
+  /// For thin marks, not words: at least 4.5:1 on every ink.
   final Color accentInk;
 
   /// Text and icons on an [accent] fill.
   final Color onAccent;
 
-  // The app's subject matter, which had no names before Shiori. Fixed per
-  // brightness, independent of the accent, so "offline" means the same
-  // thing on every palette.
+  /// The ground of the chosen one among several, under [fg].
+  final Color chosen;
+
+  // Fixed per brightness, so a status looks the same on every palette.
   final ShioriStatus unread;
   final ShioriStatus downloaded;
   final ShioriStatus offline;
@@ -234,13 +246,8 @@ class ShioriColors {
   final ShioriStatus newChapter;
   final ShioriStatus error;
 
-  /// The label colour for a fill: whichever of black and white contrasts
-  /// more with the fill itself, never chosen by the theme's brightness. A
-  /// palette's accent can be pale in dark mode or deep in light mode, and
-  /// white on pale blue is the bug this rule was written for.
-  ///
-  /// The crossover sits at a luminance of about 0.18, not 0.5: a threshold at
-  /// 0.5 put white on mid tones at 2.6:1. Comparing both always clears 4.5:1.
+  /// Black or white by contrast with [fill], not by brightness: a 0.5 threshold
+  /// put white on mid tones at 2.6:1.
   static Color onFill(Color fill) {
     final l = fill.computeLuminance();
     final onBlack = (l + 0.05) / 0.05;
@@ -250,14 +257,17 @@ class ShioriColors {
         : const Color(0xFFFFFFFF);
   }
 
-  /// [accent], moved towards black or white (whichever the ground is not)
-  /// until it reaches [target] contrast on [ground]. Returned as is when it
-  /// already does.
+  /// WCAG contrast ratio between two colours.
+  static double contrast(Color a, Color b) {
+    final la = a.computeLuminance(), lb = b.computeLuminance();
+    return (la > lb ? la + 0.05 : lb + 0.05) /
+        (la > lb ? lb + 0.05 : la + 0.05);
+  }
+
+  /// [accent] moved toward black or white until it reaches [target] on
+  /// [ground].
   static Color legibleOn(Color accent, Color ground, {double target = 4.5}) {
-    double ratio(Color c) {
-      final a = c.computeLuminance(), b = ground.computeLuminance();
-      return (a > b ? a + 0.05 : b + 0.05) / (a > b ? b + 0.05 : a + 0.05);
-    }
+    double ratio(Color c) => contrast(c, ground);
 
     if (ratio(accent) >= target) return accent;
     final toward = ground.computeLuminance() > 0.18
@@ -272,23 +282,55 @@ class ShioriColors {
     return toward;
   }
 
+  /// Thin enough for [fg] and told from the page, helped by [fg] where the
+  /// palette is too close.
+  static Color chosenOn(Color accent, Color fg, Color ink0, Color ink1) {
+    final usual = fg.computeLuminance() > ink0.computeLuminance() ? 7 : 5;
+    for (final color in [accent, Color.lerp(accent, fg, 0.5)!, fg]) {
+      // In steps of 4 %: from the usual strength up, then below it.
+      for (final step in [
+        for (var i = usual; i <= 15; i++) i,
+        for (var i = usual - 1; i >= 2; i--) i,
+      ]) {
+        final c = Color.alphaBlend(color.withValues(alpha: step / 25), ink1);
+        if (contrast(c, ink0) >= 1.12 &&
+            contrast(c, ink1) >= 1.12 &&
+            contrast(fg, c) >= 4.5) {
+          return c;
+        }
+      }
+    }
+    return Color.alphaBlend(fg.withValues(alpha: 0.2), ink1);
+  }
+
   /// Roles for a finished [ColorScheme], whether its surfaces are Shiori's
   /// neutrals or tinted by the palette.
   factory ShioriColors.fromScheme(ColorScheme scheme, {Color? ground}) {
     final dark = scheme.brightness == Brightness.dark;
     final accent = scheme.primary;
     final ink0 = ground ?? scheme.surface;
+    final grounds = [
+      ink0,
+      scheme.surfaceContainer,
+      scheme.surfaceContainerHigh,
+      scheme.surfaceContainerHighest,
+    ];
+    // Accent text sits on every ink, so it must clear the one it is closest to.
+    final worst = grounds.reduce(
+      (a, b) => contrast(accent, a) <= contrast(accent, b) ? a : b,
+    );
     return ShioriColors(
       ink0: ink0,
-      ink1: scheme.surfaceContainer,
-      ink2: scheme.surfaceContainerHigh,
-      ink3: scheme.surfaceContainerHighest,
+      ink1: grounds[1],
+      ink2: grounds[2],
+      ink3: grounds[3],
       fg: scheme.onSurface,
       fgMuted: scheme.onSurfaceVariant,
       hairline: scheme.onSurface.withValues(alpha: Alphas.hairline),
       accent: accent,
-      accentInk: legibleOn(accent, ink0),
+      accentInk: legibleOn(accent, worst),
       onAccent: onFill(accent),
+      chosen: chosenOn(accent, scheme.onSurface, ink0, grounds[1]),
       unread: ShioriStatus(accent, onFill(accent)),
       downloaded: ShioriStatus(scheme.surfaceContainerHigh, scheme.onSurface),
       read: ShioriStatus(scheme.surfaceContainerHigh, scheme.onSurfaceVariant),
@@ -319,6 +361,7 @@ class ShioriColors {
         accent: Color.lerp(a.accent, b.accent, t)!,
         accentInk: Color.lerp(a.accentInk, b.accentInk, t)!,
         onAccent: Color.lerp(a.onAccent, b.onAccent, t)!,
+        chosen: Color.lerp(a.chosen, b.chosen, t)!,
         unread: ShioriStatus.lerp(a.unread, b.unread, t),
         downloaded: ShioriStatus.lerp(a.downloaded, b.downloaded, t),
         offline: ShioriStatus.lerp(a.offline, b.offline, t),
@@ -329,9 +372,7 @@ class ShioriColors {
       );
 }
 
-/// The type scale: nine roles, one face. Weight carries hierarchy as much as
-/// size does. Styles carry no colour; they inherit it, or the caller passes
-/// a [ShioriColors] role.
+/// No colors: callers pass a [ShioriColors] role.
 @immutable
 class ShioriType {
   const ShioriType._({
@@ -403,11 +444,7 @@ class ShioriType {
   /// A small label above a group. Write the text in capitals.
   final TextStyle overline;
 
-  /// The scale at its reference size, with no density applied: for layouts
-  /// that something else already sizes for their screen. The TV screens are
-  /// laid out at AppUiScale's 1280 px reference and stretched to the panel,
-  /// so they take these sizes as they are; the TV density's 1.33 is for the
-  /// phone layouts shown on a TV.
+  /// Without density, for TV layouts that AppUiScale already sizes.
   static final ShioriType reference = ShioriType.scaled(1);
 
   static ShioriType lerp(ShioriType a, ShioriType b, double t) => ShioriType._(
@@ -484,18 +521,13 @@ abstract final class ShioriMotion {
   static bool reducedOf(BuildContext context) =>
       stillOf(context) || (MediaQuery.maybeReduceMotionOf(context) ?? false);
 
-  /// [duration], or nothing when the platform asks for less motion.
-  ///
-  /// What this times is mostly movement, so it stops for "Reduce Motion" as
-  /// well; a transition that can fade instead checks [stillOf] and
+  /// Zero with Reduce Motion; a transition that can fade checks [stillOf] and
   /// [reducedOf] itself.
   static Duration of(BuildContext context, Duration duration) =>
       reducedOf(context) ? Duration.zero : duration;
 }
 
-/// Fixed darkening for things drawn over a cover, a page or a video, whose
-/// colours are unknown: it is the image, not the theme, that the overlay has
-/// to stand out from.
+/// Darkening over pictures of unknown color.
 abstract final class ShioriScrim {
   /// Behind a thin mark on an image, such as a progress track.
   static const Color onImage = Color(0x66000000);
@@ -506,10 +538,12 @@ abstract final class ShioriScrim {
   /// The foot of the gradient that carries a title over a cover.
   static const Color underText = Color(0x99000000);
 
-  /// The ground of a panel of controls floating over a picture, such as the
-  /// video player's: dark enough for white text on a white frame, light
-  /// enough to keep the picture there.
+  /// White text reads on it over a white frame, and the picture stays visible.
   static const Color panel = Color(0xC7000000);
+
+  /// Behind one icon over a picture or a page, such as the padlock: dark enough
+  /// to be read on white, gray enough to be seen on black.
+  static const Color tile = Color(0xB3202024);
 }
 
 /// The three ways the interface is used, and how big things get for each.
@@ -585,19 +619,12 @@ class ShioriTokens extends ThemeExtension<ShioriTokens> {
   /// The muted line under a row's title: a description, a count, a date.
   TextStyle get caption => text.meta.copyWith(color: color.fgMuted);
 
-  /// The title of a group: a group of settings, a language in a list of
-  /// sources, a day in the history. Small capitals in the accent, so the eye
-  /// can find its way down a long screen; [ShioriGroupLabel] sets it in
-  /// capitals.
-  TextStyle get groupLabel => text.overline.copyWith(color: color.accentInk);
+  /// [ShioriGroupLabel] sets it in capitals.
+  TextStyle get groupLabel => text.overline.copyWith(color: color.fgMuted);
 }
 
 extension ShioriContext on BuildContext {
-  /// The Shiori tokens of the ambient theme.
-  ///
-  /// A theme Shiori didn't build (a bare MaterialApp in a test, a widget
-  /// shown above the app's theme) gets tokens derived from its colour scheme
-  /// at phone density, so a component still draws instead of throwing.
+  /// A theme Shiori didn't build gets tokens from its color scheme.
   ShioriTokens get shiori {
     final theme = Theme.of(this);
     return theme.extension<ShioriTokens>() ??

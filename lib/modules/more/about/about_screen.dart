@@ -1,3 +1,6 @@
+import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/app_identity.dart';
+
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -5,12 +8,13 @@ import 'package:mangayomi/modules/widgets/error_state.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/modules/more/about/providers/check_for_update.dart';
-import 'package:mangayomi/modules/more/about/providers/download_file_screen.dart';
+import 'package:mangayomi/modules/more/about/update_dialog.dart';
 import 'package:mangayomi/modules/more/about/providers/get_package_info.dart';
 import 'package:mangayomi/modules/more/about/providers/logs_state.dart';
+import 'package:mangayomi/modules/settings/general/providers/memory_probe_provider.dart';
+import 'package:mangayomi/modules/onboarding/providers/onboarding_state_provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/crash_report.dart';
@@ -21,6 +25,7 @@ import 'package:mangayomi/utils/share.dart';
 import 'package:path/path.dart' as path;
 import 'package:share_plus/share_plus.dart';
 import 'package:mangayomi/services/external_browser.dart';
+import 'package:mangayomi/utils/device_description.dart';
 
 class AboutScreen extends ConsumerWidget {
   const AboutScreen({super.key});
@@ -46,13 +51,13 @@ class AboutScreen extends ConsumerWidget {
                     spacing: ShioriSpace.s8,
                     children: [
                       Image.asset(
-                        appIconAssets[2],
+                        appMarkAsset,
                         color: context.shiori.color.fg,
                         fit: BoxFit.cover,
                         height: 88,
                       ),
                       Text(
-                        l10n.beta_version(data.version),
+                        '${l10n.version} ${appVersion(data)}',
                         style: context.shiori.caption,
                       ),
                     ],
@@ -63,6 +68,7 @@ class AboutScreen extends ConsumerWidget {
                   children: [
                     ShioriSwitchRow(
                       autofocus: isTv,
+                      icon: Symbols.update_rounded,
                       title: l10n.check_for_app_updates,
                       value: checkForUpdates,
                       onChanged: (v) =>
@@ -73,6 +79,16 @@ class AboutScreen extends ConsumerWidget {
                       title: l10n.check_for_update,
                       onTap: () => _checkNow(context),
                     ),
+                    ShioriSettingRow(
+                      icon: Symbols.new_releases_rounded,
+                      title: l10n.release_notes,
+                      onTap: () => _launchInBrowser(
+                        context,
+                        Uri.parse(
+                          'https://github.com/$appRepository/releases/tag/v${appVersion(data)}',
+                        ),
+                      ),
+                    ),
                   ],
                 ),
                 ShioriSettingsGroup(
@@ -82,10 +98,21 @@ class AboutScreen extends ConsumerWidget {
                       icon: Symbols.bug_report_rounded,
                       title: l10n.error_reports,
                       subtitle: l10n.error_reports_subtitle,
-                      trailing: ShioriBadge(CrashReports.reports.length),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: ShioriSpace.s8,
+                        children: [
+                          ValueListenableBuilder<int>(
+                            valueListenable: CrashReports.count,
+                            builder: (_, count, _) => ShioriBadge(count),
+                          ),
+                          const ShioriRowArrow(),
+                        ],
+                      ),
                       onTap: () => context.push('/errorReports'),
                     ),
                     ShioriSwitchRow(
+                      icon: Symbols.article_rounded,
                       title: l10n.logs_on,
                       value: enableLogs,
                       onChanged: (value) async {
@@ -97,12 +124,11 @@ class AboutScreen extends ConsumerWidget {
                         }
                       },
                     ),
-                    if (enableLogs)
-                      ShioriSettingRow(
-                        icon: Symbols.share_rounded,
-                        title: l10n.share_app_logs,
-                        onTap: () => _shareLogs(context),
-                      ),
+                    ShioriSettingRow(
+                      icon: Symbols.share_rounded,
+                      title: l10n.share_app_logs,
+                      onTap: () => _shareLogs(context),
+                    ),
                   ],
                 ),
                 ShioriSettingsGroup(
@@ -111,7 +137,29 @@ class AboutScreen extends ConsumerWidget {
                       icon: Symbols.gavel_rounded,
                       title: l10n.open_source_licenses,
                       subtitle: l10n.open_source_licenses_subtitle,
+                      arrow: true,
                       onTap: () => context.push('/openSourceLicenses'),
+                    ),
+                  ],
+                ),
+                ShioriSettingsGroup(
+                  title: l10n.advanced,
+                  children: [
+                    ShioriSwitchRow(
+                      title: l10n.memory_overlay,
+                      subtitle: l10n.memory_overlay_subtitle,
+                      value: ref.watch(memoryOverlayVisibleProvider),
+                      onChanged: (v) => ref
+                          .read(memoryOverlayVisibleProvider.notifier)
+                          .set(v),
+                    ),
+                    // The only way back to the first-run screen, which debug builds skip.
+                    ShioriSettingRow(
+                      title: l10n.onboarding_replay,
+                      subtitle: l10n.onboarding_replay_subtitle,
+                      onTap: () => ref
+                          .read(onboardingCompletedStateProvider.notifier)
+                          .showAgain(),
                     ),
                   ],
                 ),
@@ -121,23 +169,17 @@ class AboutScreen extends ConsumerWidget {
                     IconButton(
                       tooltip: 'GitHub',
                       onPressed: () => _launchInBrowser(
-                        Uri.parse('https://github.com/kodjodevf/mangayomi'),
+                        context,
+                        Uri.parse('https://github.com/$appRepository'),
                       ),
-                      icon: const FaIcon(FontAwesomeIcons.github),
-                    ),
-                    IconButton(
-                      tooltip: 'Discord',
-                      onPressed: () => _launchInBrowser(
-                        Uri.parse('https://discord.com/invite/EjfBuYahsP'),
-                      ),
-                      icon: const FaIcon(FontAwesomeIcons.discord),
+                      icon: const ImageIcon(AssetImage('assets/github.png')),
                     ),
                   ],
                 ),
                 const SizedBox(height: ShioriSpace.s24),
               ],
             ),
-            error: (error, stackTrace) => ErrorState(detail: '$error'),
+            error: (error, stackTrace) => ErrorState(detail: error),
             loading: () => const ShioriLoading(),
           ),
     );
@@ -157,8 +199,11 @@ class AboutScreen extends ConsumerWidget {
       if (context.mounted) {
         showUpdateDialog(context, updateInfo);
       }
-    } catch (_) {
-      botToast(l10n.no_new_updates_available, second: 2);
+    } catch (e) {
+      botToast(
+        l10n.update_check_failed(errorToastMessage(e, maxLength: 120)),
+        second: 4,
+      );
     }
   }
 
@@ -175,15 +220,16 @@ class AboutScreen extends ConsumerWidget {
     await shareOrCopy(
       ShareParams(
         files: [XFile(file.path)],
-        text: "log.txt",
-        sharePositionOrigin: box!.localToGlobal(Offset.zero) & box.size,
+        text: 'logs.txt',
+        sharePositionOrigin: box == null
+            ? null
+            : box.localToGlobal(Offset.zero) & box.size,
       ),
     );
   }
 }
 
-Future<void> _launchInBrowser(Uri url) async {
-  if (!await ExternalBrowser.open(url.toString())) {
-    throw 'Could not launch $url';
-  }
+Future<void> _launchInBrowser(BuildContext context, Uri url) async {
+  final message = context.l10n.could_not_launch_url(url.toString());
+  if (!await ExternalBrowser.open(url.toString())) botToast(message);
 }

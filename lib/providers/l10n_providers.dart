@@ -1,3 +1,4 @@
+import 'package:mangayomi/providers/settings_invalidation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
@@ -9,6 +10,7 @@ part 'l10n_providers.g.dart';
 class L10nLocaleState extends _$L10nLocaleState {
   @override
   Locale build() {
+    ref.watch(settingsRowProvider);
     final locale = _getLocale();
     return Locale(locale.languageCode ?? "en", locale.countryCode ?? "");
   }
@@ -18,9 +20,6 @@ class L10nLocaleState extends _$L10nLocaleState {
         L10nLocale(languageCode: "en", countryCode: "");
   }
 
-  /// On a new install, whose language was never chosen, takes the device's
-  /// language when the app speaks it. A new install otherwise opened in
-  /// English whatever the device was set to.
   void adoptDeviceLocaleIfUnset() {
     if (settingsRepository.current.locale != null) return;
     final device = WidgetsBinding.instance.platformDispatcher.locale;

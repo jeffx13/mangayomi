@@ -8,30 +8,18 @@ part of 'date_format_state_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Live view of the single Settings row (id 227), shared by every provider
-/// that only needs one field off it. Settings is a large row (several list
-/// fields, some unbounded), so this exists to make sure it only gets
-/// deserialized when it actually changes — once — instead of every reader
-/// doing its own isar.settings.getSync() on every single read.
+/// Settings is one large row: watched here once, not read by every field.
 
 @ProviderFor(settingsStream)
 final settingsStreamProvider = SettingsStreamProvider._();
 
-/// Live view of the single Settings row (id 227), shared by every provider
-/// that only needs one field off it. Settings is a large row (several list
-/// fields, some unbounded), so this exists to make sure it only gets
-/// deserialized when it actually changes — once — instead of every reader
-/// doing its own isar.settings.getSync() on every single read.
+/// Settings is one large row: watched here once, not read by every field.
 
 final class SettingsStreamProvider
     extends
         $FunctionalProvider<AsyncValue<Settings>, Settings, Stream<Settings>>
     with $FutureModifier<Settings>, $StreamProvider<Settings> {
-  /// Live view of the single Settings row (id 227), shared by every provider
-  /// that only needs one field off it. Settings is a large row (several list
-  /// fields, some unbounded), so this exists to make sure it only gets
-  /// deserialized when it actually changes — once — instead of every reader
-  /// doing its own isar.settings.getSync() on every single read.
+  /// Settings is one large row: watched here once, not read by every field.
   SettingsStreamProvider._()
     : super(
         from: null,
@@ -91,7 +79,7 @@ final class DateFormatStateProvider
   }
 }
 
-String _$dateFormatStateHash() => r'48707b62c10a3931c75baaab75ab9b033562043c';
+String _$dateFormatStateHash() => r'c15b4ec6fdd6da7ffb822a03b8e308dd4fca774e';
 
 abstract class _$DateFormatState extends $Notifier<String> {
   String build();
@@ -144,7 +132,7 @@ final class RelativeTimesTampsStateProvider
 }
 
 String _$relativeTimesTampsStateHash() =>
-    r'45567c2d77caa83e059b67492731a2d7ab1fb338';
+    r'd1548b6ab414ac9eeea569c581f9379dd35c505d';
 
 abstract class _$RelativeTimesTampsState extends $Notifier<int> {
   int build();

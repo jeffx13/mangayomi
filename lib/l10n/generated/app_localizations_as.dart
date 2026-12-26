@@ -25,10 +25,19 @@ class AppLocalizationsAs extends AppLocalizations {
   String get more => 'অধিক';
 
   @override
-  String get open_random_entry => 'যিকোনো এণ্ট্ৰি খোলক';
+  String get show_more => 'অধিক দেখুৱাওক';
 
   @override
-  String get import => 'আমদানি';
+  String get show_less => 'কম দেখুৱাওক';
+
+  @override
+  String get open_random_entry => 'যিকোনো শিৰোনাম খোলক';
+
+  @override
+  String get import => 'ইমপৰ্ট';
+
+  @override
+  String get open_video_files => 'ভিডিঅ’ ফাইল খোলক';
 
   @override
   String get filter => 'ফিল্টাৰ';
@@ -67,21 +76,20 @@ class AppLocalizationsAs extends AppLocalizations {
   String get last_update_check => 'শেষ আপডেট পৰীক্ষা';
 
   @override
-  String last_entry_delete_warning(
+  String delete_last_entries_warning(
     num count,
     Object entryType,
     Object entryTypePlural,
-    Object mediaType,
   ) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other:
-          'আপুনি এই $mediaTypeৰ সকলো $count $entryTypePlural আপোনাৰ পুথিভঁৰালৰ পৰা আঁতৰাইছে।',
+          'আপুনি পুথিভঁৰালৰ পৰা এই শিৰোনামৰ আটাইকেইটা ($countটা) $entryTypePlural মচিবলৈ ওলাইছে।',
       one:
-          'আপুনি এই $mediaTypeৰ একমাত্ৰ $entryType আপোনাৰ পুথিভঁৰালৰ পৰা আঁতৰাইছে।',
+          'আপুনি পুথিভঁৰালৰ পৰা এই শিৰোনামৰ একমাত্ৰ $entryTypeটো মচিবলৈ ওলাইছে।',
     );
-    return '$_temp0\nইয়াৰ ফলত সম্পূৰ্ণ $mediaTypeও আপোনাৰ পুথিভঁৰালৰ পৰা আঁতৰোৱা হ\'ব।\n\nটোকা: ফাইলসমূহ নিজে মচা নহ\'ব।';
+    return '$_temp0\nইয়াৰ লগতে শিৰোনামটোও আপোনাৰ পুথিভঁৰালৰ পৰা আঁতৰি যাব।\n\nটোকা: আচল ফাইলবোৰ মচা নহ\'ব।';
   }
 
   @override
@@ -97,13 +105,13 @@ class AppLocalizationsAs extends AppLocalizations {
   String get unwatched_count => 'নোচোৱাৰ সংখ্যা';
 
   @override
-  String get latest_chapter => 'শেষৰ অধ্যায়';
+  String get latest_chapter => 'শেহতীয়া অধ্যায়';
 
   @override
   String get latest_episode => 'শেহতীয়া খণ্ড';
 
   @override
-  String get date_added => 'তাৰিখ যোগ কৰা';
+  String get date_added => 'যোগ কৰাৰ তাৰিখ';
 
   @override
   String get display => 'প্ৰদৰ্শন';
@@ -144,9 +152,6 @@ class AppLocalizationsAs extends AppLocalizations {
   String get language => 'ভাষা';
 
   @override
-  String get local_source => 'স্থানীয় উৎস';
-
-  @override
   String get tabs => 'টেব';
 
   @override
@@ -170,7 +175,7 @@ class AppLocalizationsAs extends AppLocalizations {
   String get empty_library => 'খালী পুথিভঁৰাল';
 
   @override
-  String get search => 'সন্ধান...';
+  String get search => 'সন্ধান';
 
   @override
   String get no_recent_updates => 'শেহতীয়া আপডেট নাই';
@@ -179,23 +184,32 @@ class AppLocalizationsAs extends AppLocalizations {
   String get remove_everything => 'সকলো আঁতৰাওক';
 
   @override
-  String get remove_everything_msg => 'আপুনি নিশ্চিত নে? সকলো ইতিহাস হেৰাই যাব';
+  String get read_again => 'পুনৰ পঢ়ক';
 
   @override
-  String get remove_all_update_msg => 'আপুনি নিশ্চিত নেকি? সকলো আপডেট মচা হ\'ব';
+  String get watch_again => 'পুনৰ চাওক';
+
+  @override
+  String remove_history_msg(String tab) {
+    return '$tab টেবৰ ইতিহাস আঁতৰাবনে? আন টেববোৰৰ ইতিহাস থাকিব।';
+  }
+
+  @override
+  String remove_updates_msg(String tab) {
+    return '$tab টেবৰ আপডেটবোৰ আঁতৰাবনে? আন টেববোৰৰ আপডেট থাকিব।';
+  }
 
   @override
   String get ok => 'ঠিক আছে';
+
+  @override
+  String get done => 'হ\'ল';
 
   @override
   String get cancel => 'বাতিল';
 
   @override
   String get remove => 'আঁতৰাওক';
-
-  @override
-  String get remove_history_msg =>
-      'ইয়ে এই অধ্যায়ৰ পঢ়া তাৰিখ আঁতৰাব। আপুনি নিশ্চিত নে?';
 
   @override
   String get last_used => 'শেষবাৰ ব্যৱহৃত';
@@ -213,59 +227,72 @@ class AppLocalizationsAs extends AppLocalizations {
   String get update => 'আপডেট';
 
   @override
-  String get latest => 'শেষৰ';
+  String update_named(String name) {
+    return '$name আপডেট কৰক';
+  }
+
+  @override
+  String get latest => 'শেহতীয়া';
 
   @override
   String get extensions => 'এক্সটেনশন';
 
   @override
-  String get migrate => 'স্থানান্তৰ';
+  String get no_extension_repositories =>
+      'এতিয়ালৈ কোনো এক্সটেনশন ৰিপজিটৰী নাই';
 
   @override
-  String get mass_migration_title => 'সামূহিক স্থানান্তৰ';
+  String get add_repository => 'ৰিপজিটৰী যোগ কৰক';
 
   @override
-  String get mass_migration_preview_items => 'আইটেমসমূহৰ পূৰ্ববীক্ষণ';
+  String get no_extensions_listed => 'দেখুৱাবলৈ কোনো এক্সটেনশন নাই';
 
   @override
-  String get mass_migration_destination_source => 'গন্তব্য উৎস';
+  String get manage_repositories => 'ৰিপজিটৰী';
+
+  @override
+  String get migrate => 'উৎস সলনি কৰক';
+
+  @override
+  String get mass_migration_title => 'সকলোৰে উৎস সলনি কৰক';
+
+  @override
+  String get mass_migration_leave_title => 'উৎস সলনি বন্ধ কৰিবনে?';
+
+  @override
+  String get mass_migration_leave_msg =>
+      'ইতিমধ্যে সলনি হোৱা শিৰোনাম তেনেকৈয়ে থাকিব; বাকীবোৰ যেনে আছে তেনে থাকিব।';
+
+  @override
+  String get mass_migration_preview_items => 'শিৰোনাম বাছক';
+
+  @override
+  String get mass_migration_destination_source => 'নতুন উৎস';
 
   @override
   String get mass_migration_no_library_items =>
-      'সামূহিক স্থানান্তৰৰ বাবে কোনো পুথিভঁৰালৰ আইটেম উপলব্ধ নহয়।';
+      'আপোনাৰ পুথিভঁৰালত কোনো শিৰোনাম নাই';
 
   @override
   String get mass_migration_no_destination_sources =>
-      'কোনো ইনষ্টল কৰা গন্তব্য উৎস উপলব্ধ নহয়।';
+      'আন কোনো উৎস ইনষ্টল কৰা নাই।';
 
   @override
   String get mass_migration_installed => 'ইনষ্টল কৰা হৈছে';
-
-  @override
-  String mass_migration_items_ready_for_review(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count টা আইটেম পৰ্যালোচনাৰ বাবে সাজু',
-      one: '১ টা আইটেম পৰ্যালোচনাৰ বাবে সাজু',
-    );
-    return '$_temp0';
-  }
 
   @override
   String mass_migration_item_count(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count টা আইটেম',
-      one: '১ টা আইটেম',
+      other: '$countটা আইটেম',
+      one: '$countটা আইটেম',
     );
     return '$_temp0';
   }
 
   @override
-  String get mass_migration_select_destination_source =>
-      'গন্তব্য উৎস বাছনি কৰক';
+  String get mass_migration_select_destination_source => 'নতুন উৎস বাছক';
 
   @override
   String mass_migration_finding_matches(Object source, Object language) {
@@ -274,16 +301,8 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String mass_migration_processing_item(int current, int total) {
-    return '$total ৰ ভিতৰত $current নম্বৰ আইটেম প্ৰক্ৰিয়াকৰণ কৰা হৈছে';
+    return 'শিৰোনাম $current / $total';
   }
-
-  @override
-  String get mass_migration_waiting_next_item =>
-      'পৰৱৰ্তী আইটেমৰ বাবে ২ চেকেণ্ড অপেক্ষা কৰা হৈছে...';
-
-  @override
-  String get mass_migration_waiting_next_migration =>
-      'পৰৱৰ্তী স্থানান্তৰৰ বাবে ২ চেকেণ্ড অপেক্ষা কৰা হৈছে...';
 
   @override
   String mass_migration_matched_so_far(int count) {
@@ -312,7 +331,7 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String mass_migration_selected_to_migrate(int count) {
-    return 'স্থানান্তৰৰ বাবে নিৰ্বাচিত: $count';
+    return 'সলনি কৰিবলৈ বাছনি কৰা: $count';
   }
 
   @override
@@ -320,33 +339,32 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String mass_migration_migrate_selected(int count) {
-    return 'নিৰ্বাচিত আইটেমসমূহ স্থানান্তৰ কৰক ($count)';
+    return '$countটাৰ উৎস সলনি কৰক';
   }
 
   @override
   String mass_migration_migrating_selected(Object source) {
-    return 'নিৰ্বাচিত আইটেমসমূহ $source লৈ স্থানান্তৰ কৰা হৈছে';
+    return '$sourceলৈ সলনি হৈ আছে';
   }
 
   @override
-  String get mass_migration_no_items_selected =>
-      'স্থানান্তৰৰ বাবে কোনো আইটেম বাছনি কৰা হোৱা নাই।';
+  String get mass_migration_no_items_selected => 'কোনো শিৰোনাম বাছনি কৰা নাই।';
 
   @override
   String mass_migration_migrating_item(int current, int total) {
-    return '$total ৰ ভিতৰত $current নম্বৰ আইটেম স্থানান্তৰ কৰা হৈছে';
+    return 'শিৰোনাম সলনি হৈ আছে $current / $total';
   }
 
   @override
-  String get mass_migration_complete => 'সামূহিক স্থানান্তৰ সম্পন্ন হ’ল';
+  String get mass_migration_complete => 'উৎস সলনি হ’ল';
 
   @override
   String get mass_migration_complete_success_message =>
-      'সকলো নিৰ্বাচিত আইটেম সফলতাৰে প্ৰক্ৰিয়াকৰণ কৰা হৈছে।';
+      'বাছনি কৰা সকলো শিৰোনামে নতুন উৎস পালে।';
 
   @override
   String get mass_migration_complete_partial_message =>
-      'স্থানান্তৰ সম্পূৰ্ণ হৈছে যদিও কিছুমান আইটেমৰ বাবে এতিয়াও হাতেৰে মনোযোগ দিয়াৰ প্ৰয়োজন আছে।';
+      'হ’ল, কিন্তু কেইটামান শিৰোনাম এতিয়াও চাব লাগিব।';
 
   @override
   String mass_migration_route_summary(Object source, Object destination) {
@@ -360,7 +378,7 @@ class AppLocalizationsAs extends AppLocalizations {
   String get mass_migration_matched => 'মিলা';
 
   @override
-  String get mass_migration_migrated => 'স্থানান্তৰিত';
+  String get mass_migration_migrated => 'সলনি হ’ল';
 
   @override
   String get mass_migration_skipped => 'স্কিপ কৰা হৈছে';
@@ -369,14 +387,22 @@ class AppLocalizationsAs extends AppLocalizations {
   String get mass_migration_failed => 'ব্যৰ্থ হৈছে';
 
   @override
-  String get mass_migration_failed_items => 'ব্যৰ্থ আইটেমসমূহ';
+  String get mass_migration_failed_items => 'বিফল শিৰোনাম';
 
   @override
-  String get mass_migration_exit => 'সামূহিক স্থানান্তৰৰ পৰা ওলাই যাওক';
+  String get mass_migration_exit => 'হ’ল';
 
   @override
   String get mass_migration_no_destination_match =>
       'কোনো গন্তব্য মিল পোৱা নগ’ল';
+
+  @override
+  String get mass_migration_no_destination_chapters =>
+      'নতুন উৎসত কোনো অধ্যায় নাই, সেয়ে এই শিৰোনামৰ উৎস সলনি কৰিব নোৱাৰি।';
+
+  @override
+  String get mass_migration_no_destination_episodes =>
+      'নতুন উৎসত কোনো খণ্ড নাই, সেয়ে এই শিৰোনামৰ উৎস সলনি কৰিব নোৱাৰি।';
 
   @override
   String mass_migration_query(Object query) {
@@ -390,49 +416,10 @@ class AppLocalizationsAs extends AppLocalizations {
   String get mass_migration_loading => 'লোড হৈ আছে...';
 
   @override
+  String get loading => 'লোড হৈ আছে';
+
+  @override
   String get mass_migration_choose_another_result => 'আন এটা ফলাফল বাছনি কৰক';
-
-  @override
-  String get mass_migration_source_chapters => 'উৎস অধ্যায়সমূহ';
-
-  @override
-  String get mass_migration_destination_chapters => 'গন্তব্য অধ্যায়সমূহ';
-
-  @override
-  String mass_migration_chapter_count(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count টা অধ্যায়',
-      one: '১ টা অধ্যায়',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String mass_migration_source_chapter_count(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count টা উৎস অধ্যায়',
-      one: '১ টা উৎস অধ্যায়',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String mass_migration_destination_chapter_count(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count টা গন্তব্য অধ্যায়',
-      one: '১ টা গন্তব্য অধ্যায়',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get mass_migration_no_chapters_found => 'কোনো অধ্যায় পোৱা নগ’ল।';
 
   @override
   String mass_migration_and_more_chapters(int count) {
@@ -449,22 +436,71 @@ class AppLocalizationsAs extends AppLocalizations {
   String get mass_migration_unknown_source => 'অজ্ঞাত উৎস';
 
   @override
-  String get mass_migration_unknown_chapter => 'অজ্ঞাত অধ্যায়';
+  String get migrate_confirm => 'উৎস সলনি কৰিবনে?';
 
   @override
-  String get migrate_confirm => 'অন্য উৎসলৈ স্থানান্তৰ কৰক';
+  String migrate_theirs(String chapters) {
+    return '$chapters।';
+  }
+
+  @override
+  String migrate_theirs_newest(String chapters, String date) {
+    return '$chapters, শেহতীয়া: $date।';
+  }
+
+  @override
+  String migrate_yours(int count) {
+    return 'আপোনাৰ: $count।';
+  }
+
+  @override
+  String migrate_yours_read(int count, int place) {
+    return 'আপোনাৰ: $count, $placeলৈ পঢ়া।';
+  }
+
+  @override
+  String migrate_deletes_downloads(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'উৎস সলালে পুৰণি শিৰোনামবোৰৰ ডাউনলোড মচ খায়।',
+      one: 'উৎস সলালে পুৰণি শিৰোনামৰ ডাউনলোড মচ খায়।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String migrate_loses_marks(String chapters) {
+    return 'তাত তালিকাভুক্ত নোহোৱা $chaptersৰ বুকমাৰ্ক, হাইলাইট আৰু টোকা হেৰাই যাব।';
+  }
+
+  @override
+  String upcoming_episodes(int first, int last) {
+    return 'খণ্ড $first–$last';
+  }
+
+  @override
+  String upcoming_chapters(int first, int last) {
+    return 'অধ্যায় $first–$last';
+  }
 
   @override
   String get clean_database => 'ডাটাবেছ পৰিষ্কাৰ কৰক';
 
   @override
-  String cleaned_database(Object x) {
-    return 'ডাটাবেছ পৰিষ্কাৰ হ\'ল! $x টা এণ্ট্ৰি আঁতৰোৱা হ\'ল';
+  String cleaned_database(num x) {
+    String _temp0 = intl.Intl.pluralLogic(
+      x,
+      locale: localeName,
+      other: '$xটা প্ৰৱিষ্টি',
+      one: '$xটা প্ৰৱিষ্টি',
+    );
+    return 'ডাটাবেছ পৰিষ্কাৰ হ\'ল! $_temp0 আঁতৰোৱা হ\'ল';
   }
 
   @override
   String get clean_database_desc =>
-      'এইটোৱে পুথিভঁৰালত যোগ নকৰা সকলো বস্তু আঁতৰাব!';
+      'পুথিভঁৰালত নথকা শিৰোনামবোৰ সেইবোৰৰ ইতিহাসৰ সৈতে আঁতৰায়। স্থানীয় ফাইল থাকি যায়।';
 
   @override
   String get incognito_mode => 'গোপন মোড';
@@ -473,11 +509,16 @@ class AppLocalizationsAs extends AppLocalizations {
   String get incognito_mode_description => 'পঢ়াৰ ইতিহাস স্থগিত কৰে';
 
   @override
+  String mode_turned_off(String mode) {
+    return '“$mode” অফ কৰা হ\'ল';
+  }
+
+  @override
   String get downloaded_only => 'কেৱল ডাউনলোড কৰা';
 
   @override
   String get downloaded_only_description =>
-      'আপোনাৰ পুথিভঁৰালত কেৱল ডাউনলোড কৰা এণ্ট্ৰিসমূহ দেখুৱাওক';
+      'পুথিভঁৰালত কেৱল ডাউনলোড কৰা শিৰোনাম দেখুৱাওক';
 
   @override
   String get download_queue => 'ডাউনলোড শাৰী';
@@ -489,17 +530,105 @@ class AppLocalizationsAs extends AppLocalizations {
   String get statistics => 'পৰিসংখ্যা';
 
   @override
+  String get stats_days => 'দিন';
+
+  @override
+  String get stats_week => 'সপ্তাহ';
+
+  @override
+  String get stats_month => 'মাহ';
+
+  @override
+  String get stats_year => 'বছৰ';
+
+  @override
+  String get stats_this_week => 'এই সপ্তাহ';
+
+  @override
+  String get stats_week_figure => 'এই সপ্তাহ';
+
+  @override
+  String stats_day_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count দিন',
+      one: '$count দিন',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stats_this_month => 'এই মাহ';
+
+  @override
+  String get stats_this_year => 'এই বছৰ';
+
+  @override
+  String get stats_in_a_row => 'একেৰাহে';
+
+  @override
+  String get stats_words_saved => 'সংৰক্ষিত শব্দ';
+
+  @override
+  String get stats_minutes_a_day => 'দিনে মিনিট';
+
+  @override
+  String get stats_hours_a_month => 'মাহে ঘণ্টা';
+
+  @override
+  String stats_counted_since(String date) {
+    return '$dateৰ পৰা গণনা কৰা হৈছে। আগৰ একো জনা নাযায়।';
+  }
+
+  @override
+  String get stats_nothing => 'একো পঢ়া বা চোৱা হোৱা নাই';
+
+  @override
+  String stats_characters(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countStringটা আখৰ',
+      one: '$countStringটা আখৰ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String stats_words(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countStringটা শব্দ',
+      one: '$countStringটা শব্দ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get audiobook => 'অডিঅ\'বুক';
+
+  @override
   String get settings => 'ছেটিং';
 
   @override
-  String get about => 'বিষয়ে';
+  String get about => 'এপৰ বিষয়ে';
 
   @override
   String get open_source_licenses => 'মুক্ত উৎস লাইচেঞ্চ';
 
   @override
   String get open_source_licenses_subtitle =>
-      'Mangayomi নিৰ্মাণত ব্যৱহৃত পেকেজ আৰু সিহতৰ লাইচেঞ্চ';
+      'Tabiyomi নিৰ্মাণত ব্যৱহৃত পেকেজ আৰু সিহতৰ লাইচেঞ্চ';
 
   @override
   String get open_source_licenses_empty => 'লাইচেঞ্চৰ তথ্য উপলব্ধ নাই।';
@@ -514,14 +643,27 @@ class AppLocalizationsAs extends AppLocalizations {
   String get edit_categories => 'শ্ৰেণী সম্পাদনা';
 
   @override
-  String get edit_categories_description =>
-      'আপোনাৰ কোনো শ্ৰেণী নাই। পুথিভঁৰাল সংগঠিত কৰিবলৈ প্লাছ বুটামত টেপ কৰক';
-
-  @override
   String get add => 'যোগ কৰক';
 
   @override
   String get add_category => 'শ্ৰেণী যোগ কৰক';
+
+  @override
+  String get update_these_titles => 'এই শিৰোনামবোৰ আপডেট কৰক';
+
+  @override
+  String get show_in_the_library => 'লাইব্ৰেৰীত দেখুৱাওক';
+
+  @override
+  String get all_categories => 'সকলো শ্ৰেণী';
+
+  @override
+  String get all_categories_hint => 'ক্ৰম, যোগ, মচা';
+
+  @override
+  String category_hidden(String name) {
+    return '“$name” লুকুওৱা হ\'ল';
+  }
 
   @override
   String get name => 'নাম';
@@ -533,9 +675,6 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get url => 'URL';
-
-  @override
-  String get category_name_required => '*প্ৰয়োজনীয়';
 
   @override
   String get add_category_error_exist => 'এই নামৰ শ্ৰেণী ইতিমধ্যে আছে!';
@@ -555,9 +694,6 @@ class AppLocalizationsAs extends AppLocalizations {
   String get general => 'সাধাৰণ';
 
   @override
-  String get general_subtitle => 'এপৰ ভাষা';
-
-  @override
   String get app_language => 'এপৰ ভাষা';
 
   @override
@@ -567,16 +703,13 @@ class AppLocalizationsAs extends AppLocalizations {
   String get appearance => 'চেহেৰা';
 
   @override
-  String get appearance_subtitle => 'থীম, তাৰিখ আৰু সময়ৰ ফৰ্মেট';
-
-  @override
   String get theme => 'থীম';
 
   @override
   String get dark_mode => 'ডাৰ্ক মোড';
 
   @override
-  String get follow_system_theme => 'ছিষ্টেম থিম অনুসৰণ কৰক';
+  String get follow_system_theme => 'ডিভাইচ অনুসৰি';
 
   @override
   String get on => 'অন';
@@ -585,47 +718,41 @@ class AppLocalizationsAs extends AppLocalizations {
   String get off => 'অফ';
 
   @override
-  String get pure_black_dark_mode => 'পিউৰ ব্লেক ডাৰ্ক মোড';
+  String get pure_black_dark_mode => 'সম্পূৰ্ণ ক\'লা';
 
   @override
-  String get tint_surfaces_with_palette => 'পেলেটেৰে পৃষ্ঠবোৰ ৰং কৰক';
+  String get tint_surfaces_with_palette => 'পটভূমিত ৰং';
 
   @override
   String get tint_surfaces_with_palette_subtitle =>
-      'আগৰ দৰে বাছনি কৰা পেলেটেৰে পটভূমি, কাৰ্ড আৰু বাৰবোৰ ৰং কৰে। বন্ধ থাকিলে সেইবোৰ নিৰপেক্ষ হৈ থাকে আৰু পেলেটে কেৱল একচেণ্ট ৰং দিয়ে।';
+      'কেৱল বুটামেই নহয়, পটভূমি, কাৰ্ড আৰু বাৰতো ৰং দিয়ে';
 
   @override
-  String get timestamp => 'টাইমষ্টেম্প';
+  String get timestamp => 'তাৰিখ';
 
   @override
-  String get relative_timestamp => 'আপেক্ষিক টাইমষ্টেম্প';
+  String get relative_timestamp => 'আপেক্ষিক তাৰিখ';
 
   @override
   String get relative_timestamp_short => 'চমু (আজি, কালি)';
 
   @override
-  String get relative_timestamp_long => 'দীঘল (চমু+, n দিনৰ আগতে)';
+  String get relative_timestamp_long => 'দীঘল (3 দিন আগতে)';
 
   @override
   String get date_format => 'তাৰিখৰ ফৰ্মেট';
 
   @override
-  String get reader => 'পাঠক';
+  String get reader => 'ৰিডাৰ';
 
   @override
   String get refresh => 'ৰিফ্ৰেছ';
 
   @override
-  String get reader_subtitle => 'পঢ়াৰ মোড, প্ৰদৰ্শন, নেভিগেশন';
-
-  @override
-  String get default_reading_mode => 'ডিফল্ট পঢ়াৰ মোড';
+  String get reader_subtitle => 'প্ৰদৰ্শন, পৃষ্ঠা, নিয়ন্ত্ৰণ, অধ্যায়';
 
   @override
   String get reading_mode_vertical => 'উলম্ব';
-
-  @override
-  String get reading_mode_horizontal => 'অনুভূমিক';
 
   @override
   String get reading_mode_left_to_right => 'বাওঁফালৰ পৰা সোঁফাললৈ';
@@ -641,6 +768,18 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get double_tap_animation_speed => 'ডাবল টেপ এনিমেশনৰ গতি';
+
+  @override
+  String get double_tap => 'দুবাৰ টেপ';
+
+  @override
+  String get zoom => 'ডাঙৰ কৰক';
+
+  @override
+  String get panel_by_panel => 'পেনেল অনুসৰি';
+
+  @override
+  String get sharpen_pages => 'অস্পষ্ট পৃষ্ঠা স্পষ্ট কৰক';
 
   @override
   String get normal => 'সাধাৰণ';
@@ -661,41 +800,53 @@ class AppLocalizationsAs extends AppLocalizations {
   String get downloads => 'ডাউনলোড';
 
   @override
-  String get downloads_subtitle => 'ডাউনলোড ছেটিং';
-
-  @override
   String get download_location => 'ডাউনলোডৰ স্থান';
 
   @override
   String get custom_location => 'কাষ্টম স্থান';
 
   @override
-  String get only_on_wifi => 'কেৱল ৱাই-ফাইত';
+  String on_my_device(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'ipad': 'মোৰ iPadত',
+      'other': 'মোৰ iPhoneত',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get only_on_wifi => 'কেৱল Wi-Fi ত';
 
   @override
   String get save_as_cbz_archive => 'CBZ আৰ্কাইভ হিচাপে সাঁচক';
 
   @override
-  String get delete_download_after_reading =>
-      'পঢ়াৰ পিছত ডাউনলোড কৰা ফাইল ডিলিট কৰক';
+  String get delete_download_after_reading => 'পঢ়া বা চোৱাৰ পিছত ডাউনলোড মচক';
 
   @override
-  String get delete_after_reading_slot => 'কোনটো অধ্যায় মচিব';
+  String get delete_after_reading_slot => 'কোনটো অধ্যায় বা খণ্ড মচিব';
 
   @override
-  String get delete_after_reading_last => 'এইমাত্ৰ পঢ়া অধ্যায়';
+  String get delete_after_reading_last => 'এইমাত্ৰ পঢ়া বা চোৱাটো';
 
   @override
   String delete_after_reading_nth(int n) {
-    return '$n অধ্যায় আগৰ';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nটা অধ্যায় বা খণ্ড আগৰটো',
+      one: '$nটা অধ্যায় বা খণ্ড আগৰটো',
+    );
+    return '$_temp0';
   }
 
   @override
   String get delete_after_reading_slot_subtitle =>
-      'কিছুমান পঢ়া অধ্যায় ৰাখিলে আপুনি অফলাইনতো সিহতলৈ উভতি যাব পাৰে।';
+      'কেইটামান সমাপ্ত অধ্যায় বা খণ্ড ৰাখিলে আপুনি অফলাইনতো সেইবোৰলৈ উভতি যাব পাৰিব।';
 
   @override
-  String get delete_bookmarked_after_reading => 'বুকমাৰ্ক কৰা অধ্যায়ও মচক';
+  String get delete_bookmarked_after_reading =>
+      'বুকমাৰ্ক কৰা অধ্যায় আৰু খণ্ডও মচক';
 
   @override
   String get auto_download => 'স্বয়ংক্ৰিয় ডাউনলোড';
@@ -705,7 +856,7 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get download_new_chapters_subtitle =>
-      'পুথিভঁৰাল আপডেটৰ পিছত, পুথিভঁৰালত থকা ধাৰাবাহিকৰ নতুন নপঢ়া অধ্যায়বোৰ ডাউনলোডৰ শাৰীত ৰাখক।';
+      'পুথিভঁৰাল আপডেটৰ পিছত, পুথিভঁৰালত থকা ছিৰিজৰ নতুন নপঢ়া অধ্যায়বোৰ ডাউনলোডৰ শাৰীত ৰাখক';
 
   @override
   String get download_new_chapters_included => 'কেৱল এই শ্ৰেণীসমূহ';
@@ -721,24 +872,45 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get download_ahead_subtitle =>
-      'পুথিভঁৰালৰ ধাৰাবাহিকৰ ডাউনলোড কৰা অধ্যায় পঢ়োঁতে, পৰৱৰ্তী নপঢ়া অধ্যায়বোৰ ডাউনলোড কৰক।';
+      'পুথিভঁৰালৰ ছিৰিজৰ ডাউনলোড কৰা অধ্যায় পঢ়োঁতে, পৰৱৰ্তী নপঢ়া অধ্যায়বোৰ ডাউনলোড কৰক।';
 
   @override
   String download_ahead_count(int n) {
-    return 'পৰৱৰ্তী $n অধ্যায়';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'পৰৱৰ্তী $nটা অধ্যায়',
+      one: 'পৰৱৰ্তী $nটা অধ্যায়',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get download_ahead_watching => 'চোৱাৰ সময়ত আগতীয়াকৈ ডাউনলোড';
+
+  @override
+  String get download_ahead_watching_subtitle =>
+      'পুথিভঁৰালৰ কোনো ছিৰিজৰ ডাউনলোড কৰা খণ্ড চোৱাৰ সময়ত পৰৱৰ্তী নোচোৱাবোৰ ডাউনলোড কৰক।';
+
+  @override
+  String download_ahead_episodes(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'পৰৱৰ্তী $nটা খণ্ড',
+      one: 'পৰৱৰ্তী $nটা খণ্ড',
+    );
+    return '$_temp0';
   }
 
   @override
   String get concurrent_downloads => 'সমসাময়িক ডাউনলোড';
 
   @override
-  String get browse_subtitle => 'উৎস, গ্ল’বেল সন্ধান';
-
-  @override
   String get only_include_pinned_sources => 'কেৱল পিন কৰা উৎস অন্তৰ্ভুক্ত কৰক';
 
   @override
-  String get nsfw_sources => 'NSFW (+18) উৎস';
+  String get nsfw_sources => 'NSFW (18+) উৎস';
 
   @override
   String get nsfw_sources_show => 'উৎস আৰু এক্সটেনশন তালিকাত দেখুৱাওক';
@@ -751,12 +923,10 @@ class AppLocalizationsAs extends AppLocalizations {
   String get version => 'সংস্কৰণ';
 
   @override
-  String beta_version(Object version) {
-    return 'বিটা ($version)';
-  }
+  String get check_for_update => 'আপডেটৰ বাবে পৰীক্ষা কৰক';
 
   @override
-  String get check_for_update => 'আপডেটৰ বাবে পৰীক্ষা কৰক';
+  String get release_notes => 'ৰিলিজ টোকা';
 
   @override
   String get logs_on => 'লগিং সক্ষম কৰক';
@@ -765,7 +935,7 @@ class AppLocalizationsAs extends AppLocalizations {
   String get share_app_logs => 'এপ লগ শ্বেয়াৰ কৰক';
 
   @override
-  String get no_app_logs => 'কোনো log.txt ফাইল উপলব্ধ নাই!';
+  String get no_app_logs => 'কোনো logs.txt উপলব্ধ নাই!';
 
   @override
   String get failed => 'বিফল!';
@@ -809,9 +979,6 @@ class AppLocalizationsAs extends AppLocalizations {
   String get unknown => 'অজ্ঞাত';
 
   @override
-  String get empty_placeholder => 'খালি';
-
-  @override
   String get error => 'ত্ৰুটি';
 
   @override
@@ -838,22 +1005,10 @@ class AppLocalizationsAs extends AppLocalizations {
   String get reset => 'ৰিছেট';
 
   @override
-  String get by_source => 'উৎস অনুসৰি';
-
-  @override
-  String get by_chapter_number => 'অধ্যায়ৰ সংখ্যা অনুসৰি';
-
-  @override
-  String get by_episode_number => 'খণ্ড নম্বৰ অনুসৰি';
-
-  @override
-  String get by_upload_date => 'আপলোডৰ তাৰিখ অনুসৰি';
-
-  @override
   String get source_title => 'উৎসৰ শিৰোনাম';
 
   @override
-  String get create_extension => 'এক্সটেনচন সৃষ্টি কৰক';
+  String get create_extension => 'এক্সটেনশন সৃষ্টি কৰক';
 
   @override
   String get developer_mode => 'ডিভেলপাৰ ম\'ড';
@@ -863,7 +1018,7 @@ class AppLocalizationsAs extends AppLocalizations {
       'এক্সটেনশন ডিভেলপাৰ সঁজুলিসমূহ দেখুৱাওক (এক্সটেনশন সৃষ্টি, ক\'ড সম্পাদনা)';
 
   @override
-  String get choose_extension_language => 'এক্সটেনচনৰ ভাষা বাছক';
+  String get choose_extension_language => 'এক্সটেনশনৰ ভাষা বাছক';
 
   @override
   String get lang => 'ভাষা';
@@ -897,7 +1052,7 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get extension_notes_example =>
-      'উদাহৰণ: এই এক্সটেনচনৰ বাবে লগইন প্ৰয়োজন';
+      'উদাহৰণ: এই এক্সটেনশনৰ বাবে লগইন প্ৰয়োজন';
 
   @override
   String get type => 'প্ৰকাৰ';
@@ -927,10 +1082,16 @@ class AppLocalizationsAs extends AppLocalizations {
   String get source_created_successfully => 'উৎস সফলতাৰে সৃষ্টি কৰা হ\'ল';
 
   @override
+  String get source_updated_successfully => 'উৎস আপডেট হ\'ল';
+
+  @override
   String get source_already_exists => 'উৎস ইতিমধ্যে আছে';
 
   @override
   String get error_when_creating_source => 'উৎস সৃষ্টি কৰোঁতে ত্ৰুটি';
+
+  @override
+  String get error_when_updating_source => 'উৎস আপডেট কৰোঁতে ত্ৰুটি';
 
   @override
   String get cookies_deleted => 'কুকিজ মচি পেলোৱা হ\'ল!';
@@ -948,13 +1109,25 @@ class AppLocalizationsAs extends AppLocalizations {
   String get share => 'শ্বেয়াৰ';
 
   @override
-  String n_chapters(Object n) {
-    return '$n অধ্যায়';
+  String n_chapters(num n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nটা অধ্যায়',
+      one: '$nটা অধ্যায়',
+    );
+    return '$_temp0';
   }
 
   @override
-  String missing_chapters(Object count) {
-    return '$count টা অধ্যায় বাদ পৰিছে';
+  String missing_chapters(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা অধ্যায় নাই',
+      one: '$countটা অধ্যায় নাই',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -988,15 +1161,55 @@ class AppLocalizationsAs extends AppLocalizations {
   String get downloaded_chapter => 'ডাউনলোড কৰা অধ্যায়';
 
   @override
+  String get all_pages => 'সকলো পৃষ্ঠা';
+
+  @override
   String page(Object page) {
     return 'পৃষ্ঠা $page';
   }
 
   @override
-  String get global_search => 'গ্ল’বেল সন্ধান';
+  String get global_search => 'সকলো উৎসত সন্ধান কৰক';
 
   @override
-  String get color_blend_level => 'ৰংৰ মিশ্ৰণ স্তৰ';
+  String get color_blend_level => 'ৰঙৰ গাঢ়তা';
+
+  @override
+  String get accent_from_covers => 'কভাৰৰ পৰা ৰং';
+
+  @override
+  String get accent_from_covers_subtitle =>
+      'শিৰোনামৰ বুটাম আৰু লিংকবোৰে ইয়াৰ কভাৰৰ ৰং লয়';
+
+  @override
+  String get own_color => 'নিজৰ ৰং';
+
+  @override
+  String get own_color_hue => 'ৰঙৰ ধৰণ';
+
+  @override
+  String get own_color_lightness => 'উজ্জ্বলতা';
+
+  @override
+  String get own_color_hex => 'হেক্স ক\'ড';
+
+  @override
+  String get own_color_hex_help => 'ছয়টা আখৰ, 0-9 আৰু A-F।';
+
+  @override
+  String get own_color_use => 'ৰং ব্যৱহাৰ কৰক';
+
+  @override
+  String get app_icon => 'আইকন';
+
+  @override
+  String get app_icon_failed => 'আইকন সলনি কৰিব পৰা নগ\'ল';
+
+  @override
+  String get color_persimmon => 'কেন্দু কমলা';
+
+  @override
+  String get color_pine => 'পাইন সেউজীয়া';
 
   @override
   String current(Object char) {
@@ -1019,10 +1232,12 @@ class AppLocalizationsAs extends AppLocalizations {
   }
 
   @override
-  String get no_more_chapter => 'আৰু কোনো অধ্যায় নাই';
+  String get no_result => 'কোনো ফলাফল নাই';
 
   @override
-  String get no_result => 'কোনো ফলাফল নাই';
+  String settings_search_none(String query) {
+    return '“$query”ৰ বাবে কোনো ছেটিং পোৱা নগ’ল';
+  }
 
   @override
   String get send => 'পঠিয়াওক';
@@ -1037,10 +1252,84 @@ class AppLocalizationsAs extends AppLocalizations {
   String get retry => 'পুনৰ চেষ্টা কৰক';
 
   @override
+  String download_failed_for(String chapter, String reason) {
+    return '$chapter ডাউনলোড কৰিব পৰা নগ\'ল: $reason';
+  }
+
+  @override
+  String downloads_done_and_failed(int done, int failed) {
+    return '$doneটা ডাউনলোড হ\'ল, $failedটা বিফল';
+  }
+
+  @override
+  String get waiting_for_wifi => 'Wi-Fi ৰ বাবে অপেক্ষা';
+
+  @override
+  String get waiting_for_network => 'নেটৱৰ্কৰ বাবে অপেক্ষা';
+
+  @override
+  String get downloads_wait_for_network =>
+      'সংযোগ নাই। সংযোগ ঘূৰি আহিলে ডাউনলোড চলি থাকিব।';
+
+  @override
+  String get download_no_video => 'উৎসই ডাউনলোড কৰিব পৰা কোনো ভিডিঅ\' নিদিলে';
+
+  @override
+  String get download_source_timeout => 'উৎসই সময়মতে উত্তৰ নিদিলে';
+
+  @override
+  String get cancel_all_downloads => 'সকলো ডাউনলোড বাতিল কৰক';
+
+  @override
+  String get cancel_all_downloads_msg =>
+      'শাৰীৰ সকলো ডাউনলোড বাতিল কৰিবনে? এতিয়ালৈ সংৰক্ষণ কৰাখিনি মচা হ\'ব।';
+
+  @override
+  String get clear_failed_downloads => 'বিফলবোৰ আঁতৰাওক';
+
+  @override
+  String get clear_failed_downloads_msg =>
+      'বিফল ডাউনলোডবোৰ শাৰীৰ পৰা আঁতৰাবনে?';
+
+  @override
+  String update_check_failed(String reason) {
+    return 'আপডেট পৰীক্ষা কৰিব পৰা নগ\'ল: $reason';
+  }
+
+  @override
+  String get retry_failed => 'বিফলবোৰ পুনৰ চেষ্টা';
+
+  @override
+  String get backup_created => 'বেকআপ সৃষ্টি হ\'ল';
+
+  @override
+  String backup_failed(String reason) {
+    return 'বেকআপ বিফল: $reason';
+  }
+
+  @override
+  String get backup_unrecognized =>
+      'এই ফাইলটো এপে পুনৰুদ্ধাৰ কৰিব পৰা বেকআপ নহয়।';
+
+  @override
+  String restore_failed(String reason) {
+    return 'পুনৰুদ্ধাৰ কৰিব পৰা নগ\'ল: $reason';
+  }
+
+  @override
+  String restore_sync_push_failed(String reason) {
+    return 'বেকআপ পুনৰুদ্ধাৰ হ\'ল, কিন্তু এতিয়াও সিংক হোৱা নাই: $reason\nপৰৱৰ্তী সিংকে ইয়াক পঠিয়াব।';
+  }
+
+  @override
   String get add_chapters => 'অধ্যায় যোগ কৰক';
 
   @override
-  String get delete_chapters => 'অধ্যায় মচক?';
+  String get delete_chapters => 'পুথিভঁৰালৰ পৰা মচিবনে?';
+
+  @override
+  String get local_chapters_files_stay =>
+      'ফাইলবোৰ মচা নহ\'ব, গতিকে পুনৰ স্কেন কৰিলে সেইবোৰ ঘূৰি আহিব পাৰে।';
 
   @override
   String get default0 => 'ডিফল্ট';
@@ -1052,9 +1341,6 @@ class AppLocalizationsAs extends AppLocalizations {
   String get total_episodes => 'মুঠ খণ্ড';
 
   @override
-  String get import_local_file => 'স্থানীয় ফাইল আমদানি কৰক';
-
-  @override
   String get import_files => 'ফাইল';
 
   @override
@@ -1062,10 +1348,16 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get split_epub_chapters_description =>
-      'প্রতিটি EPUB অধ্যায় পৃথক প্রৱেশ হিচাপে আমদানি কৰক';
+      'প্ৰতিটো EPUB অধ্যায় পৃথক প্ৰৱিষ্টি হিচাপে ইমপৰ্ট কৰক';
+
+  @override
+  String get dont_split_epub_chapters => 'বিভক্ত নকৰিব';
 
   @override
   String get nothing_read_recently => 'শেহতীয়াকৈ একো পঢ়া নাই';
+
+  @override
+  String get nothing_watched_recently => 'শেহতীয়াকৈ একো চোৱা হোৱা নাই';
 
   @override
   String get status => 'স্থিতি';
@@ -1115,23 +1407,7 @@ class AppLocalizationsAs extends AppLocalizations {
   String get tracking => 'ট্ৰেকিং';
 
   @override
-  String get syncing => 'সমন্বয় কৰি আছে';
-
-  @override
-  String get sync_logged => 'লগইন সফল';
-
-  @override
-  String get syncing_subtitle =>
-      'স্ব-হোষ্ট কৰা চাৰ্ভাৰৰ জৰিয়তে একাধিক ডিভাইচত আপোনাৰ প্ৰগতি সমন্বয় কৰক। অধিক তথ্যৰ বাবে আমাৰ ডিস্ক\'ৰ্ড চাৰ্ভাৰ চাওক!';
-
-  @override
-  String get last_sync => 'সৰ্বশেষ সমন্বয়: ';
-
-  @override
-  String get sync_login_browser => 'ব্ৰাউজাৰৰ সৈতে লগ ইন কৰক';
-
-  @override
-  String get sync_server => 'সিংক চাৰ্ভাৰ ঠিকনা';
+  String get syncing => 'সিংক';
 
   @override
   String get sync_starting => 'সিংক আৰম্ভ হৈছে...';
@@ -1140,68 +1416,112 @@ class AppLocalizationsAs extends AppLocalizations {
   String get sync_finished => 'সিংক সম্পূৰ্ণ';
 
   @override
+  String get sync_pair_anew => 'পুনৰ পেয়াৰ কৰক';
+
+  @override
+  String get sync_unpaired => 'আৰু পেয়াৰ হৈ থকা নাই';
+
+  @override
+  String get sync_away_help => 'দুয়োটাকে একে নেটৱৰ্ক বা Tailscaleত ৰাখক।';
+
+  @override
+  String get sync_away => 'হ’ষ্টলৈ সংযোগ নহয়';
+
+  @override
+  String get sync_with_this_device => 'এই ডিভাইচৰ হ’ষ্টৰ সৈতে';
+
+  @override
+  String sync_with_host(String server) {
+    return '$serverৰ হ’ষ্টৰ সৈতে';
+  }
+
+  @override
+  String get sync_never => 'এতিয়াও ছিংক হোৱা নাই';
+
+  @override
+  String sync_last(String when) {
+    return 'শেষ ছিংক: $when';
+  }
+
+  @override
+  String sync_synced_at(String time) {
+    return '$timeত ছিংক হ’ল';
+  }
+
+  @override
   String get sync_failed => 'সিংক বিফল';
 
   @override
   String get sync_restore_in_progress =>
-      'চিঙ্ক এৰাই চলা হ\'ল — পুনৰুদ্ধাৰ চলি আছে';
+      'সিংক এৰাই চলা হ\'ল — পুনৰুদ্ধাৰ চলি আছে';
 
   @override
   String sync_progress_percent(Object percent) {
-    return 'সমন্বয় হৈ আছে… $percent%';
+    return 'সিংক হৈ আছে… $percent%';
   }
 
   @override
-  String get sync_progress_indeterminate => 'সমন্বয় হৈ আছে…';
+  String get sync_progress_indeterminate => 'সিংক হৈ আছে…';
 
   @override
-  String get sync_button_sync => 'প্ৰগতি সিংক কৰক';
+  String get sync_button_sync => 'এতিয়া ছিংক কৰক';
 
   @override
   String get sync_button_upload => 'কেৱল আপলোড কৰক';
 
   @override
+  String sync_upload_what(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'iphone': 'iPhone',
+      'ipad': 'iPad',
+      'computer': 'কম্পিউটাৰ',
+      'other': 'ডিভাইচ',
+    });
+    return 'হ’ষ্টে এই $_temp0ৰ লাইব্ৰেৰী লয়';
+  }
+
+  @override
   String get sync_button_upload_info =>
-      'এই অপাৰেশনে ৰিম\'ট ডাটা সম্পূৰ্ণৰূপে ল\'কেল ডাটাৰ সৈতে প্ৰতিস্থাপন কৰিব!';
+      'হ’ষ্টতো থকা সকলো বস্তুত এই ডিভাইচৰ ডেটাই হ’ষ্টৰ ডেটা সলনি কৰিব। হ’ষ্টৰ পৰা একো মচা নহয়।';
 
   @override
   String get sync_button_download => 'কেৱল ডাউনলোড কৰক';
 
   @override
+  String sync_download_what(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'iphone': 'iPhone',
+      'ipad': 'iPad',
+      'computer': 'কম্পিউটাৰ',
+      'other': 'ডিভাইচ',
+    });
+    return 'এই $_temp0টোৱে হ’ষ্টৰ পৰা সকলো পায়';
+  }
+
+  @override
   String get sync_button_download_info =>
-      'এই অপাৰেশনে ল\'কেল ডাটা সম্পূৰ্ণৰূপে ৰিম\'ট ডাটাৰ সৈতে প্ৰতিস্থাপন কৰিব!';
+      'হ’ষ্টৰ পৰা সকলো আনে। এই ডিভাইচৰ পৰা একো মচা নহয়।';
 
   @override
-  String get sync_status_not_configured => 'সংযুক্ত নহয়';
+  String get sync_status_unauthorized => 'হ’ষ্টৰ সৈতে পুনৰ পেয়াৰ কৰক।';
 
   @override
-  String get sync_status_checking => 'সংযোগ পৰীক্ষা কৰা হৈছে...';
+  String get sync_on => 'নিজে ছিংক কৰক';
 
   @override
-  String get sync_status_connected => 'সংযুক্ত';
+  String get sync_auto => 'এপ খোলা থাকোঁতেও';
 
   @override
-  String get sync_status_unauthorized =>
-      'অধিবেশনৰ ম্যাদ উকলিল, অনুগ্ৰহ কৰি পুনৰ লগইন কৰক';
+  String get sync_once => 'এবাৰ, এটা দিশত';
 
   @override
-  String get sync_status_unreachable => 'চাৰ্ভাৰ পোৱা নগ\'ল';
+  String get sync_devices => 'ডিভাইচ';
 
   @override
-  String get sync_section_general => 'সাধাৰণ';
+  String get sync_when_info => 'এপ খোলোতে, এৰোতে আৰু উভতি আহোঁতে';
 
   @override
-  String get sync_on => 'সিংক সক্ষম কৰক';
-
-  @override
-  String get sync_auto => 'স্বয়ংক্ৰিয় সিংক';
-
-  @override
-  String get sync_auto_warning =>
-      'স্বয়ংক্ৰিয় সিংক বৰ্তমান এক পৰীক্ষামূলক বৈশিষ্ট্য!';
-
-  @override
-  String get sync_auto_off => 'বন্ধ';
+  String get sync_auto_off => 'অফ';
 
   @override
   String get sync_auto_5_minutes => 'প্ৰতি ৫ মিনিট';
@@ -1225,12 +1545,6 @@ class AppLocalizationsAs extends AppLocalizations {
   String get sync_auto_12_hours => 'প্ৰতি ১২ ঘণ্টা';
 
   @override
-  String get server_error => 'চাৰ্ভাৰ ত্ৰুটি!';
-
-  @override
-  String get dialog_confirm => 'নিশ্চিত কৰক';
-
-  @override
   String get description => 'বিৱৰণ';
 
   @override
@@ -1238,32 +1552,48 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get reorder_navigation_description =>
-      'আপোনাৰ প্ৰয়োজন অনুসৰি প্ৰতিটো নেভিগেশ্বন পুনৰ্বিন্যাস আৰু টগল কৰক।';
+      'আপোনাৰ প্ৰয়োজন অনুসৰি প্ৰতিটো নেভিগেশ্বন পুনৰ্বিন্যাস আৰু টগল কৰক';
 
   @override
-  String get floating_navigation_bar => 'ভাহি থকা নেভিগেচন বাৰ';
+  String get nav_always_shown => 'সদায় দেখুওৱা হয়';
 
   @override
-  String get floating_navigation_bar_description =>
-      'সাধাৰণ লাগি থকা নেভিগেচন বাৰৰ সলনি এটা ভাহি থকা কেপচুল ব্যৱহাৰ কৰক।';
+  String get nav_not_shown => 'বাৰত নাই';
 
   @override
-  String get show_updates_badge => 'আপডেট আইকনত বেজ দেখুৱাওক';
+  String nav_shown_as(String name) {
+    return 'বাৰত $name হিচাপে';
+  }
+
+  @override
+  String get nav_order_help =>
+      'ক্ৰম সলাবলৈ টানক। কেৱল এটা অংশ অন থাকিলে লাইব্ৰেৰী আৰু কাৰ্যকলাপে তাৰ নাম লয়।';
+
+  @override
+  String get tab_bar => 'টেব বাৰ';
+
+  @override
+  String get tab_bar_glass => 'কাঁচসদৃশ';
+
+  @override
+  String get tab_bar_plain => 'সাধাৰণ';
+
+  @override
+  String get tab_bar_small => 'সৰু';
+
+  @override
+  String get show_updates_badge => 'নতুন অধ্যায়ৰ বাবে বেজ দেখুৱাওক';
 
   @override
   String get show_updates_badge_description =>
-      'আপুনি শেষবাৰ আপডেট খোলাৰ পিছত পোৱা অধ্যায়সমূহ গণনা কৰে।';
+      'আপুনি শেষবাৰ আপডেট খোলাৰ পিছত পোৱা অধ্যায়সমূহ গণনা কৰে';
 
   @override
   String get full_screen_player => 'সম্পূৰ্ণ স্ক্ৰীন ব্যৱহাৰ কৰক';
 
   @override
-  String get full_screen_player_info =>
-      'ভিডিঅ\' চলাওঁতে স্বয়ংক্ৰিয়ভাৱে সম্পূৰ্ণ স্ক্ৰীন ব্যৱহাৰ কৰক।';
-
-  @override
   String episode_progress(Object n) {
-    return 'প্ৰগতি: $n';
+    return '$nত';
   }
 
   @override
@@ -1272,8 +1602,14 @@ class AppLocalizationsAs extends AppLocalizations {
   }
 
   @override
-  String missing_episodes(Object count) {
-    return '$count টা খণ্ড বাদ পৰিছে';
+  String missing_episodes(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা খণ্ড নাই',
+      one: '$countটা খণ্ড নাই',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1292,10 +1628,10 @@ class AppLocalizationsAs extends AppLocalizations {
   String get manga_extensions => 'মাংগা এক্সটেনশন';
 
   @override
-  String get novel_extensions => 'উপন্যাস এক্সটেনশ্বন';
+  String get novel_extensions => 'উপন্যাস এক্সটেনশন';
 
   @override
-  String get extension_settings => 'এক্সটেনশ্বন ছেটিংছ';
+  String get extension_settings => 'এক্সটেনশন ছেটিংছ';
 
   @override
   String get anime => 'এনিমে';
@@ -1325,12 +1661,10 @@ class AppLocalizationsAs extends AppLocalizations {
   String get download => 'ডাউনলোড';
 
   @override
-  String get new_update_available => 'নতুন আপডেট উপলব্ধ';
+  String get upload => 'আপল’ড';
 
   @override
-  String app_version(Object v) {
-    return 'এপৰ সংস্কৰণ: v$v';
-  }
+  String get new_update_available => 'নতুন আপডেট উপলব্ধ';
 
   @override
   String get searching_for_updates => 'আপডেটৰ বাবে সন্ধান কৰি আছে...';
@@ -1356,18 +1690,15 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get show_nav_double_tap_tooltip_subtitle =>
-      'মাংগা/এনিমে/উপন্যাস নেভিগেচনত এটা টুলটিপ দেখুৱাওক য\'ত ব্যাখ্যা কৰা হৈছে যে দুবাৰ স্পৰ্শ কৰিলে বিশ্বজনীন সন্ধান খোল খাব।';
+      'দুবাৰ স্পৰ্শ কৰিলে গ্ল’বেল সন্ধান খোল খায় বুলি বুজোৱা এটা টুলটিপ পুথিভঁৰাল টেবত দেখুৱাওক';
 
   @override
   String already_in_library(Object source, Object title) {
-    return '\"$title\" ইতিমধ্যে $sourceৰ জৰিয়তে আপোনাৰ সংগ্ৰহালয়ত আছে।';
+    return '\"$title\" ইতিমধ্যে $sourceৰ জৰিয়তে আপোনাৰ পুথিভঁৰালত আছে।';
   }
 
   @override
   String get add_anyway => 'তথাপিও যোগ কৰক';
-
-  @override
-  String get langauage => 'ভাষা';
 
   @override
   String get extension_detail => 'এক্সটেনশনৰ বিৱৰণ';
@@ -1376,10 +1707,10 @@ class AppLocalizationsAs extends AppLocalizations {
   String get scale_type => 'স্কেলৰ ধৰণ';
 
   @override
-  String get scale_type_fit_screen => 'স্ক্ৰীণৰ সৈতে মিলাওক';
+  String get scale_type_fit_screen => 'স্ক্ৰীনৰ সৈতে মিলাওক';
 
   @override
-  String get scale_type_stretch => 'প্ৰসাৰিত';
+  String get scale_type_stretch => 'ভৰাওক';
 
   @override
   String get scale_type_fit_width => 'প্ৰস্থৰ সৈতে মিলাওক';
@@ -1391,10 +1722,7 @@ class AppLocalizationsAs extends AppLocalizations {
   String get scale_type_original_size => 'মূল আকাৰ';
 
   @override
-  String get scale_type_smart_fit => 'স্মাৰ্ট ফিট';
-
-  @override
-  String get page_preload_amount => 'পৃষ্ঠা প্ৰিলোডৰ পৰিমাণ';
+  String get page_preload_amount => 'আগতীয়াকৈ লোড হোৱা পৃষ্ঠা';
 
   @override
   String get page_preload_amount_subtitle =>
@@ -1404,10 +1732,19 @@ class AppLocalizationsAs extends AppLocalizations {
   String get image_loading_error => 'এই ছবি লোড কৰিব পৰা নগ’ল';
 
   @override
+  String get page_error_no_connection => 'সংযোগ নাই';
+
+  @override
+  String get page_error_busy => 'চাৰ্ভাৰ ব্যস্ত';
+
+  @override
+  String get page_error_not_found => 'পৃষ্ঠা পোৱা নগ\'ল';
+
+  @override
   String get add_episodes => 'খণ্ড যোগ কৰক';
 
   @override
-  String get video_quality => 'গুণ';
+  String get video_quality => 'মান';
 
   @override
   String get video_subtitle => 'উপশিৰোনাম';
@@ -1419,10 +1756,6 @@ class AppLocalizationsAs extends AppLocalizations {
   String get auto_extensions_updates => 'স্বয়ংক্ৰিয় এক্সটেনশন আপডেট';
 
   @override
-  String get auto_extensions_updates_subtitle =>
-      'নতুন সংস্কৰণ উপলব্ধ হ’লে এক্সটেনশন স্বয়ংক্ৰিয়ভাৱে আপডেট কৰিব।';
-
-  @override
   String get check_for_app_updates => 'ষ্টাৰ্টআপত এপ আপডেট পৰীক্ষা কৰক';
 
   @override
@@ -1430,6 +1763,13 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get custom_filter => 'কাষ্টম ফিল্টাৰ';
+
+  @override
+  String get background_from_page => 'পৃষ্ঠাৰ পৰা';
+
+  @override
+  String get background_from_page_hint =>
+      'পৃষ্ঠাই নিজৰ কাষৰ ৰং লয়; ষ্ট্ৰিপ ক\'লা থাকে';
 
   @override
   String get background_color => 'পটভূমিৰ ৰং';
@@ -1447,36 +1787,36 @@ class AppLocalizationsAs extends AppLocalizations {
   String get automaic => 'স্বয়ংক্ৰিয়';
 
   @override
-  String get preferred_domain => 'পছন্দৰ ড’মেইন';
-
-  @override
   String get load_more => 'অধিক লোড কৰক';
 
   @override
-  String get cancel_all_for_this_series => 'এই শৃংখলাৰ সকলো বাতিল কৰক';
+  String get cancel_all_for_this_series => 'এই শিৰোনামৰ সকলো বাতিল কৰক';
 
   @override
   String get move_to_top => 'ওপৰলৈ নিয়ক';
 
   @override
-  String get move_series_to_top => 'শৃংখলাটো ওপৰলৈ নিয়ক';
+  String get move_series_to_top => 'শিৰোনামটো ওপৰলৈ নিয়ক';
 
   @override
   String get move_to_bottom => 'তললৈ নিয়ক';
 
   @override
-  String get move_series_to_bottom => 'শৃংখলাটো তললৈ নিয়ক';
+  String get move_series_to_bottom => 'শিৰোনামটো তললৈ নিয়ক';
 
   @override
-  String get login => 'লগইন';
+  String get login => 'লগ ইন';
 
   @override
   String login_into(Object tracker) {
-    return '$tracker ত লগইন কৰক';
+    return '$tracker ত লগ ইন কৰক';
   }
 
   @override
   String get email_adress => 'ইমেইল ঠিকনা';
+
+  @override
+  String get wrong_email_or_password => 'ভুল ইমেইল বা পাছৱৰ্ড';
 
   @override
   String get password => 'পাছৱৰ্ড';
@@ -1502,11 +1842,13 @@ class AppLocalizationsAs extends AppLocalizations {
   String get create_backup => 'বেকআপ সৃষ্টি কৰক';
 
   @override
-  String get create_backup_dialog_title => 'আপুনি কি বেকআপ কৰিব বিচাৰে?';
+  String get backup_now_without_keys => 'চাবি আৰু ছাইন-ইনৰ বাহিৰে সকলো';
 
   @override
-  String get create_backup_subtitle =>
-      'বৰ্তমানৰ পুথিভঁৰাল পুনৰুদ্ধাৰৰ বাবে ব্যৱহাৰ কৰিব পাৰি';
+  String get backup_now_all => 'চাবি আৰু ছাইন-ইনসহ সকলো';
+
+  @override
+  String get back_up_now => 'এতিয়া বেকআপ লওক';
 
   @override
   String get restore_backup => 'বেকআপ পুনৰুদ্ধাৰ';
@@ -1519,11 +1861,14 @@ class AppLocalizationsAs extends AppLocalizations {
       'AES এনক্ৰিপচনৰ সহায়ত পাছৱৰ্ডেৰে বেকআপ সুৰক্ষিত কৰক';
 
   @override
-  String get no_secure_storage => 'কোনো সুৰক্ষিত সংগ্ৰহালয় পোৱা নগ\'ল';
+  String get no_secure_storage => 'কোনো সুৰক্ষিত ষ্ট\'ৰেজ পোৱা নগ\'ল';
 
   @override
   String get no_keyring_warning =>
-      'চিষ্টেমত কি-ৰিং সেৱা নাই, সেয়েহে পাছৱৰ্ড সুৰক্ষিতভাৱে সংৰক্ষণ কৰিব নোৱাৰি।';
+      'এই ছিষ্টেমত কোনো কি-ৰিং সেৱা নাই (যেনে Linux ত gnome-keyring বা kwallet), সেয়ে পাছৱৰ্ডটো সুৰক্ষিতভাৱে সংৰক্ষণ কৰিব নোৱাৰি।\n\nতাৰ সলনি এপৰ স্থানীয় ডাটাবেছত এনক্ৰিপ্ট নকৰাকৈ সংৰক্ষণ কৰিবনে? এই ডিভাইচৰ এপ ডাটা চাব পৰা যিকোনো লোকে ইয়াক পঢ়িব পাৰিব।';
+
+  @override
+  String get backup_store_unencrypted => 'এনক্ৰিপ্ট নকৰাকৈ সংৰক্ষণ কৰক';
 
   @override
   String get enter_backup_password => 'বেকআপ পাছৱৰ্ড দিয়ক';
@@ -1545,36 +1890,14 @@ class AppLocalizationsAs extends AppLocalizations {
       'এই বেকআপ পুনৰুদ্ধাৰ কৰিবলৈ পাছৱৰ্ড প্ৰয়োজন।';
 
   @override
-  String get restore_backup_subtitle =>
-      'বেকআপ ফাইলৰ পৰা পুথিভঁৰাল পুনৰুদ্ধাৰ কৰক';
-
-  @override
-  String get automatic_backups => 'স্বয়ংক্ৰিয় বেকআপ';
-
-  @override
   String get backup_frequency => 'বেকআপৰ কম্পাঙ্ক';
 
   @override
   String get backup_location => 'বেকআপৰ স্থান';
 
   @override
-  String get backup_options => 'বেকআপৰ বিকল্প';
-
-  @override
-  String get backup_options_dialog_title => 'আপুনি কি বেকআপ কৰিব বিচাৰে?';
-
-  @override
-  String get backup_options_subtitle => 'বেকআপ ফাইলত কি তথ্য অন্তৰ্ভুক্ত কৰিব';
-
-  @override
   String get backup_and_restore_warning_info =>
       'আপুনি বেকআপৰ কপি অন্য ঠাইতো ৰাখিব লাগে';
-
-  @override
-  String get library_entries => 'পুথিভঁৰালৰ এণ্ট্ৰি';
-
-  @override
-  String get chapters_and_episode => 'অধ্যায় আৰু খণ্ড';
 
   @override
   String get every_6_hours => 'প্ৰতি ৬ ঘণ্টা';
@@ -1592,54 +1915,50 @@ class AppLocalizationsAs extends AppLocalizations {
   String get weekly => 'সাপ্তাহিক';
 
   @override
-  String get restore_backup_warning_title =>
-      'বেকআপ পুনৰুদ্ধাৰে সকলো বিদ্যমান তথ্য ওভাৰৰাইট কৰিব।\n\nপুনৰুদ্ধাৰ অব্যাহত ৰাখিব নে?';
+  String get restore_sync_question_title => 'এই পুনৰুদ্ধাৰ সিংক কৰিবনে?';
 
   @override
-  String get restore_sync_question_title => 'এই পুনৰুদ্ধাৰ চিঙ্ক কৰিবনে?';
+  String get restore_sync_question_message_replace =>
+      'এই ডিভাইচটো আপোনাৰ আন ডিভাইচৰ সৈতে সিংক হয়। পুনৰুদ্ধাৰ কৰা পুথিভঁৰাল এতিয়াই আপলোড কৰিবনে? বেকআপত যি আছে সিয়ে সেইবোৰত থকাৰ ঠাই ল\'ব; তাত নথকা শিৰোনামবোৰ তাতেই থাকি যাব। নকৰিলে একো আপলোড নহয়।';
 
   @override
-  String get restore_sync_question_message =>
-      'এই ডিভাইচটো চিঙ্ক চাৰ্ভাৰৰ সৈতে সংযুক্ত। পুনৰুদ্ধাৰ কৰা তথ্য এতিয়া আপলোড কৰিবনে?';
+  String get restore_sync_question_message_merge =>
+      'এই ডিভাইচটো আপোনাৰ আন ডিভাইচৰ সৈতে সিংক হয়। এই পুনৰুদ্ধাৰত হোৱা সলনিবোৰ এতিয়াই সিংক কৰিবনে? সেইবোৰৰ নতুন ডাটা ৰখা হ\'ব। নকৰিলে পৰৱৰ্তী সিংকত যাব।';
 
   @override
-  String get restore_sync_question_confirm => 'হয়, চিঙ্ক কৰক';
+  String get restore_sync_question_skip => 'এতিয়া নহয়';
 
   @override
-  String get restore_sync_question_deny => 'নহয়, চিঙ্ক অক্ষম কৰক';
+  String get restore_sync_question_confirm => 'হয়, সিংক কৰক';
 
   @override
-  String get sync_disabled_after_restore =>
-      'চিঙ্ক অক্ষম কৰা হৈছে। আপুনি ছেটিংছত পুনৰ সক্ষম কৰিব পাৰে।';
-
-  @override
-  String get restore_sync_disabled_question_title => 'চিঙ্ক বৰ্তমান অক্ষম আছে';
+  String get restore_sync_disabled_question_title => 'সিংক বৰ্তমান অক্ষম আছে';
 
   @override
   String get restore_sync_disabled_question_message =>
-      'চিঙ্ক বন্ধ আছে। পুনৰ সক্ষম কৰি চাৰ্ভাৰত আপলোড কৰিবনে?';
+      'সিংক বন্ধ আছে। পুনৰ সক্ষম কৰি পুনৰুদ্ধাৰ কৰা ডাটা আপলোড কৰিবনে?';
 
   @override
-  String get restore_sync_question_reenable => 'হয়, সক্ষম আৰু চিঙ্ক কৰক';
+  String get restore_sync_question_reenable => 'হয়, সক্ষম আৰু সিংক কৰক';
 
   @override
   String get restore_sync_question_keep_disabled => 'অক্ষম কৰি ৰাখক';
 
   @override
-  String get restore_sync_uploading => 'তথ্য চাৰ্ভাৰলৈ চিঙ্ক কৰা হৈছে…';
+  String get restore_sync_uploading => 'পুনৰুদ্ধাৰ কৰা ডাটা সিংক কৰা হৈছে…';
 
   @override
-  String get restore_sync_upload_success => 'তথ্য সফলতাৰে চাৰ্ভাৰলৈ চিঙ্ক হ\'ল';
+  String get restore_sync_upload_success => 'পুনৰুদ্ধাৰ কৰা ডাটা সিংক হ\'ল';
 
   @override
   String get services => 'সেৱা';
 
   @override
   String get tracking_warning_info =>
-      'ট্ৰেকিং সেৱাত অধ্যায়ৰ প্ৰগতি আপডেট কৰিবলৈ একমুখী ছিংক। পৃথক এণ্ট্ৰিৰ বাবে ট্ৰেকিং তেওঁলোকৰ ট্ৰেকিং বুটামৰ পৰা ছেট আপ কৰক।';
+      'আপুনি যি পঢ়ে বা চায় সেয়া এই ছাইটবোৰলৈ পঠোৱা হয়। শিৰোনামৰ পৃষ্ঠাত ট্ৰেকিঙেৰে সংযোগ কৰক।';
 
   @override
-  String get use_page_tap_zones => 'পৃষ্ঠা টেপ জ’ন ব্যৱহাৰ কৰক';
+  String get use_page_tap_zones => 'পৃষ্ঠা লুটিয়াবলৈ কাষত টেপ কৰক';
 
   @override
   String get manage_trackers => 'ট্ৰেকাৰ পৰিচালনা কৰক';
@@ -1648,13 +1967,58 @@ class AppLocalizationsAs extends AppLocalizations {
   String get restore => 'পুনৰুদ্ধাৰ';
 
   @override
+  String get restore_here => 'ইয়াত পুনৰুদ্ধাৰ কৰক';
+
+  @override
+  String get save_as => 'নাম দি সংৰক্ষণ কৰক';
+
+  @override
   String get backups => 'বেকআপ';
 
   @override
-  String get by_scanlator => 'স্কেনলেটৰ অনুসৰি';
+  String get by_name => 'নাম অনুসৰি';
 
   @override
-  String get by_name => 'নাম অনুসৰি';
+  String get chapter_order => 'অধ্যায়ৰ ক্ৰম';
+
+  @override
+  String get sort_in_order => 'ক্ৰম অনুসৰি';
+
+  @override
+  String get sort_by_date => 'তাৰিখ অনুসৰি';
+
+  @override
+  String get sort_by_group => 'গোট অনুসৰি';
+
+  @override
+  String get sort_first_to_last => 'প্ৰথমৰ পৰা শেষলৈ';
+
+  @override
+  String get sort_last_to_first => 'শেষৰ পৰা প্ৰথমলৈ';
+
+  @override
+  String get sort_oldest_first => 'পুৰণি আগতে';
+
+  @override
+  String get sort_newest_first => 'নতুন আগতে';
+
+  @override
+  String get sort_a_to_z => 'A ৰ পৰা Z';
+
+  @override
+  String get sort_z_to_a => 'Z ৰ পৰা A';
+
+  @override
+  String get use_for_all_manga => 'সকলো মাংগাত প্ৰয়োগ কৰক';
+
+  @override
+  String get use_for_all_novels => 'সকলো উপন্যাসত প্ৰয়োগ কৰক';
+
+  @override
+  String get use_for_all_anime => 'সকলো এনিমেত প্ৰয়োগ কৰক';
+
+  @override
+  String get default_order_changed => 'ডিফল্ট ক্ৰম সলনি হ\'ল';
 
   @override
   String get installed => 'ইনষ্টল কৰা';
@@ -1663,10 +2027,10 @@ class AppLocalizationsAs extends AppLocalizations {
   String get auto_scroll => 'স্বয়ংক্ৰিয় স্ক্ৰ\'ল';
 
   @override
-  String get video_audio => 'অডিঅ\'';
+  String get auto_scroll_continuous_only => 'কেৱল অবিৰত ম\'ডত পঢ়ি থাকোঁতে';
 
   @override
-  String get video_audio_info => 'পচন্দৰ ভাষা, পিচ সংশোধন, অডিঅ\' চেনেল';
+  String get video_audio => 'অডিঅ\'';
 
   @override
   String get player => 'প্লেয়াৰ';
@@ -1677,7 +2041,7 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get mark_duplicate_chapters_read =>
-      'অনুলিপি অধ্যায় সংখ্যা পড়া হিসাবে চিহ্নিত করুন';
+      'একে নম্বৰৰ অধ্যায়বোৰো পঢ়া বুলি চিহ্নিত কৰক';
 
   @override
   String get skip_read_chapters => 'পঢ়া অধ্যায় এৰি যাওক';
@@ -1697,13 +2061,10 @@ class AppLocalizationsAs extends AppLocalizations {
       'প্ৰতিটো অধ্যায় নম্বৰৰ এটা কপি পঢ়ক, সম্ভৱ হ\'লে একে স্ক্যানলেটৰৰ।';
 
   @override
-  String get default_skip_intro_length => 'ডিফল্ট ইনট্ৰ\' এৰি দিয়াৰ দৈৰ্ঘ্য';
+  String get default_playback_speed_length => 'ডিফল্ট প্লেবেক গতি';
 
   @override
-  String get default_playback_speed_length => 'ডিফল্ট প্লেবেক গতিৰ দৈৰ্ঘ্য';
-
-  @override
-  String get updateProgressAfterReading => 'পঢ়াৰ পিছত প্ৰগতি আপডেট কৰক';
+  String get updateProgressAfterReading => 'পঢ়াৰ পিছত অগ্ৰগতি আপডেট কৰক';
 
   @override
   String get no_sources_installed => 'কোনো উৎস ইনষ্টল কৰা নাই!';
@@ -1712,21 +2073,17 @@ class AppLocalizationsAs extends AppLocalizations {
   String get show_extensions => 'এক্সটেনশন দেখুৱাওক';
 
   @override
-  String get default_skip_forward_skip_length =>
-      'ডিফল্ট স্কিপ ফৰৱাৰ্ড স্কিপ দৈৰ্ঘ্য';
+  String get skip_back_forward_by => 'আগ-পিছ যোৱাৰ পৰিমাণ';
 
   @override
-  String get aniskip_requires_info =>
-      'AniSkip কাম কৰিবলৈ এনিমে MAL বা Anilistৰ সৈতে ট্ৰেক কৰা হ\'ব লাগিব।';
+  String get skip_back_forward_by_info =>
+      'প্লেয়াৰ, লক স্ক্ৰীন আৰু ডাঙৰকৈ পঢ়াত';
 
   @override
-  String get enable_aniskip => 'AniSkip সক্ষম কৰক';
+  String get enable_auto_skip => 'স্বয়ংক্ৰিয়ভাৱে এৰক';
 
   @override
-  String get enable_auto_skip => 'স্বয়ংক্ৰিয় স্কিপ সক্ষম কৰক';
-
-  @override
-  String get aniskip_button_timeout => 'বুটাম টাইমআউট';
+  String get aniskip_button_timeout => 'স্কিপ বুটাম থাকে';
 
   @override
   String get skip_opening => 'ওপেনিং স্কিপ কৰক';
@@ -1735,19 +2092,97 @@ class AppLocalizationsAs extends AppLocalizations {
   String get skip_ending => 'এণ্ডিং স্কিপ কৰক';
 
   @override
+  String get skip_recap => 'পুনৰালোচনা এৰক';
+
+  @override
+  String get openings_endings => 'অপেনিং আৰু এণ্ডিং';
+
+  @override
+  String get enable_auto_skip_info =>
+      'অফ থাকিলে তাৰ সলনি এটা ‘স্কিপ’ বুটাম দেখুৱায়';
+
+  @override
+  String get aniskip_about => 'বহু এনিমেৰ বাবে দৰ্শকে চিহ্নিত কৰা সময়';
+
+  @override
+  String get aniskip_searching => 'এই খণ্ডটো বিচাৰি থকা হৈছে…';
+
+  @override
+  String get aniskip_no_times => 'এই খণ্ডৰ কোনো সময় নাই';
+
+  @override
+  String get aniskip_no_show => 'শ্ব\' পোৱা নগ\'ল';
+
+  @override
+  String get aniskip_failed => 'AniSkip লৈ সংযোগ কৰিব পৰা নগ\'ল';
+
+  @override
+  String get aniskip_show => 'শ্ব\'';
+
+  @override
+  String get own_skip_times => 'এই শ্ব\'ৰ নিজা সময়';
+
+  @override
+  String get own_skip_times_info => 'য\'ত AniSkip ৰ সময় নাই ত\'ত ব্যৱহাৰ হয়।';
+
+  @override
+  String get skip_button_jumps => 'স্কিপ বুটামে আগবঢ়ায়';
+
+  @override
+  String get skip_part_opening => 'অপেনিং';
+
+  @override
+  String get skip_part_ending => 'এণ্ডিং';
+
+  @override
+  String get skip_part_recap => 'পুনৰালোচনা';
+
+  @override
+  String get skip_starts_at => 'আৰম্ভণিৰ সময়';
+
+  @override
+  String get skip_ending_too_long =>
+      'এৰা নহ\'ল: এণ্ডিং খণ্ডটোৰ আধাতকৈ চুটি হ\'ব লাগিব';
+
+  @override
+  String get skip_ending_too_long_file =>
+      'এৰা নহ\'ল: এণ্ডিং ফাইলটোৰ আধাতকৈ চুটি হ\'ব লাগিব';
+
+  @override
+  String get opening_skipped => 'অপেনিং এৰা হ\'ল';
+
+  @override
+  String get ending_skipped => 'এণ্ডিং এৰা হ\'ল';
+
+  @override
+  String get recap_skipped => 'পুনৰালোচনা এৰা হ\'ল';
+
+  @override
   String get fullscreen => 'সম্পূৰ্ণ স্ক্ৰীন';
 
   @override
   String get fullscreen_wayland_info =>
-      'Wayland-ত খোলোঁতে প্ৰয়োগ কৰা নহয়: ৱিণ্ড\'টো সম্পূৰ্ণ স্ক্ৰীনলৈ সলনি কৰিলে এপটো ৰৈ যাব পাৰে (Flutter-ৰ এটা বাগ)।';
+      'Wayland-ত খোলোঁতে প্ৰয়োগ কৰা নহয়: ৱিণ্ড\'টো সম্পূৰ্ণ স্ক্ৰীনলৈ সলনি কৰিলে এপটো ৰৈ যাব পাৰে (Flutter-ৰ এটা বাগ)';
 
   @override
   String get update_library => 'পুথিভঁৰাল আপডেট কৰক';
 
   @override
-  String updating_library(Object cur, Object failed, Object max) {
-    return 'পুথিভঁৰাল আপডেট কৰি আছে ($cur / $max) - বিফল: $failed';
+  String get update_category => 'শ্ৰেণী আপডেট কৰক';
+
+  @override
+  String library_update_progress(Object cur, num failed, Object max) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: ' · $failedটা বিফল',
+      zero: '',
+    );
+    return '$cur / $max$_temp0';
   }
+
+  @override
+  String get library_update_running => 'পুথিভঁৰালৰ আপডেট ইতিমধ্যে চলি আছে';
 
   @override
   String get next_chapter => 'পৰৱৰ্তী অধ্যায়';
@@ -1783,6 +2218,12 @@ class AppLocalizationsAs extends AppLocalizations {
   String get cover_saved => 'কভাৰ সংৰক্ষিত';
 
   @override
+  String get cover_save_failed => 'কভাৰ সংৰক্ষণ কৰিব পৰা নগ\'ল';
+
+  @override
+  String get cover_share_failed => 'কভাৰ শ্বেয়াৰ কৰিব পৰা নগ\'ল';
+
+  @override
   String get set_as_cover => 'কভাৰ হিচাপে সেট কৰক';
 
   @override
@@ -1795,7 +2236,29 @@ class AppLocalizationsAs extends AppLocalizations {
   String get picture_saved => 'ছবি সংৰক্ষিত';
 
   @override
+  String get picture_saved_to_photos => 'ছবিখন ফটোত সংৰক্ষিত হ\'ল';
+
+  @override
   String get cover_updated => 'কভাৰ আপডেট কৰা হ\'ল';
+
+  @override
+  String get cover_removed => 'কভাৰ আঁতৰোৱা হ\'ল';
+
+  @override
+  String cover_too_large(String size) {
+    return 'কভাৰ ছবিখন 5 MB তকৈ ডাঙৰ ($size MB), সেয়ে বাদ দিয়া হ\'ল।';
+  }
+
+  @override
+  String get all => 'সকলো';
+
+  @override
+  String tv_category_hidden(Object name) {
+    return '“$name” লুকুওৱা হ\'ল · দেখুৱাবলৈ “সকলো” ত OK টিপি ধৰক';
+  }
+
+  @override
+  String get tv_no_hidden_categories => 'কোনো লুকুওৱা শ্ৰেণী নাই';
 
   @override
   String get include_subtitles => 'উপশিৰোনাম অন্তৰ্ভুক্ত কৰক';
@@ -1855,6 +2318,11 @@ class AppLocalizationsAs extends AppLocalizations {
   String get font => 'ফণ্ট';
 
   @override
+  String font_download_failed(String name) {
+    return '$name ফণ্ট ডাউনলোড কৰিব পৰা নগ\'ল';
+  }
+
+  @override
   String get color => 'ৰং';
 
   @override
@@ -1882,35 +2350,31 @@ class AppLocalizationsAs extends AppLocalizations {
   }
 
   @override
-  String get horizontal_continious => 'অনুভূমিক নিৰন্তৰ';
+  String get horizontal_continious => 'অনুভূমিক অবিৰত';
 
   @override
   String get edit_code => 'ক\'ড সম্পাদনা কৰক';
 
   @override
-  String get subtitles_on_by_default => 'চাবটাইটেল অন কৰক';
+  String get subtitles_on_by_default => 'উপশিৰোনাম অন কৰক';
 
   @override
   String get subtitles_on_by_default_info =>
-      'বন্ধ থাকিলে, আপুনি এটা ট্ৰেক বাছনি নকৰালৈকে পৰ্বসমূহ চাবটাইটেল অবিহনে আৰম্ভ হয়।';
+      'বন্ধ থাকিলে, আপুনি এটা ট্ৰেক বাছনি নকৰালৈকে খণ্ডসমূহ উপশিৰোনাম অবিহনে আৰম্ভ হয়';
 
   @override
-  String get use_libass => 'libass সক্ষম কৰক';
+  String get use_libass => 'শৈলীযুক্ত উপশিৰোনাম (ASS)';
 
   @override
   String get use_libass_info =>
-      'নেটিভ বেকএণ্ডৰ বাবে libass ভিত্তিক উপশিৰোনাম ৰেণ্ডাৰিং ব্যৱহাৰ কৰক।';
+      'উপশিৰোনামবোৰ নিজৰ ফণ্ট, ৰং আৰু স্থানেৰে দেখুৱায়। অফ থাকিলে সকলো আপোনাৰ শৈলীত সাধাৰণ পাঠ হয়।';
 
   @override
-  String get libass_not_disable_message =>
-      'উপশিৰোনামসমূহ কাষ্টমাইজ কৰিবলৈ সক্ষম হ\'বলৈ প্লেয়াৰ ছেটিংছত `libass ব্যৱহাৰ কৰক` নিষ্ক্ৰিয় কৰক।';
-
-  @override
-  String get override_ass_subtitles => 'মোৰ চাবটাইটেল শৈলী ব্যৱহাৰ কৰক';
+  String get override_ass_subtitles => 'মোৰ উপশিৰোনাম শৈলী ব্যৱহাৰ কৰক';
 
   @override
   String get override_ass_subtitles_info =>
-      'আপোনাৰ আকাৰ আৰু ৰং ASSকে ধৰি সকলো চাবটাইটেলত প্ৰয়োগ কৰে। বন্ধ থাকিলে চাবটাইটেলে ডিফল্ট শৈলী ব্যৱহাৰ কৰে';
+      'আপোনাৰ আকাৰ আৰু ৰং ASS কে ধৰি সকলো উপশিৰোনামত প্ৰয়োগ হয়। অফ থাকিলে উপশিৰোনামে নিজৰ ডিফল্ট শৈলী ব্যৱহাৰ কৰে';
 
   @override
   String get torrent_stream => 'টৰেণ্ট ষ্ট্ৰীম';
@@ -1919,26 +2383,16 @@ class AppLocalizationsAs extends AppLocalizations {
   String get add_torrent => 'টৰেণ্ট যোগ কৰক';
 
   @override
-  String get enter_torrent_hint_text => 'মেগনেট বা টৰেণ্ট ফাইল url দিয়ক';
+  String get enter_torrent_hint_text => 'মেগনেট বা টৰেণ্ট ফাইলৰ URL দিয়ক';
 
   @override
-  String get torrent_url => 'টৰেণ্ট url';
+  String get torrent_url => 'টৰেণ্ট URL';
 
   @override
   String get or => 'বা';
 
   @override
   String get advanced => 'উন্নত';
-
-  @override
-  String get advanced_info => 'mpv কনফিগাৰেশ্বন';
-
-  @override
-  String get use_native_http_client => 'নেটিভ http ক্লায়েণ্ট ব্যৱহাৰ কৰক';
-
-  @override
-  String get use_native_http_client_info =>
-      'ই স্বয়ংক্ৰিয়ভাৱে VPNৰ দৰে প্লেটফৰ্ম বৈশিষ্ট্যসমূহ সমৰ্থন কৰে, HTTP/3ৰ দৰে অধিক HTTP বৈশিষ্ট্যসমূহ সমৰ্থন কৰে আৰু কাষ্টম ৰিডাইৰেক্ট হেণ্ডলিং';
 
   @override
   String n_hour_ago(Object hour) {
@@ -1969,39 +2423,132 @@ class AppLocalizationsAs extends AppLocalizations {
   String get now => 'এতিয়া';
 
   @override
-  String library_last_updated(Object lastUpdated) {
-    return 'পুথিভঁৰাল শেষবাৰৰ বাবে আপডেট কৰা হৈছে: $lastUpdated';
-  }
-
-  @override
-  String get data_and_storage => 'ডাটা আৰু সংৰক্ষণ';
-
-  @override
-  String get download_location_info => 'অধ্যায় ডাউনলোডৰ বাবে ব্যৱহৃত';
-
-  @override
-  String get storage => 'সংৰক্ষণ';
-
-  @override
-  String get clear_chapter_and_episode_cache =>
-      'অধ্যায় আৰু খণ্ড কেচ পৰিষ্কাৰ কৰক';
+  String get storage => 'ষ্ট\'ৰেজ';
 
   @override
   String get cache_cleared => 'কেচ পৰিষ্কাৰ হ\'ল';
 
   @override
-  String get clear_chapter_or_episode_cache_on_app_launch =>
-      'এপ লঞ্চত অধ্যায়/খণ্ড কেচ পৰিষ্কাৰ কৰক';
+  String get clear_cache => 'কেশ্ব মচক';
 
   @override
-  String get app_settings => 'এপ ছেটিংছ';
+  String get backup_source_accounts_info =>
+      'উৎসৰ ছেটিঙত লিখা একাউণ্টবোৰ বেকআপত পাছৱৰ্ড থাকিলেহে সংৰক্ষণ কৰা হয়';
 
   @override
-  String get sources_settings => 'উৎস ছেটিংছ';
+  String get backup_keys_and_sign_ins => 'কী আৰু ছাইন-ইন';
 
   @override
-  String get include_sensitive_settings =>
-      'সংবেদনশীল ছেটিংছ অন্তৰ্ভুক্ত কৰক (যেনে, ট্ৰেকাৰ লগইন টোকেন)';
+  String get backup_keys_and_sign_ins_info =>
+      'ট্ৰেকাৰ, কুকি, আৰু অনুবাদক, AI আৰু স্পীচ কী';
+
+  @override
+  String get backup_keys_locked_note =>
+      'ফাইলটো পাছৱৰ্ডেৰে লক কৰা। সেই পাছৱৰ্ড নহ\'লে কোনেও খুলিব নোৱাৰে।';
+
+  @override
+  String get backup_lock_title => 'এই বেকআপ লক কৰক';
+
+  @override
+  String get backup_lock_info =>
+      'এই পাছৱৰ্ড নহ\'লে কোনেও ফাইলটো খুলিব নোৱাৰে, আপোনাৰ পুথিভঁৰাল ঘূৰাই পাবলৈও নহয়। ইয়াক সুৰক্ষিত ঠাইত ৰাখক।';
+
+  @override
+  String get backup_use_saved_password => 'মোৰ বেকআপ পাছৱৰ্ড ব্যৱহাৰ কৰক';
+
+  @override
+  String get backup_creating => 'বেকআপ সৃষ্টি কৰা হৈছে…';
+
+  @override
+  String get backup_opening => 'বেকআপ খোলা হৈছে…';
+
+  @override
+  String get backup_locked_keys_info =>
+      'এই বেকআপত কী আৰু ছাইন-ইন আছে। যি পাছৱৰ্ডেৰে লক কৰা হৈছিল সেইটো দিয়ক।';
+
+  @override
+  String get backup_damaged => 'এই বেকআপ ফাইলটো বিকল বা অসম্পূৰ্ণ।';
+
+  @override
+  String get backup_holds => 'এই বেকআপত আছে:';
+
+  @override
+  String backup_sign_ins_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা ছাইন-ইন',
+      one: '$countটা ছাইন-ইন',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backup_keys_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা কী',
+      one: '$countটা কী',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backup_cookie_sites(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা ছাইটৰ কুকি',
+      one: '$countটা ছাইটৰ কুকি',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backup_list_line(String what, String names) {
+    return '$what: $names';
+  }
+
+  @override
+  String backup_cookies_of_sites(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা ছাইটৰ কুকি',
+      one: '$countটা ছাইটৰ কুকি',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backup_differs(String names) {
+    return 'এই ডিভাইচত ইয়াৰ বাবে বেলেগ তথ্য আছে: $names।';
+  }
+
+  @override
+  String get backup_keep_device => 'এই ডিভাইচৰটো ৰাখক';
+
+  @override
+  String get backup_use_file => 'বেকআপৰটো লওক';
+
+  @override
+  String get backup_came_along => 'পুনৰুদ্ধাৰ হ\'ল:';
+
+  @override
+  String get backup_nothing_came => 'কোনো ছাইন-ইন বা কী সলনি হোৱা নাই।';
+
+  @override
+  String get backup_by_hand =>
+      'এতিয়াও নিজে কৰিবলগীয়া: সিংক ব্যৱহাৰ কৰিলে পুনৰ পেয়াৰ কৰক; আপোনাৰ অধ্যায়, খণ্ড আৰু কিতাপ পুনৰ ডাউনলোড বা ইমপৰ্ট কৰক; আৰু বুক ৰিডাৰ ছেট আপ কৰক, যাৰ ছেটিং প্ৰতিটো ডিভাইচে নিজে ৰাখে।';
+
+  @override
+  String get backup_keys_not_saved =>
+      'কিছুমান কী বা ছাইন-ইন এই ডিভাইচত সংৰক্ষণ কৰিব পৰা নগ\'ল। ছেটিঙত পুনৰ দিয়ক।';
+
+  @override
+  String get backup_password_missing =>
+      'এই ডিভাইচত পাছৱৰ্ডটো নাই। ‘বেকআপ আৰু সিংক’ত পুনৰ ছেট কৰক।';
 
   @override
   String get create => 'সৃষ্টি কৰক';
@@ -2010,44 +2557,8 @@ class AppLocalizationsAs extends AppLocalizations {
   String get downloads_are_limited_to_wifi => 'ডাউনলোডসমূহ কেৱল Wi-Fiলৈ সীমিত';
 
   @override
-  String get recommendations => 'পৰামৰ্শসমূহ';
-
-  @override
-  String get recommendations_similar => 'সমান';
-
-  @override
-  String get recommendations_weights => 'পৰামৰ্শ ওজন';
-
-  @override
-  String get recommendations_weights_genre => 'ধাৰা সাদৃশ্য';
-
-  @override
-  String get recommendations_weights_setting => 'ছেটিং সাদৃশ্য';
-
-  @override
-  String get recommendations_weights_synopsis => 'কাহিনী সাদৃশ্য';
-
-  @override
-  String get recommendations_weights_theme => 'থিম সাদৃশ্য';
-
-  @override
-  String get manga_extensions_repo => 'মাংগা এক্সটেনশ্বন ৰিপ\'';
-
-  @override
-  String get anime_extensions_repo => 'এনিমে এক্সটেনশ্বন ৰিপ\'';
-
-  @override
-  String get novel_extensions_repo => 'উপন্যাস এক্সটেনশ্বন ৰিপ\'';
-
-  @override
-  String get custom_dns => 'কাষ্টম DNS (ছিষ্টেম DNS ব্যৱহাৰ কৰিবলৈ খালী ৰাখক)';
-
-  @override
   String get android_proxy_server =>
       'Android প্ৰক্সি চাৰ্ভাৰ (M-Extension-Server)';
-
-  @override
-  String get get_m_extension_server => 'M-Extension-Server প্ৰাপ্ত কৰক';
 
   @override
   String get get_sync_server => 'সিংক চাৰ্ভাৰ ইয়াত প্ৰাপ্ত কৰক';
@@ -2056,62 +2567,52 @@ class AppLocalizationsAs extends AppLocalizations {
   String get undefined => 'অপৰিভাষিত';
 
   @override
-  String get empty_extensions_repo =>
-      'আপোনাৰ ইয়াত কোনো ৰিপজিটৰী URL নাই। এটা যোগ কৰিবলৈ প্লাছ বুটামত ক্লিক কৰক!';
-
-  @override
-  String get add_extensions_repo => 'ৰিপ\' URL যোগ কৰক';
-
-  @override
-  String get remove_extensions_repo => 'ৰিপ\' URL আঁতৰাওক';
-
-  @override
-  String get manage_manga_repo_urls => 'মাংগা ৰিপ\' URL পৰিচালনা কৰক';
-
-  @override
-  String get manage_anime_repo_urls => 'এনিমে ৰিপ\' URL পৰিচালনা কৰক';
-
-  @override
-  String get manage_novel_repo_urls => 'উপন্যাস ৰিপ\' URL পৰিচালনা কৰক';
+  String get remove_extensions_repo => 'ৰিপজিটৰী URL আঁতৰাওক';
 
   @override
   String get url_cannot_be_empty => 'URL খালী হ\'ব নোৱাৰে';
 
   @override
-  String get url_must_end_with_dot_json_or_dot_pb =>
-      'URL .json / .pbৰ সৈতে শেষ হ\'ব লাগিব';
-
-  @override
-  String get repo_url => 'ৰিপ\' URL';
+  String get repo_url => 'ৰিপজিটৰিৰ ঠিকনা';
 
   @override
   String get invalid_url_format => 'অবৈধ URL বিন্যাস';
+
+  @override
+  String get repo_url_hint => 'ৰিপজিটৰী ইনডেক্স বা ইয়াৰ ছাইটৰ ঠিকনা';
+
+  @override
+  String get invalid_repo_source => 'অবৈধ উৎস - আঁতৰাওক';
 
   @override
   String get clear_all_sources => 'সকলো উৎস পৰিষ্কাৰ কৰক';
 
   @override
   String get clear_all_sources_msg =>
-      'ই এপ্লিকেশ্বনৰ সকলো উৎস সম্পূৰ্ণৰূপে মচি পেলাব। আপুনি নিশ্চিত যে আপুনি অব্যাহত ৰাখিব বিচাৰে?';
+      'ইনষ্টল কৰা এক্সটেনশনকে ধৰি প্ৰতিটো উৎস আঁতৰায়';
 
   @override
-  String get sources_cleared => 'উৎসসমূহ পৰিষ্কাৰ হ\'ল!!!';
+  String get clear_all_sources_confirm =>
+      'ই ইনষ্টল কৰা এক্সটেনশন আৰু ক\'ড এডিটৰত আপুনি লিখাবোৰকে ধৰি প্ৰতিটো উৎস মচিব। ইয়াক পূৰ্বাৱস্থালৈ নিব নোৱাৰি। আগবাঢ়িবনে?';
+
+  @override
+  String get sources_cleared => 'উৎসসমূহ পৰিষ্কাৰ হ\'ল!';
 
   @override
   String get repo_added => 'উৎস ৰিপজিটৰী যোগ কৰা হ\'ল!';
 
   @override
-  String get repo_already_exists => 'ৰেপজিটৰিটো ইতিমধ্যে আছে!';
+  String get repo_already_exists => 'ৰিপজিটৰীটো ইতিমধ্যে আছে!';
 
   @override
   String get add_repo => 'ৰিপজিটৰী যোগ কৰিবনে?';
 
   @override
-  String get add_repo_sources_to_add => 'যোগ কৰা হ\'ব এই এক্সটেনচন তালিকাবোৰ:';
+  String get add_repo_sources_to_add => 'যোগ কৰা হ\'ব এই এক্সটেনশন তালিকাবোৰ:';
 
   @override
   String get add_repo_warning =>
-      'এই ৰিপজিটৰিবোৰৰ এক্সটেনচন এপৰ ভিতৰত চলে। কেৱল বিশ্বাসযোগ্য ৰিপজিটৰিহে যোগ কৰক।';
+      'এই ৰিপজিটৰীবোৰৰ এক্সটেনশন এপৰ ভিতৰত চলে। কেৱল বিশ্বাসযোগ্য ৰিপজিটৰীহে যোগ কৰক।';
 
   @override
   String get genre_search_library => 'পুথিভঁৰালত ধাৰা বিচাৰক';
@@ -2120,7 +2621,10 @@ class AppLocalizationsAs extends AppLocalizations {
   String get genre_search_source => 'উৎসত ব্ৰাউজ কৰক';
 
   @override
-  String get source_not_added => 'উৎস ইনষ্টল কৰা হোৱা নাই!';
+  String get source_not_added => 'উৎস ইনষ্টল কৰা নাই';
+
+  @override
+  String get chapter_has_no_text => 'এই অধ্যায়ত কোনো পাঠ নাই।';
 
   @override
   String get load_own_subtitles => 'নিজৰ উপশিৰোনামসমূহ লোড কৰক...';
@@ -2129,13 +2633,138 @@ class AppLocalizationsAs extends AppLocalizations {
   String get search_subtitles => 'উপশিৰোনামসমূহ অনলাইনত বিচাৰক...';
 
   @override
+  String get find_subtitles => 'চাবটাইটেল বিচাৰক';
+
+  @override
+  String get subtitle_fits => 'এই ভিডিঅ’ৰ সৈতে মিলে';
+
+  @override
+  String get subtitle_hearing => 'কম শুনা লোকৰ বাবে';
+
+  @override
+  String get subtitle_first_line => 'প্ৰথম শাৰী';
+
+  @override
+  String get subtitle_second_line => 'দ্বিতীয় শাৰী';
+
+  @override
+  String get subtitle_by_itself => 'পিছৰ খণ্ডৰ উপশিৰোনাম নিজে বিচাৰক';
+
+  @override
+  String get subtitle_word_timeout => 'উত্তৰ নাই';
+
+  @override
+  String get subtitle_word_limit => 'সীমা';
+
+  @override
+  String get subtitle_word_refused => 'নাকচ';
+
+  @override
+  String get subtitle_word_unreachable => 'অফলাইন';
+
+  @override
+  String get subtitle_word_key => 'চাবি নাকচ';
+
+  @override
+  String get subtitle_switch_off => 'বন্ধ কৰক';
+
+  @override
+  String get subtitle_switch_on => 'অন কৰক';
+
+  @override
+  String get subtitle_add_key => 'চাবি যোগ কৰক';
+
+  @override
+  String get subtitle_change_key => 'চাবি সলনি কৰক';
+
+  @override
+  String get subtitle_keys => 'চাবটাইটেল উৎসৰ চাবি';
+
+  @override
+  String get subtitle_key_added => 'যোগ কৰা হৈছে';
+
+  @override
+  String get subtitle_key_missing => 'যোগ কৰা হোৱা নাই';
+
+  @override
+  String get subtitle_key_unchecked =>
+      'সাঁচি থোৱা হ’ল, কিন্তু এতিয়া পৰীক্ষা কৰিব পৰা নগ’ল';
+
+  @override
+  String get subtitle_key => 'চাবি';
+
+  @override
+  String get subtitle_second_delay => 'দ্বিতীয় শাৰীৰ পলম';
+
+  @override
+  String get learning_line_back => 'আগৰ শাৰী';
+
+  @override
+  String get learning_line_again => 'আকৌ';
+
+  @override
+  String get learning_line_next => 'পিছৰ শাৰী';
+
+  @override
+  String get learning_hold_to_see => 'শাৰীটো চাবলৈ ধৰি ৰাখক';
+
+  @override
+  String get learning_all_lines => 'সকলো শাৰী';
+
+  @override
+  String get learning_search_lines => 'শাৰী সন্ধান কৰক';
+
+  @override
+  String get learning_timing => 'সময় মিলোৱা';
+
+  @override
+  String get learning_tap_heard => 'আপুনি শুনা শাৰীটোত টিপক';
+
+  @override
+  String get learning_tap_heard_info =>
+      'ভিডিঅ\' চলি থাকে। এই শাৰীটো এতিয়া ওলোৱাকৈ উপশিৰোনাম সলোৱা হয়।';
+
+  @override
+  String learning_later(String seconds) {
+    return 'এতিয়া ফাইলতকৈ $seconds ছেকেণ্ড পলমকৈ';
+  }
+
+  @override
+  String learning_earlier(String seconds) {
+    return 'এতিয়া ফাইলতকৈ $seconds ছেকেণ্ড আগতে';
+  }
+
+  @override
+  String get learning_lines_so_far =>
+      'এই উপশিৰোনাম ভিডিঅ\' ফাইলৰ ভিতৰত আছে, সেয়ে শাৰীবোৰ চলাৰ লগে লগে তালিকাত আহে';
+
+  @override
+  String get learning_lines_pictures =>
+      'এই উপশিৰোনাম ছবি, সেয়ে তালিকা কৰিব নোৱাৰি';
+
+  @override
+  String get learning_lines_none => 'কোনো উপশিৰোনাম অন কৰা নাই';
+
+  @override
+  String get learning_no_words => 'তাত কোনো শব্দ পোৱা নগ\'ল';
+
+  @override
+  String get learning_read_failed => 'ছবিখন পঢ়িব পৰা নগ\'ল';
+
+  @override
   String extension_notes(Object notes) {
     return 'টোকা: $notes';
   }
 
   @override
-  String get unsupported_repo =>
-      'আপুনি এক অসমৰ্থিত ৰিপজিটৰী যোগ কৰিবলৈ চেষ্টা কৰিছে। সমৰ্থনৰ বাবে ডিস্ক\'ৰ্ড চাৰ্ভাৰ পৰীক্ষা কৰক!';
+  String get unsupported_repo => 'এই ৰিপজিটৰীটো সমৰ্থিত এক্সটেনশন সূচী নহয়।';
+
+  @override
+  String get adding_repo => 'ৰিপজিটৰী যোগ কৰা হৈছে...';
+
+  @override
+  String get repo_unreachable =>
+      'ৰিপজিটৰীলৈ সংযোগ কৰিব পৰা নগ\'ল। আপোনাৰ সংযোগ পৰীক্ষা কৰক।';
 
   @override
   String get end_of_chapter => 'অধ্যায়ৰ শেষ';
@@ -2144,11 +2773,13 @@ class AppLocalizationsAs extends AppLocalizations {
   String get chapter_completed => 'অধ্যায় সম্পূৰ্ণ';
 
   @override
-  String get continue_to_next_chapter =>
-      'পৰৱৰ্তী অধ্যায় পঢ়িবলৈ স্ক্ৰ\'ল কৰি থাকক';
+  String get continue_to_next_chapter => 'পৰৱৰ্তী অধ্যায় পঢ়িবলৈ আগবাঢ়ি থাকক';
 
   @override
   String get no_next_chapter => 'কোনো পৰৱৰ্তী অধ্যায় নাই';
+
+  @override
+  String get nothing_to_resume => 'পুনৰ আৰম্ভ কৰিবলৈ এতিয়াও একো নাই';
 
   @override
   String get you_have_finished_reading => 'আপুনি পঢ়া শেষ কৰিলে';
@@ -2158,6 +2789,37 @@ class AppLocalizationsAs extends AppLocalizations {
       'অধ্যায়সমূহৰ তালিকালৈ উভতি যাওক';
 
   @override
+  String get read_next => 'পৰৱৰ্তীটো পঢ়ক';
+
+  @override
+  String get watch_next => 'পৰৱৰ্তীটো চাওক';
+
+  @override
+  String count_left(int count) {
+    return '$countটা বাকী';
+  }
+
+  @override
+  String percent_left(int percent) {
+    return '$percent% বাকী';
+  }
+
+  @override
+  String n_downloaded(int count) {
+    return '$countটা ডাউনলোড কৰা';
+  }
+
+  @override
+  String n_unread(int count) {
+    return '$countটা নপঢ়া';
+  }
+
+  @override
+  String n_unwatched(int count) {
+    return '$countটা নোচোৱা';
+  }
+
+  @override
   String get hwdec => 'হাৰ্ডৱেৰ ডিক\'ডাৰ';
 
   @override
@@ -2165,21 +2827,224 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get enable_hardware_accel_info =>
-      'যদি আপুনি বাগ বা ক্ৰেশৰ সন্মুখীন হৈছে তেন্তে ইয়াক চালু/বন্ধ কৰক';
+      'ভিডিঅ\' আটকিলে, বিকৃত দেখালে বা ক্ৰেশ্ব হ\'লে ইয়াক সলনি কৰক';
 
   @override
-  String get track_library_navigate => 'বৰ্তমান স্থানীয় এণ্ট্ৰিলৈ যাওক';
-
-  @override
-  String get track_library_add => 'স্থানীয় পুথিভঁৰালত যোগ কৰক';
+  String get track_library_navigate => 'পুথিভঁৰালত দেখুৱাওক';
 
   @override
   String get track_library_add_confirm =>
-      'ট্ৰেক কৰা আইটেম স্থানীয় পুথিভঁৰালত যোগ কৰক';
+      'এই শিৰোনামটো আপোনাৰ পুথিভঁৰালত যোগ কৰিবনে?';
 
   @override
-  String get track_library_not_logged =>
-      'এই বৈশিষ্ট্য ব্যৱহাৰ কৰিবলৈ সংশ্লিষ্ট ট্ৰেকাৰত লগইন কৰক!';
+  String get tracker_not_signed_in =>
+      'ছাইন ইন কৰা নাই। ছেটিং > ট্ৰেকিংত ছাইন ইন কৰক।';
+
+  @override
+  String tracker_linked(String tracker) {
+    return '$trackerৰ সৈতে লিংক কৰা হ\'ল';
+  }
+
+  @override
+  String mark_range_as_read(String range) {
+    return '$range পঢ়া বুলি চিহ্নিত কৰক';
+  }
+
+  @override
+  String mark_range_as_watched(String range) {
+    return '$range চোৱা বুলি চিহ্নিত কৰক';
+  }
+
+  @override
+  String get tracker_unlink => 'আনলিংক কৰক';
+
+  @override
+  String get tracker_not_on_list => 'আপোনাৰ তালিকাত নাই';
+
+  @override
+  String get tracker_checking => 'আপোনাৰ তালিকা পৰীক্ষা কৰা হৈছে…';
+
+  @override
+  String get tracker_check_failed => 'আপোনাৰ তালিকা পৰীক্ষা কৰিব পৰা নগ\'ল';
+
+  @override
+  String tracker_add_as(String tracker) {
+    return '$trackerত এইদৰে যোগ কৰক';
+  }
+
+  @override
+  String tracker_at_episode(int number) {
+    return 'আপুনি খণ্ড $numberত আছে';
+  }
+
+  @override
+  String tracker_at_chapter(int number) {
+    return 'আপুনি অধ্যায় $numberত আছে';
+  }
+
+  @override
+  String get tracker_is_this_it => 'এইটোৱেই নেকি?';
+
+  @override
+  String get tracker_link_it => 'হয়, লিংক কৰক';
+
+  @override
+  String get tracker_search_another => 'আন এটা সন্ধান কৰক';
+
+  @override
+  String get tracker_finished => 'সম্পূৰ্ণ';
+
+  @override
+  String get format_ona => 'ৱেব ছিৰিজ';
+
+  @override
+  String get format_movie => 'চলচ্চিত্ৰ';
+
+  @override
+  String get format_tv => 'টিভি ছিৰিজ';
+
+  @override
+  String get format_special => 'বিশেষ';
+
+  @override
+  String get format_music => 'সংগীত ভিডিঅ\'';
+
+  @override
+  String get format_one_shot => 'একক কাহিনী';
+
+  @override
+  String get format_light_novel => 'লাইট নভেল';
+
+  @override
+  String get tracker_airing => 'সম্প্ৰচাৰ চলি আছে';
+
+  @override
+  String get tracker_not_out => 'এতিয়াও ওলোৱা নাই';
+
+  @override
+  String tracker_aired_of(int aired, int count) {
+    return '$count টাৰ $aired টা খণ্ড';
+  }
+
+  @override
+  String tracker_open_on(String tracker) {
+    return '$trackerত খোলক';
+  }
+
+  @override
+  String get tracker_stop_info => 'ছাইটত আপোনাৰ তালিকা যেনে আছে তেনেই থাকে';
+
+  @override
+  String get tracker_remove_from_list => 'মোৰ তালিকাৰ পৰা আঁতৰাওক';
+
+  @override
+  String get tracker_remove_info =>
+      'তাত স্থিতি, স্ক’ৰ আৰু তাৰিখ মচি পেলোৱা হয়';
+
+  @override
+  String tracker_removed(String tracker) {
+    return 'আপোনাৰ $tracker তালিকাৰ পৰা আঁতৰোৱা হ\'ল';
+  }
+
+  @override
+  String tracker_remove_failed(String tracker) {
+    return 'আপোনাৰ $tracker তালিকাৰ পৰা আঁতৰাব পৰা নগ\'ল';
+  }
+
+  @override
+  String tracker_stopped(String tracker) {
+    return '$trackerত ট্ৰেকিং বন্ধ কৰা হ\'ল';
+  }
+
+  @override
+  String tracker_season_entry(int number, String tracker) {
+    return '$trackerত ছিজন $numberৰ সুকীয়া প্ৰৱিষ্টি আছে';
+  }
+
+  @override
+  String get tracker_link => 'লিংক কৰক';
+
+  @override
+  String tracker_link_season(int number) {
+    return 'ছিজন $number লিংক কৰক';
+  }
+
+  @override
+  String get tracker_link_all => 'হয়, সকলো লিংক কৰক';
+
+  @override
+  String get tracker_link_all_seasons => 'সকলো ছিজন লিংক কৰক';
+
+  @override
+  String tracker_seasons_do_not_fit(String tracker) {
+    return '$trackerৰ ছিজনবোৰ ইয়াৰ খণ্ডবোৰৰ সৈতে নিমিলে';
+  }
+
+  @override
+  String tracker_seasons_not_loaded(String tracker) {
+    return '$trackerৰ ছিজনবোৰ ল’ড নহ’ল';
+  }
+
+  @override
+  String tracker_season_entries(String tracker, int entries, int episodes) {
+    return '$tracker · $entries টা এণ্ট্ৰি, $episodes টা খণ্ড';
+  }
+
+  @override
+  String tracker_your_number_of(
+    String kind,
+    int here,
+    int number,
+    String season,
+  ) {
+    return 'আপোনাৰ $here হৈছে $seasonৰ $number নম্বৰ';
+  }
+
+  @override
+  String tracker_your_number(String kind, int here, int number) {
+    return 'আপোনাৰ $here হৈছে $number নম্বৰ';
+  }
+
+  @override
+  String tracker_mark_before(int count) {
+    return 'ইয়াৰ আগৰ $count টা সম্পূৰ্ণ বুলি চিহ্নিত কৰক';
+  }
+
+  @override
+  String tracker_watched_up_to(int number) {
+    return 'আপুনি ইয়াত $numberলৈকে চাইছে';
+  }
+
+  @override
+  String tracker_other_seasons(int count) {
+    return 'আন $count টা ছিজন';
+  }
+
+  @override
+  String tracker_episode_range(int first, int last) {
+    return '$firstৰ পৰা $lastলৈ';
+  }
+
+  @override
+  String tracker_begins_at(int number) {
+    return 'খণ্ড $numberত আৰম্ভ হয়';
+  }
+
+  @override
+  String get tracker_begins_title => 'এই খণ্ডৰ পৰা আৰম্ভ';
+
+  @override
+  String tracker_later_seasons(int count) {
+    return 'পিছৰ $count টা ছিজন';
+  }
+
+  @override
+  String tracker_earlier_seasons(int count) {
+    return 'আগৰ $count টা ছিজন';
+  }
+
+  @override
+  String get tracker_tab_series_movies => 'ছিৰিজ আৰু চলচ্চিত্ৰ';
 
   @override
   String get track_library_switch => 'অন্য ট্ৰেকাৰলৈ সলনি কৰক';
@@ -2188,15 +3053,10 @@ class AppLocalizationsAs extends AppLocalizations {
   String get go_back => 'উভতি যাওক';
 
   @override
-  String get merge_library_nav_mobile =>
-      'মোবাইলত পুথিভঁৰাল নেভিগেশ্বন মাৰ্জ কৰক';
-
-  @override
   String get enable_discord_rpc => 'Discord RPC সক্ষম কৰক';
 
   @override
-  String get hide_discord_rpc_incognito =>
-      'ইনকগনিট\' ম\'ডত Discord RPC লুকুৱাওক';
+  String get hide_discord_rpc_incognito => 'গোপন মোডত Discord RPC লুকুৱাওক';
 
   @override
   String get rpc_show_reading_watching_progress =>
@@ -2212,24 +3072,39 @@ class AppLocalizationsAs extends AppLocalizations {
   String get enable_mpv => 'mpv ছেডাৰ / স্ক্ৰিপ্ট সক্ষম কৰক';
 
   @override
+  String get custom_buttons_need_mpv =>
+      'কাষ্টম বুটাম কেৱল এইটো অন থাকিলেহে চলে। উন্নত ছেটিং খুলিবলৈ টেপ কৰক।';
+
+  @override
   String get mpv_info => 'mpv/scripts/ৰ অধীনত .js স্ক্ৰিপ্ট সমৰ্থন কৰে';
 
   @override
-  String get mpv_redownload => 'mpv কনফিগ ফাইলসমূহ পুনৰ ডাউনলোড কৰক';
+  String get mpv_redownload => 'mpv ফাইল পুনৰুদ্ধাৰ কৰক';
 
   @override
-  String get mpv_redownload_info =>
-      'পুৰণি কনফিগ ফাইলসমূহ নতুনৰ সৈতে প্ৰতিস্থাপন কৰে!';
+  String get mpv_redownload_info => 'পুৰণি কনফিগ ফাইলবোৰ নতুনেৰে সলনি কৰে';
 
   @override
   String get mpv_download =>
-      'MPV কনফিগ ফাইলসমূহ প্ৰয়োজনীয়!\nএতিয়াই ডাউনলোড কৰিবনে?';
+      'mpvক ইয়াৰ ছেটিং ফাইলবোৰ লাগে। এতিয়া যোগ কৰিবনে?';
+
+  @override
+  String get mpv_reset_message =>
+      'ই mpv.conf, input.conf, শ্বেডাৰ আৰু স্ক্ৰিপ্টবোৰ এপৰ লগত অহাবোৰেৰে সলনি কৰে। সেইবোৰত কৰা আপোনাৰ সলনিবোৰ হেৰাব।';
+
+  @override
+  String get mpv_config_ready => 'MPV কনফিগ ফাইল সাজু';
+
+  @override
+  String get mpv_config_folder_failed =>
+      'mpv ফ\'ল্ডাৰ খুলিব পৰা নগ\'ল। এপটোৱে ষ্ট\'ৰেজ ব্যৱহাৰ কৰিব পাৰেনে পৰীক্ষা কৰক।';
 
   @override
   String get custom_buttons => 'কাষ্টম বুটাম';
 
   @override
-  String get custom_buttons_info => 'কাষ্টম বুটামৰ সৈতে lua ক\'ড নিষ্পাদন কৰক';
+  String get custom_buttons_info =>
+      'কাষ্টম বুটামেৰে Lua ক\'ড চলাওক। কেৱল বিশ্বাসযোগ্য ক\'ড যোগ কৰক';
 
   @override
   String get custom_buttons_edit => 'কাষ্টম বুটাম সম্পাদনা কৰক';
@@ -2250,31 +3125,20 @@ class AppLocalizationsAs extends AppLocalizations {
   String get custom_buttons_text_req => 'বুটাম টেক্সট প্ৰয়োজনীয়';
 
   @override
-  String get custom_buttons_js_code => 'lua ক\'ড';
+  String get custom_buttons_js_code => 'Lua ক\'ড';
 
   @override
-  String get custom_buttons_js_code_req => 'lua ক\'ড প্ৰয়োজনীয়';
+  String get custom_buttons_js_code_req => 'Lua ক\'ড আৱশ্যক';
 
   @override
-  String get custom_buttons_js_code_long => 'lua ক\'ড (দীৰ্ঘ প্ৰেছত)';
+  String get custom_buttons_js_code_long => 'Lua ক\'ড (দীঘলীয়া প্ৰেছত)';
 
   @override
-  String get custom_buttons_startup => 'lua ক\'ড (ষ্টাৰ্টআপত)';
+  String get custom_buttons_startup => 'Lua ক\'ড (আৰম্ভণিত)';
 
   @override
   String get custom_buttons_add_warning =>
       'এই বুটামে তলৰ Lua ক\'ড ভিডিঅ\' প্লেয়াৰত চলায়, যিয়ে আপোনাৰ ফাইল চাব আৰু প্ৰ\'গ্ৰাম চলাব পাৰে। এই লিংকৰ উৎসক বিশ্বাস কৰিলেহে যোগ কৰক।';
-
-  @override
-  String n_days(Object n) {
-    return '$n দিন';
-  }
-
-  @override
-  String get decoder => 'ডিক\'ডাৰ';
-
-  @override
-  String get decoder_info => 'হাৰ্ডৱেৰ ডিক\'ডিং, পিক্সেল ফৰমেট, ডিবেণ্ডিং';
 
   @override
   String get enable_gpu_next => 'gpu-next সক্ষম কৰক (কেৱল Android)';
@@ -2286,6 +3150,9 @@ class AppLocalizationsAs extends AppLocalizations {
   String get debanding => 'ডিবেণ্ডিং';
 
   @override
+  String get debanding_none => 'নাই';
+
+  @override
   String get use_yuv420p => 'YUV420P পিক্সেল ফৰমেট ব্যৱহাৰ কৰক';
 
   @override
@@ -2293,11 +3160,11 @@ class AppLocalizationsAs extends AppLocalizations {
       'কিছুমান ভিডিঅ\' ক\'ডেকত ক\'লা স্ক্ৰীন ঠিক কৰিব পাৰে, গুণমানৰ মূল্যত প্ৰদৰ্শন উন্নত কৰিব পাৰে';
 
   @override
-  String get audio_preferred_languages => 'পচন্দৰ ভাষাসমূহ';
+  String get audio_preferred_languages => 'পচন্দৰ ভাষা';
 
   @override
-  String get audio_preferred_languages_info =>
-      'একাধিক অডিঅ\' ষ্ট্ৰীম থকা ভিডিঅ\'ত ডিফল্টভাৱে নিৰ্বাচিত অডিঅ\' ভাষা(সমূহ), 2/3-আখৰৰ ভাষা ক\'ড (যেনে: as, en, ja)। একাধিক মান কমাৰ দ্বাৰা পৃথক কৰিব পাৰি।';
+  String get audio_languages_help =>
+      'একাধিক অডিঅ’ ট্ৰেক থকা ভিডিঅ’ এই ভাষাবোৰৰ ভিতৰত থকা প্ৰথমটোৰে আৰম্ভ হয়।';
 
   @override
   String get enable_audio_pitch_correction => 'অডিঅ\' পিচ সংশোধন সক্ষম কৰক';
@@ -2310,22 +3177,34 @@ class AppLocalizationsAs extends AppLocalizations {
   String get audio_channels => 'অডিঅ\' চেনেলসমূহ';
 
   @override
+  String get audio_channels_auto => 'স্বয়ং';
+
+  @override
+  String get audio_channels_auto_safe => 'স্বয়ং (সুৰক্ষিত)';
+
+  @override
+  String get audio_channels_mono => 'ম\'নো';
+
+  @override
+  String get audio_channels_stereo => 'ষ্টেৰিঅ\'';
+
+  @override
+  String get audio_channels_reverse_stereo => 'ওলোটা ষ্টেৰিঅ\'';
+
+  @override
   String get volume_boost_cap => 'ভলিউম বুষ্ট কেপ';
 
   @override
-  String get internal_player => 'আভ্যন্তৰীণ প্লেয়াৰ';
+  String get subtitle_delay => 'বিলম্ব';
 
   @override
-  String get internal_player_info => 'প্ৰগতি, নিয়ন্ত্ৰণ, অভিমুখীকৰণ';
+  String get subtitle_timing => 'উপশিৰোনামৰ সময়';
 
   @override
-  String get subtitle_delay_text => 'উপশিৰোনাম বিলম্ব';
+  String get timing => 'সময়';
 
   @override
-  String get subtitle_delay => 'বিলম্ব (ms)';
-
-  @override
-  String get audio_delay => 'অডিঅ\' বিলম্ব (ms)';
+  String get audio_delay => 'অডিঅ\' বিলম্ব';
 
   @override
   String get audio_delay_subtitle =>
@@ -2344,17 +3223,22 @@ class AppLocalizationsAs extends AppLocalizations {
   String get shaders => 'শ্বেডাৰসমূহ';
 
   @override
+  String get stats_toggle => 'পৰিসংখ্যা দেখুৱাওক/লুকুৱাওক';
+
+  @override
+  String stats_page(int page) {
+    return 'পৰিসংখ্যা পৃষ্ঠা $page';
+  }
+
+  @override
+  String get clear_shaders => 'শ্বেডাৰ আঁতৰাওক';
+
+  @override
   String get video_fit => 'ফিট';
 
   @override
-  String get calendar => 'কেলেণ্ডাৰ';
-
-  @override
-  String get calendar_no_data => 'এতিয়াও কোনো ডাটা নাই।';
-
-  @override
   String get calendar_info =>
-      'কেলেণ্ডাৰে কেৱল পুৰণি আপলোডৰ ভিত্তিত পৰৱৰ্তী অধ্যায় আপলোডৰ পূৰ্বাভাস দিব পাৰে। কিছুমান ডাটা ১০০% সঠিক নহ\'বও পাৰে!';
+      'তাৰিখ উৎস, Bangumi বা AniListৰ পৰা আহে। নাথাকিলে আগৰ প্ৰকাশৰ পৰা অনুমান কৰা হয়।';
 
   @override
   String in_n_day(Object days) {
@@ -2372,25 +3256,6 @@ class AppLocalizationsAs extends AppLocalizations {
   @override
   String get clear_library_desc =>
       'সকলো মাংগা, এনিমে আৰু/বা উপন্যাস এণ্ট্ৰিসমূহ পৰিষ্কাৰ কৰিবলৈ নিৰ্বাচন কৰক';
-
-  @override
-  String get clear_library_input =>
-      'সকলো সংশ্লিষ্ট এণ্ট্ৰিসমূহ আঁতৰাবলৈ \'manga\', \'anime\' আৰু/বা \'novel\' টাইপ কৰক (কমাৰ দ্বাৰা পৃথক)';
-
-  @override
-  String get watch_order => 'চোৱাৰ ক্ৰম';
-
-  @override
-  String get watch_order_role_current => 'বৰ্তমান';
-
-  @override
-  String get watch_order_role_previous => 'আগৰ';
-
-  @override
-  String get watch_order_role_next => 'পিছৰ';
-
-  @override
-  String get watch_order_source_release_order => 'মুক্তিৰ ক্ৰম';
 
   @override
   String watch_order_source_community_list(String name, String author) {
@@ -2416,24 +3281,16 @@ class AppLocalizationsAs extends AppLocalizations {
   String get watch_order_select_source => 'ক্ৰমৰ উৎস';
 
   @override
+  String get watch_order_incomplete => 'কিছুমান শিৰোনাম বাদ পৰি থাকিব পাৰে';
+
+  @override
   String watch_order_season(int number) {
     return 'ছিজন $number';
   }
 
   @override
   String watch_order_episode(int number) {
-    return 'পৰ্ব $number';
-  }
-
-  @override
-  String get sequels => 'ছিক্বেলসমূহ';
-
-  @override
-  String get recommendations_similarity => 'সাদৃশ্য:';
-
-  @override
-  String recommendation_rating_accessibility(String rating) {
-    return 'ৰেটিং $rating';
+    return 'খণ্ড $number';
   }
 
   @override
@@ -2450,35 +3307,18 @@ class AppLocalizationsAs extends AppLocalizations {
       'সকলো স্থানীয় ফ\'ল্ডাৰ এতিয়াই পুনৰ স্কেন কৰক';
 
   @override
-  String get default_download_destination => 'ডিফল্ট ডাউনল\'ড স্থান';
-
-  @override
-  String get ask_download_destination => 'ডাউনল\'ড স্থান সোধক';
-
-  @override
-  String get ask_download_destination_desc =>
-      'প্ৰতিটো ডাউনল\'ড আৰম্ভ হওঁতে স্থানীয় ফ\'ল্ডাৰ বাছক।';
-
-  @override
-  String get select_download_destination => 'ডাউনল\'ড স্থান নিৰ্বাচন কৰক';
-
-  @override
-  String get clear_local_library => 'স্থানীয় লাইব্ৰেৰী পৰিষ্কাৰ কৰক';
+  String get clear_local_library => 'স্থানীয় পুথিভঁৰাল পৰিষ্কাৰ কৰক';
 
   @override
   String get clear_local_library_desc =>
-      'লাইব্ৰেৰীৰ পৰা স্থানীয় ফ\'ল্ডাৰ আৰু আৰ্কাইভ আঁতৰাওক।';
+      'পুথিভঁৰালৰ পৰা স্থানীয় ফ\'ল্ডাৰ আৰু আৰ্কাইভ আঁতৰাওক';
 
   @override
   String get clear_local_library_msg =>
-      'ইয়াৰ দ্বাৰা স্থানীয় ফ\'ল্ডাৰসমূহ লাইব্ৰেৰীৰ পৰা আঁতৰিব (ফাইল ডিলিট নহয়)।';
+      'ইয়াৰ দ্বাৰা স্থানীয় প্ৰৱিষ্টিসমূহ পুথিভঁৰালৰ পৰা আঁতৰিব। ফ\'ল্ডাৰৰ শিৰোনামবোৰে পঢ়াৰ অগ্ৰগতি ৰাখে আৰু পৰৱৰ্তী স্কেনে সেইবোৰ পুনৰ যোগ নকৰে। ইমপৰ্ট কৰা শিৰোনামবোৰ এপে ৰখা ফাইলৰ কপিৰ সৈতে ডিলিট হয়; আপোনাৰ ফ\'ল্ডাৰৰ ফাইলবোৰ থাকি যায়।';
 
   @override
   String get custom => 'স্বনিৰ্বাচিত';
-
-  @override
-  String get no_local_folder_available_for_downloads =>
-      'ডাউনল\'ডৰ বাবে কোনো স্থানীয় ফ\'ল্ডাৰ উপলব্ধ নাই';
 
   @override
   String failed_to_create_cbz(Object error) {
@@ -2496,11 +3336,6 @@ class AppLocalizationsAs extends AppLocalizations {
   }
 
   @override
-  String error_saving_chapter_episode_to_library(Object error) {
-    return 'লাইব্ৰেৰীত সংৰক্ষণ কৰাত ত্ৰুটি: $error';
-  }
-
-  @override
   String error_reading_chapter_cover_image(Object error) {
     return 'অধ্যায় কভাৰ পঢ়াত ত্ৰুটি: $error';
   }
@@ -2512,28 +3347,27 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String error_getting_local_library(Object error) {
-    return 'স্থানীয় লাইব্ৰেৰী পোৱাত ত্ৰুটি: $error';
+    return 'স্থানীয় পুথিভঁৰাল পোৱাত ত্ৰুটি: $error';
   }
 
   @override
-  String get export_metadata => 'মেটাডাটা ৰপ্তানি কৰক';
+  String get export_metadata => 'মেটাডাটা এক্সপৰ্ট কৰক';
 
   @override
-  String get exported => 'ৰপ্তানি কৰা হ\'ল';
+  String get exported => 'এক্সপৰ্ট কৰা হ\'ল';
 
   @override
   String failed_to_export_metadata(Object error) {
-    return 'মেটাডেটা এক্সপোৰ্ট কৰাত ব্যৰ্থ: $error';
-  }
-
-  @override
-  String unrecognized_chapter_numbers(Object count) {
-    return '$count টা অধ্যায় স্বয়ংক্ৰিয়ভাৱে নম্বৰ দিব পৰা নগ\'ল।';
+    return 'মেটাডেটা এক্সপৰ্ট কৰাত ব্যৰ্থ: $error';
   }
 
   @override
   String get cloudflare_resolution_webview_server_start_failed =>
       'Cloudflare সমাধান চাৰ্ভাৰ আৰম্ভ নহ\'ল।';
+
+  @override
+  String get cloudflare_add_bypass_url =>
+      'Cloudflare পৰীক্ষা। ছেটিং > উৎসত এটা বাইপাছ URL যোগ কৰক।';
 
   @override
   String tracker_token_expired(Object tracker) {
@@ -2544,9 +3378,13 @@ class AppLocalizationsAs extends AppLocalizations {
   String get video_list_empty => 'ভিডিঅ\' তালিকা খালী';
 
   @override
-  String playback_speed_multiplier(Object value) {
-    return 'x$value';
-  }
+  String get video_ended_early => 'ভিডিঅ\' সময়ৰ আগতে শেষ হ\'ল';
+
+  @override
+  String get show_controls => 'নিয়ন্ত্ৰণ দেখুৱাওক';
+
+  @override
+  String get hide_controls => 'নিয়ন্ত্ৰণ লুকুৱাওক';
 
   @override
   String could_not_launch_url(Object url) {
@@ -2554,10 +3392,19 @@ class AppLocalizationsAs extends AppLocalizations {
   }
 
   @override
-  String get text_size => 'পাঠ আকাৰ:';
+  String get text_align => 'পাঠ সংৰেখণ';
 
   @override
-  String get text_align => 'পাঠ সংৰেখণ';
+  String get text_align_left => 'বাওঁফালে মিলাওক';
+
+  @override
+  String get text_align_center => 'মাজত মিলাওক';
+
+  @override
+  String get text_align_right => 'সোঁফালে মিলাওক';
+
+  @override
+  String get text_align_justify => 'দুয়োফালে সমান কৰক';
 
   @override
   String get line_height => 'শাৰী উচ্চতা';
@@ -2581,15 +3428,28 @@ class AppLocalizationsAs extends AppLocalizations {
   String get forceLandscapeMode => 'ল্যান্ডস্কেপ মোড বাধ্য কৰক';
 
   @override
-  String get forceLandscapeModeSubtitle =>
-      'প্লেয়াৰক ল্যান্ডস্কেপ অৰিয়েন্টেশন ব্যৱহাৰ কৰিবলৈ বাধ্য কৰক।';
-
-  @override
   String get remember_player_volume => 'ভলিউম মনত ৰাখক';
 
   @override
+  String get picture_in_picture => 'পিকচাৰ-ইন-পিকচাৰ';
+
+  @override
+  String get pip_on_leave => 'এপ এৰিলে পিকচাৰ-ইন-পিকচাৰ';
+
+  @override
+  String get pip_on_leave_info =>
+      'হোম স্ক্ৰীনলৈ গ\'লে ভিডিঅ\'টো সৰু উইণ্ড\'ত চলি থাকে';
+
+  @override
+  String get keep_audio_in_background => 'নেপথ্যত অডিঅ\' চলাই ৰাখক';
+
+  @override
+  String get keep_audio_in_background_info =>
+      'ফোন লক কৰিলে বা পিকচাৰ-ইন-পিকচাৰ নোহোৱাকৈ এপ এৰিলে শব্দ চলি থাকে আৰু লক স্ক্ৰীনৰ পৰা নিয়ন্ত্ৰণ কৰিব পাৰি। অফ থাকিলে আপুনি ঘূৰি নহালৈ ভিডিঅ\' ৰৈ থাকে।';
+
+  @override
   String get remember_player_volume_subtitle =>
-      'প্ৰতিটো খণ্ড আগৰ খণ্ডটো শেষ হোৱা ভলিউমত আৰম্ভ কৰক।';
+      'প্ৰতিটো খণ্ড আগৰ খণ্ডটো শেষ হোৱা ভলিউমত আৰম্ভ কৰক';
 
   @override
   String get remember_player_brightness => 'উজ্জ্বলতা মনত ৰাখক';
@@ -2601,19 +3461,16 @@ class AppLocalizationsAs extends AppLocalizations {
   String get dns_provider => 'DNS প্ৰদানকাৰী';
 
   @override
-  String get tracked => 'ট্র্যাক কৰা';
+  String get tracked => 'ট্ৰেক কৰা';
 
   @override
-  String get auth_unlock_msg => 'Mangayomi আনলক কৰিবলৈ প্রমাণ কৰক';
+  String get auth_unlock_msg => 'Tabiyomi আনলক কৰিবলৈ আপোনাৰ পৰিচয় প্ৰমাণ কৰক';
 
   @override
-  String get app_locked => 'Mangayomi লক কৰা আছে';
+  String get app_locked => 'Tabiyomi লক কৰা আছে';
 
   @override
-  String get auth_to_continue => 'অব্যাহত ৰাখিবলৈ প্রমাণ কৰক';
-
-  @override
-  String get authenticating => 'প্রমাণ কৰা হৈ আছে...';
+  String get authenticating => 'সত্যাপন কৰা হৈছে...';
 
   @override
   String get lock => 'লক কৰক';
@@ -2622,14 +3479,26 @@ class AppLocalizationsAs extends AppLocalizations {
   String get unlock => 'আনলক';
 
   @override
+  String get reader_locked_hint =>
+      'স্ক্ৰীন লক আছে। খুলিবলৈ স্পৰ্শ কৰি ধৰি ৰাখক, তাৰ পিছত তলাত টেপ কৰক।';
+
+  @override
   String get security => 'নিৰাপত্তা';
 
   @override
   String get auth_to_change_security_setting =>
-      'নিৰাপত্তা সেটিং পৰিৱৰ্তন কৰিবলৈ প্রমাণ কৰক';
+      'নিৰাপত্তা ছেটিং সলনি কৰিবলৈ আপোনাৰ পৰিচয় প্ৰমাণ কৰক';
 
   @override
-  String get app_lock => 'এপ্লিকেশন লক';
+  String get auth_locked_out =>
+      'অত্যধিক চেষ্টা। অলপ অপেক্ষা কৰক, বা প্ৰথমে পাছক\'ডেৰে ডিভাইচ আনলক কৰক।';
+
+  @override
+  String get auth_failed =>
+      'আপুনি বুলি সত্যাপন কৰিব পৰা নগ\'ল। পুনৰ চেষ্টা কৰক।';
+
+  @override
+  String get app_lock => 'এপ লক';
 
   @override
   String get app_lock_delay => 'এইসময়ৰ পিছত লক কৰক';
@@ -2649,8 +3518,11 @@ class AppLocalizationsAs extends AppLocalizations {
   String get secure_screen => 'সুৰক্ষিত স্ক্ৰীন';
 
   @override
-  String get secure_screen_subtitle =>
-      'এপ ছুইচাৰৰ পৰা এপ লুকাওক, আৰু এণ্ড্ৰইডত স্ক্ৰীনশ্বট আৰু স্ক্ৰীন ৰেকৰ্ডিঙৰ পৰাও।';
+  String get secure_screen_subtitle => 'এপ ছুইচাৰত এপটো লুকুৱায়।';
+
+  @override
+  String get secure_screen_subtitle_android =>
+      'এপ ছুইচাৰ, স্ক্ৰীণশ্বট আৰু স্ক্ৰীণ ৰেকৰ্ডিঙত এপটো লুকুৱায়।';
 
   @override
   String get secure_screen_never => 'কেতিয়াও নহয়';
@@ -2662,7 +3534,7 @@ class AppLocalizationsAs extends AppLocalizations {
   String get secure_screen_always => 'সদায়';
 
   @override
-  String get background_work => 'পটভূমিৰ কাম';
+  String get background_work => 'নেপথ্যৰ কাম';
 
   @override
   String get background_work_in_progress => 'কাম চলি আছে…';
@@ -2680,6 +3552,9 @@ class AppLocalizationsAs extends AppLocalizations {
   String get background_syncing => 'সিংক কৰি আছে';
 
   @override
+  String get background_casting => 'টিভিত কাষ্ট হৈ আছে';
+
+  @override
   String get background_cancel_downloads => 'ডাউনলোড বাতিল কৰক';
 
   @override
@@ -2690,31 +3565,31 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get hide_notification_content_subtitle =>
-      'জাননীয়ে ধাৰাবাহিক বা অধ্যায়ৰ নাম নোলোৱাকৈ এপে কি কৰি আছে সেই কথা জনায়।';
+      'জাননীয়ে ছিৰিজ বা অধ্যায়ৰ নাম নোলোৱাকৈ এপে কি কৰি আছে সেই কথা জনায়';
 
   @override
   String get require_biometric_or_device_credential =>
-      'এপ্লিকেশন খোলাৰ বাবে বায়োমেট্রিক বা ডিভাইস শংসাপত্ৰ প্রয়োজন';
+      'এপ খুলিবলৈ বায়\'মেট্ৰিক বা ডিভাইচৰ লক বিচাৰক';
 
   @override
   String get biometric_or_device_credential_not_available =>
-      'এই ডিভাইসে বায়োমেট্রিক প্রমাণ উপলব্ধ নহয়';
+      'এই ডিভাইচত বায়\'মেট্ৰিক সত্যাপন উপলব্ধ নহয়';
 
   @override
   String get app_lock_description =>
-      'যেতিয়া এপ্লিকেশন লক সক্ষম থাকে, আপোনাক প্রমাণ কৰিবলৈ কোৱা হব\\nপ্রতিবাৰ যেতিয়া আপুনি এপ্লিকেশন খোলেন বা পটভূমিৰ পৰা ঘূৰি আহেন।';
+      'এপ খোলোঁতে, আৰু আপুনি ঠিক কৰা সময়ৰ পিছত ঘূৰি আহিলে আনলক কৰিবলৈ কয়।';
 
   @override
-  String get keep_screen_on => 'স্ক্রীন চালু ৰাখক';
+  String get keep_screen_on => 'স্ক্ৰীন অন ৰাখক';
 
   @override
-  String get webtoon_side_padding => 'Webtoon পাৰ্শ্ব প্যাডিং';
+  String get webtoon_side_padding => 'ৱেবটুনৰ কাষৰ পেডিং';
 
   @override
-  String get show_page_gaps => 'পৃষ্ঠা ফাঁক দেখাওক';
+  String get show_page_gaps => 'পৃষ্ঠাৰ মাজৰ ফাঁক দেখুৱাওক';
 
   @override
-  String get invert_colors => 'ৰং উল্টাই দিয়ক';
+  String get invert_colors => 'ৰং ওলোটাওক';
 
   @override
   String get grayscale => 'গ্ৰেস্কেল';
@@ -2747,7 +3622,7 @@ class AppLocalizationsAs extends AppLocalizations {
   String get saturation => 'সংপৃক্ততা';
 
   @override
-  String get navigation_layout => 'নেভিগেশন লেআউট';
+  String get navigation_layout => 'টেপ জ\'নৰ বিন্যাস';
 
   @override
   String get nav_layout_default => 'ডিফল্ট';
@@ -2759,7 +3634,7 @@ class AppLocalizationsAs extends AppLocalizations {
   String get nav_layout_kindle => 'Kindle';
 
   @override
-  String get nav_layout_edge => 'প্রান্ত';
+  String get nav_layout_edge => 'কাষ';
 
   @override
   String get nav_layout_right_and_left => 'সোঁ আৰু বাওঁ';
@@ -2786,183 +3661,172 @@ class AppLocalizationsAs extends AppLocalizations {
   String get reading_time => 'পঢ়াৰ সময়';
 
   @override
-  String average_chapters_per_title(Object title) {
-    return 'প্ৰতিটো শিৰোনামৰ গড় অধ্যায়';
+  String duration_days(int count) {
+    return '$count দিন';
+  }
+
+  @override
+  String duration_hours(int count) {
+    return '$count ঘণ্টা';
+  }
+
+  @override
+  String duration_minutes(int count) {
+    return '$count মিনিট';
+  }
+
+  @override
+  String minutes_seconds(int minutes, int seconds) {
+    return '$minutes মিনিট $seconds ছে.';
   }
 
   @override
   String get read_percentage => 'পঢ়াৰ শতাংশ';
 
   @override
-  String get entries => 'প্ৰৱেশসমূহ';
+  String get watched_percentage => 'চোৱাৰ শতাংশ';
 
   @override
-  String get android_proxy_server_mihon => 'Android Proxy Server (Mihon)';
+  String get entries => 'শিৰোনাম';
+
+  @override
+  String get android_proxy_server_mihon => 'Android প্ৰক্সি চাৰ্ভাৰ (Mihon)';
 
   @override
   String get android_proxy_server_mihon_description =>
-      'Download and configure the proxy server required to use Mihon extensions.';
+      'Mihon এক্সটেনশন ব্যৱহাৰ কৰিবলৈ লগা প্ৰক্সি চাৰ্ভাৰটো ডাউনলোড আৰু কনফিগাৰ কৰক';
 
   @override
-  String get mihon_proxy_server => 'Mihon proxy server';
+  String get mihon_proxy_server => 'Mihon প্ৰক্সি চাৰ্ভাৰ';
 
   @override
   String get extension_server_intro_with_jre =>
-      'Download the proxy server bundle before using Mihon extensions. The bundle includes the JRE and extension server JAR.';
+      'Mihon এক্সটেনশন ব্যৱহাৰ কৰাৰ আগতে প্ৰক্সি চাৰ্ভাৰ বাণ্ডল ডাউনলোড কৰক। বাণ্ডলটোত JRE আৰু এক্সটেনশন চাৰ্ভাৰ JAR থাকে।';
 
   @override
-  String get extension_server_intro_ios =>
-      'Download the proxy server JAR before using Mihon extensions. iOS only needs the extension server JAR.';
+  String get checking_files => 'ফাইল পৰীক্ষা কৰা হৈছে';
 
   @override
-  String get checking_files => 'Checking files';
+  String get files_installed => 'ফাইল ইনষ্টল কৰা আছে';
 
   @override
-  String get files_installed => 'Files installed';
+  String get files_missing => 'ফাইল নাই';
 
   @override
-  String get files_missing => 'Files missing';
+  String get update_files => 'ফাইল আপডেট কৰক';
 
   @override
-  String get update_files => 'Update files';
-
-  @override
-  String get up_to_date => 'Up to date';
-
-  @override
-  String get choose_location => 'Choose location';
-
-  @override
-  String get import_existing_jar => 'Import existing JAR';
+  String get up_to_date => 'আপডেট হৈ আছে';
 
   @override
   String get detect_files_in_selected_folder =>
-      'Detect files in selected folder';
+      'বাছনি কৰা ফ\'ল্ডাৰত ফাইল বিচাৰক';
 
   @override
-  String get preparing_download => 'Preparing download...';
+  String get preparing_download => 'ডাউনলোড সাজু কৰা হৈছে...';
 
   @override
-  String get app_install_location => 'App install location';
+  String get install_location => 'ইনষ্টল কৰা স্থান';
 
   @override
-  String get install_location => 'Install location';
+  String get jre_executable => 'JRE এক্সিকিউটেবল';
 
   @override
-  String get jre_executable => 'JRE executable';
+  String get extension_server_jar => 'এক্সটেনশন চাৰ্ভাৰ JAR';
 
   @override
-  String get extension_server_jar => 'Extension server JAR';
+  String get installed_version => 'ইনষ্টল থকা সংস্কৰণ';
 
   @override
-  String get installed_version => 'Installed version';
+  String get latest_version => 'শেহতীয়া সংস্কৰণ';
 
   @override
-  String get latest_version => 'Latest version';
-
-  @override
-  String get m_extension_server_description =>
-      'Use M-Extension-Server when you need a separate Android device proxy. Set the proxy address here and download the APK from GitHub.';
-
-  @override
-  String get set_proxy_address => 'Set proxy address';
+  String get set_proxy_address => 'প্ৰক্সি ঠিকনা ছেট কৰক';
 
   @override
   String get no_newer_proxy_server_release_available =>
-      'No newer proxy server release is available.';
+      'প্ৰক্সি চাৰ্ভাৰৰ কোনো নতুন সংস্কৰণ নাই।';
 
   @override
   String get could_not_check_proxy_server_updates =>
-      'Could not check for proxy server updates.';
-
-  @override
-  String get no_extension_server_bundle_available_for_this_platform =>
-      'No extension server bundle is available for this platform.';
-
-  @override
-  String failed_to_download_bundle(Object statusCode) {
-    return 'Failed to download bundle ($statusCode).';
-  }
+      'প্ৰক্সি চাৰ্ভাৰৰ আপডেট পৰীক্ষা কৰিব পৰা নগ\'ল।';
 
   @override
   String get downloaded_bundle_missing_expected_files =>
-      'The downloaded bundle does not contain the expected files.';
+      'ডাউনলোড কৰা বাণ্ডলত আশা কৰা ফাইলবোৰ নাই।';
 
   @override
-  String get extension_server_files_ready =>
-      'Extension server files are ready.';
+  String get extension_server_files_ready => 'এক্সটেনশন চাৰ্ভাৰৰ ফাইল সাজু।';
 
   @override
-  String get ios_extension_server_import_hint =>
-      'On iOS the server is installed inside the app sandbox. Use \"Import existing JAR\" to bring in a downloaded file.';
+  String get select_extension_server_folder =>
+      'এক্সটেনশন চাৰ্ভাৰ ফ\'ল্ডাৰ বাছনি কৰক';
 
   @override
-  String get select_extension_server_folder => 'Select extension server folder';
-
-  @override
-  String get selected_folder_does_not_exist =>
-      'The selected folder does not exist.';
+  String get selected_folder_does_not_exist => 'বাছনি কৰা ফ\'ল্ডাৰটো নাই।';
 
   @override
   String get no_extension_server_files_found_in_selected_folder =>
-      'No extension server files were found in the selected folder.';
+      'বাছনি কৰা ফ\'ল্ডাৰত কোনো এক্সটেনশন চাৰ্ভাৰ ফাইল পোৱা নগ\'ল।';
 
   @override
   String get extension_server_files_linked =>
-      'Extension server files were linked.';
+      'এক্সটেনশন চাৰ্ভাৰৰ ফাইল সংযুক্ত হ\'ল।';
 
   @override
-  String get select_extension_server_jar => 'Select extension server JAR';
-
-  @override
-  String get selected_file_could_not_be_accessed =>
-      'The selected file could not be accessed.';
-
-  @override
-  String get extension_server_jar_imported =>
-      'Extension server JAR was imported.';
-
-  @override
-  String get could_not_launch_apk_bridge_page =>
-      'Could not launch the M-Extension-Server page.';
+  String get extension_server_action_failed =>
+      'সেয়া নহ\'ল। আপোনাৰ সংযোগ আৰু ফ\'ল্ডাৰত লিখিব পাৰিনে পৰীক্ষা কৰি পুনৰ চেষ্টা কৰক।';
 
   @override
   String get proxy_server_ip_hint =>
-      'Server IP (e.g., 10.0.0.5 or https://example.com)';
+      'চাৰ্ভাৰ IP (যেনে, 10.0.0.5 বা https://example.com)';
 
   @override
-  String get not_configured => 'Not configured';
-
-  @override
-  String get zero_interpreter => 'Zero দোভাষী';
-
-  @override
-  String get zero_interpreter_description =>
-      'Zero দোভাষী চাৰ্ভাৰ স্বয়ংক্ৰিয় বা মেনুৱেল নিয়ন্ত্ৰণ কৰক।';
-
-  @override
-  String get start_server_on_launch => 'আৰম্ভণিতে চাৰ্ভাৰ চলাওক';
-
-  @override
-  String get runtime_status => 'ৰানটাইম স্থিতি';
-
-  @override
-  String get running => 'চলমান';
-
-  @override
-  String get stopped => 'বন্ধ';
-
-  @override
-  String get start => 'আৰম্ভ';
+  String get not_configured => 'কনফিগাৰ কৰা হোৱা নাই';
 
   @override
   String get stop => 'বন্ধ কৰক';
 
   @override
-  String get webview => 'Webview';
+  String get webview => 'ৱেব ভিউ';
 
   @override
-  String get tts => 'পাঠ্য-থেকে-বক্তৃতা';
+  String get website => 'ৱেবছাইট';
+
+  @override
+  String get sort_and_display => 'শাৰী কৰক আৰু প্ৰদৰ্শন';
+
+  @override
+  String get groups => 'গ্ৰুপ';
+
+  @override
+  String go_to_number(String number) {
+    return '$numberলৈ যাওক';
+  }
+
+  @override
+  String get go_to_chapter => 'অধ্যায়লৈ যাওক';
+
+  @override
+  String get go_to_episode => 'খণ্ডলৈ যাওক';
+
+  @override
+  String get number_word => 'নম্বৰ';
+
+  @override
+  String get go => 'যাওক';
+
+  @override
+  String get not_installed => 'ইনষ্টল কৰা নাই';
+
+  @override
+  String get read_more => 'অধিক';
+
+  @override
+  String get read_less => 'কম';
+
+  @override
+  String get tts => 'ডাঙৰকৈ পঢ়া';
 
   @override
   String get tts_speed => 'গতি';
@@ -2971,25 +3835,99 @@ class AppLocalizationsAs extends AppLocalizations {
   String get tts_pitch => 'পিচ';
 
   @override
+  String get tts_read_on => 'পৰৱৰ্তী অধ্যায়লৈও পঢ়ি যাওক';
+
+  @override
   String get tts_language => 'ভাষা';
 
   @override
-  String get tts_voice => 'কণ্ঠস্বর';
+  String get tts_stop => 'বন্ধ কৰক';
 
   @override
-  String get tts_stop => 'বন্ধ করুন';
+  String get tts_play => 'চলাওক';
 
   @override
-  String get tts_play => 'চালান';
+  String get tts_pause => 'ৰখাওক';
 
   @override
-  String get tts_pause => 'বিরাম';
+  String get tts_previous => 'আগৰ বাক্য';
 
   @override
-  String get tts_previous => 'আগের অনুচ্ছেদ';
+  String get tts_next => 'পৰৱৰ্তী বাক্য';
 
   @override
-  String get tts_next => 'পরবর্তী অনুচ্ছেদ';
+  String tts_error(String message) {
+    return 'ডাঙৰকৈ পঢ়া বিফল: $message';
+  }
+
+  @override
+  String book_gloss_download(String size) {
+    return 'শব্দৰ অৰ্থৰ বাবে অভিধান ডাউনলোড কৰক ($size)';
+  }
+
+  @override
+  String get story_so_far => 'এতিয়ালৈকে কাহিনী';
+
+  @override
+  String get bar_story => 'কাহিনী';
+
+  @override
+  String get story_who => 'এওঁ কোন?';
+
+  @override
+  String story_up_to_chapter(String chapter) {
+    return 'অধ্যায় $chapterলৈকে';
+  }
+
+  @override
+  String story_first_seen(String chapter) {
+    return 'প্ৰথমবাৰ অধ্যায় $chapterত দেখা গৈছিল';
+  }
+
+  @override
+  String get story_up_to_page => 'এই পৃষ্ঠালৈকে';
+
+  @override
+  String story_last_read(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: 'শেষবাৰ $weeks সপ্তাহ আগতে পঢ়া হৈছিল',
+      one: 'শেষবাৰ $weeks সপ্তাহ আগতে পঢ়া হৈছিল',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get story_all_places => 'সকলো ঠাই';
+
+  @override
+  String get story_ask_more => 'আৰু সোধক';
+
+  @override
+  String get story_longer => 'দীঘলকৈ';
+
+  @override
+  String get story_nothing => 'এই পৃষ্ঠালৈকে ভিত্তি কৰিবলৈ কোনো পাঠ নাই';
+
+  @override
+  String story_sent(String service) {
+    return '$service এ এই পৃষ্ঠালৈকে কিতাপখনৰ কিছু অংশ, ইয়াৰ শিৰোনাম আৰু লেখক, আৰু আপোনাৰ প্ৰশ্ন পায়।';
+  }
+
+  @override
+  String get story_sent_free =>
+      'Google এ বিনামূলীয়া কীৰে পঠিওৱাখিনি নিজৰ সামগ্ৰী উন্নত কৰিবলৈ ব্যৱহাৰ কৰিব পাৰে।';
+
+  @override
+  String get tts_dialogue_voice => 'কথোপকথনৰ কণ্ঠ';
+
+  @override
+  String get tts_dialogue_voice_info =>
+      'উদ্ধৃতি চিনৰ ভিতৰত থকা অংশৰ বাবে আন এটা কণ্ঠ';
+
+  @override
+  String get tts_dialogue_voice_off => 'এটা মাতেই সকলো পঢ়ে';
 
   @override
   String tts_paragraph_progress(Object current, Object total) {
@@ -2997,42 +3935,149 @@ class AppLocalizationsAs extends AppLocalizations {
   }
 
   @override
-  String get tts_settings => 'TTS সেটিংস';
-
-  @override
   String get tts_default => 'ডিফল্ট';
 
   @override
-  String get webtoon_disable_zoom_out => 'Webtoon disable zoom out';
+  String get tts_azure => 'Azure কণ্ঠ';
 
   @override
-  String get webtoon_double_tap_zoom_enabled => 'Webtoon double tap zoom';
+  String get tts_azure_about =>
+      'আপোনাৰ নিজৰ বিনামূলীয়া কীৰে Ava, Andrew, 晓晓 আৰু 云希 ৰ দৰে স্বাভাৱিক কণ্ঠ';
 
   @override
-  String get navigate_to_pan => 'Navigate to pan';
+  String get tts_azure_key => 'স্পীচ কী';
+
+  @override
+  String get tts_azure_region => 'অঞ্চল';
+
+  @override
+  String get tts_azure_check => 'পৰীক্ষা কৰক';
+
+  @override
+  String tts_azure_ok(int count) {
+    return 'কীটোৱে কাম কৰে: $countটা কণ্ঠ উপলব্ধ।';
+  }
+
+  @override
+  String tts_azure_usage(String used) {
+    return 'এই মাহত: 500,000 বিনামূলীয়া আখৰৰ $usedটা';
+  }
+
+  @override
+  String get tts_azure_help =>
+      'Azure পৰ্টেলত এটা Speech ৰিছ\'ৰ্ছ সৃষ্টি কৰক; ইয়াৰ বিনামূলীয়া F0 টিয়াৰত মাহে 500,000 আখৰ পোৱা যায়।';
+
+  @override
+  String tts_azure_fallback(String message) {
+    return 'Azure ৰ কণ্ঠ উপলব্ধ নহয়, সেয়ে ছিষ্টেমৰ কণ্ঠই পঢ়িছে: $message';
+  }
+
+  @override
+  String get azure_fail_key =>
+      'Azure Speech এ কীটো নাকচ কৰিলে। কী আৰু অঞ্চল পৰীক্ষা কৰক।';
+
+  @override
+  String get azure_fail_refused =>
+      'Azure Speech এ অনুৰোধটো নাকচ কৰিলে: কাৰণটো হ\'ল কী, অঞ্চল বা মাহটোৰ বিনামূলীয়া আখৰ।';
+
+  @override
+  String get azure_fail_limit => 'Azure Speech ৰ কোটা বা হাৰৰ সীমা পূৰ্ণ হ\'ল।';
+
+  @override
+  String get azure_fail_voice =>
+      'Azure Speech এ অনুৰোধটো গ্ৰহণ নকৰিলে; কণ্ঠটো এই অঞ্চলত আছে নে পৰীক্ষা কৰক।';
+
+  @override
+  String get azure_fail_timeout => 'Azure Speech ৰ সময় উকলি গ\'ল।';
+
+  @override
+  String get azure_fail_network =>
+      'Azure Speech লৈ সংযোগ কৰিব পৰা নগ\'ল। সংযোগ আৰু অঞ্চল পৰীক্ষা কৰক।';
+
+  @override
+  String azure_fail_other(String reason) {
+    return 'Azure Speech বিফল হ\'ল: $reason';
+  }
+
+  @override
+  String get azure_fail_list =>
+      'Azure Speech এ পঢ়িব নোৱাৰা তালিকা এখন পঠিয়ালে।';
+
+  @override
+  String get azure_fail_no_audio => 'Azure Speech এ কোনো অডিঅ\' নপঠিয়ালে।';
+
+  @override
+  String get azure_fail_key_removed => 'Azure Speech ৰ কীটো আঁতৰোৱা হ\'ল।';
+
+  @override
+  String get tts_fail_refused => 'ছিষ্টেমে পাঠটো গ্ৰহণ নকৰিলে।';
+
+  @override
+  String get tts_fail_no_voice => 'এই ডিভাইচত কোনো কণ্ঠ ইনষ্টল কৰা নাই।';
+
+  @override
+  String tts_fail_keep_audio(String reason) {
+    return 'অডিঅ\' ৰাখিব পৰা নগ\'ল: $reason';
+  }
+
+  @override
+  String get tts_fail_read_audio => 'অডিঅ\' পঢ়িব পৰা নগ\'ল।';
+
+  @override
+  String tts_fail_play_audio(String reason) {
+    return 'অডিঅ\' চলাব পৰা নগ\'ল: $reason';
+  }
+
+  @override
+  String no_images_in_folder(String path) {
+    return 'ফ\'ল্ডাৰত কোনো ছবি নাই: $path';
+  }
+
+  @override
+  String no_images_in_archive(String path) {
+    return 'আৰ্কাইভত কোনো ছবি নাই: $path';
+  }
+
+  @override
+  String get book_not_a_book => 'এইটো কিতাপৰ ফাইল নহয়';
+
+  @override
+  String get book_no_package => 'পেকেজ নথি নাই';
+
+  @override
+  String book_part_unreadable(String part) {
+    return '$part পঢ়িব নোৱাৰি';
+  }
+
+  @override
+  String image_not_loaded(String name) {
+    return 'ছবি লোড নহ\'ল: $name';
+  }
+
+  @override
+  String get webtoon_disable_zoom_out => 'দীঘল ষ্ট্ৰিপত জুম আউট বন্ধ';
+
+  @override
+  String get webtoon_double_tap_zoom_enabled => 'ৱেবটুনত ডাবল টেপ জুম';
+
+  @override
+  String get navigate_to_pan => 'লুটিওৱাৰ আগতে জুম কৰা পৃষ্ঠা সৰাওক';
 
   @override
   String get navigate_to_pan_subtitle =>
-      'Move zoomed image before turning page';
+      'পৃষ্ঠা লুটিয়ালে প্ৰথমে জুম কৰা পৃষ্ঠাখনত আগবাঢ়ে';
 
   @override
-  String get split_wide_pages => 'Split wide pages';
+  String get split_wide_pages => 'বহল পৃষ্ঠা ভাগ কৰক';
 
   @override
-  String get split_tall_images => 'দীঘল ছবি ভাগ কৰক';
+  String get dual_page_invert => 'কটা আধা পৃষ্ঠা ওলোটাওক';
 
   @override
-  String get split_tall_images_subtitle =>
-      'ৱেবটুন: অতি দীঘল ছবি টুকুৰা টুকুৰকৈ দেখুৱাওক, কম মেমৰি ব্যৱহাৰৰ বাবে এবাৰে এটাকৈ ডিকোড কৰা হয়। \'সীমা কাটক\'ৰ সৈতে নহয়।';
+  String get dual_page_rotate_to_fit => 'খাপ খুৱাবলৈ ঘূৰাওক';
 
   @override
-  String get dual_page_invert => 'Invert cut half pages';
-
-  @override
-  String get dual_page_rotate_to_fit => 'Rotate to fit';
-
-  @override
-  String get dual_page_rotate_to_fit_invert => 'Invert rotation direction';
+  String get dual_page_rotate_to_fit_invert => 'ঘূৰোৱাৰ দিশ ওলোটাওক';
 
   @override
   String get double_page_single_first_page => 'প্ৰথম পৃষ্ঠা একক';
@@ -3049,131 +4094,133 @@ class AppLocalizationsAs extends AppLocalizations {
       'লেণ্ডস্কেপ ম\'ডত স্বয়ংক্ৰিয়ভাৱে দুটা পৃষ্ঠাৰ ম\'ডলৈ সলনি কৰক';
 
   @override
-  String get landscape_zoom => 'Automatic landscape zoom';
+  String get landscape_zoom => 'লেণ্ডস্কেপত স্বয়ংক্ৰিয় জুম';
 
   @override
-  String get zoom_start_position => 'Zoom start position';
+  String get zoom_start_position => 'জুম আৰম্ভ হোৱা স্থান';
 
   @override
-  String get zoom_start_left => 'Left';
+  String get zoom_start_left => 'বাওঁফালে';
 
   @override
-  String get zoom_start_right => 'Right';
+  String get zoom_start_right => 'সোঁফালে';
 
   @override
-  String get zoom_start_center => 'Center';
+  String get zoom_start_center => 'মাজত';
 
   @override
-  String get automatic_background => 'Automatic background';
+  String get tapping_inversion => 'টেপ জ\'ন ওলোটোৱা';
 
   @override
-  String get tapping_inversion => 'Tapping Inversion';
+  String get tapping_inversion_none => 'নাই';
 
   @override
-  String get tapping_inversion_none => 'None';
+  String get tapping_inversion_horizontal => 'অনুভূমিক';
 
   @override
-  String get tapping_inversion_horizontal => 'Horizontal';
+  String get tapping_inversion_vertical => 'উলম্ব';
 
   @override
-  String get tapping_inversion_vertical => 'Vertical';
+  String get tapping_inversion_both => 'দুয়োটা';
 
   @override
-  String get tapping_inversion_both => 'Both';
+  String get flash_on_page_change => 'পৃষ্ঠা সলনিত ফ্লেশ্ব';
 
   @override
-  String get flash_on_page_change => 'Flash on page change';
+  String get flash_on_page_change_subtitle =>
+      'AMOLED স্ক্ৰীনত ছবি ৰৈ যোৱা ৰোধ কৰে';
 
   @override
-  String get flash_on_page_change_subtitle => 'AMOLED anti-retention helper';
+  String get flash_color => 'ফ্লেশ্বৰ ৰং';
 
   @override
-  String get flash_color => 'Flash Color';
+  String get flash_color_black => 'ক\'লা';
 
   @override
-  String get flash_color_black => 'Black';
+  String get flash_color_white => 'বগা';
 
   @override
-  String get flash_color_white => 'White';
+  String get flash_color_white_black => 'বগা আৰু ক\'লা';
 
   @override
-  String get flash_color_white_black => 'White & Black';
+  String get show_navigation_overlay_on_start => 'আৰম্ভণিত টেপ জ\'ন দেখুৱাওক';
 
   @override
-  String flash_interval(String n) {
-    return 'Flash Interval: $n pages';
-  }
+  String get reader_hide_threshold => 'নিয়ন্ত্ৰণ লুকুওৱা স্ক্ৰ\'লৰ পৰিমাণ';
 
   @override
-  String flash_duration(String n) {
-    return 'Flash Duration: $n ms';
-  }
+  String get reader_hide_threshold_highest => 'আটাইতকৈ কম (5 px)';
 
   @override
-  String get show_navigation_overlay_on_start =>
-      'Show Navigation Overlay on startup';
+  String get reader_hide_threshold_high => 'কম (13 px)';
 
   @override
-  String get reader_hide_threshold => 'Reader Hide Threshold';
+  String get reader_hide_threshold_low => 'বেছি (31 px)';
 
   @override
-  String get reader_hide_threshold_highest => 'Highest (5 px)';
+  String get reader_hide_threshold_lowest => 'আটাইতকৈ বেছি (47 px)';
 
   @override
-  String get reader_hide_threshold_high => 'High (13 px)';
+  String get error_no_pages_available => 'ত্ৰুটি: কোনো পৃষ্ঠা উপলব্ধ নাই';
 
   @override
-  String get reader_hide_threshold_low => 'Low (31 px)';
+  String get app_ui_scale => 'পাঠৰ আকাৰ';
 
   @override
-  String get reader_hide_threshold_lowest => 'Lowest (47 px)';
+  String get app_ui_scale_subtitle => 'পাঠ, বুটাম আৰু আইকন ডাঙৰ বা সৰু কৰে';
 
   @override
-  String get error_no_pages_available => 'Error: no pages available';
-
-  @override
-  String get app_ui_scale => 'ইন্টারফেস স্কেল';
-
-  @override
-  String get app_ui_scale_subtitle =>
-      'আপনার স্ক্রীন এবং দেখার দূরত্বের সাথে মানানসই করতে ইন্টারফেসটি বড় বা ছোট করুন।';
-
-  @override
-  String get allow_concurrent_downloads => 'একযোগে ডাউনলোড অনুমতি দিন';
+  String get allow_concurrent_downloads => 'একেলগে ডাউনলোডৰ অনুমতি দিয়ক';
 
   @override
   String get allow_concurrent_downloads_subtitle =>
-      'বিভিন্ন উত্স থেকে একই সাথে ডাউনলোড করুন। একটি একক উত্স এখনও এক সময়ে একটি অধ্যায় ডাউনলোড করে তাই এটি অপ্রতিরোধ্য নয়। সর্বত্র একবারে ডাউনলোড করতে বন্ধ করুন।';
+      'একেলগে কেইবাটাও উৎসৰ পৰা ডাউনলোড কৰক। প্ৰতিটো উৎসৰ পৰা তথাপি এবাৰত এটা অধ্যায়হে আহে।';
 
   @override
-  String get download_delay => 'ডাউনলোড বিলম্ব';
+  String get download_delay => 'ডাউনলোডৰ বিৰতি';
 
   @override
   String get download_delay_subtitle =>
-      'বন্ধ। উত্সগুলির উপর আরও নম্র হতে অধ্যায়গুলির মধ্যে র্যান্ডম জিটার সহ একটি অপেক্ষা যোগ করুন।';
+      'অফ। উৎসবোৰৰ ওপৰত চাপ কমাবলৈ অধ্যায়বোৰৰ মাজত অনিয়মিত দৈৰ্ঘ্যৰ অপেক্ষা যোগ কৰক।';
 
   @override
-  String get save_search => 'অনুসন্ধান সংরক্ষণ করুন';
+  String get save_search => 'সন্ধান সংৰক্ষণ কৰক';
 
   @override
-  String get saved_searches => 'সংরক্ষিত অনুসন্ধান';
+  String get saved_searches => 'সংৰক্ষিত সন্ধান';
 
   @override
   String get enter_search_to_save_first =>
-      'প্রথম সংরক্ষণ করতে একটি অনুসন্ধান লিখুন';
+      'সংৰক্ষণ কৰিবলৈ প্ৰথমে এটা সন্ধান লিখক';
 
   @override
   String get no_saved_searches =>
-      'এই উত্সের জন্য এখনও কোনও সংরক্ষিত অনুসন্ধান নেই।\nএকটি অনুসন্ধান চালান, তারপরে \"অনুসন্ধান সংরক্ষণ করুন\" বেছে নিন।';
+      'এই উৎসৰ বাবে এতিয়াও কোনো সংৰক্ষিত সন্ধান নাই।\nএটা সন্ধান কৰক, তাৰ পিছত \"সন্ধান সংৰক্ষণ কৰক\" বাছনি কৰক।';
 
   @override
-  String get source => 'উত্স';
+  String get source => 'উৎস';
 
   @override
   String get something_went_wrong => 'কিবা ভুল হ\'ল';
 
   @override
-  String get startup_failed => 'Mangayomi আৰম্ভ হ\'ব নোৱাৰিলে';
+  String get failed_offline => 'ইণ্টাৰনেট সংযোগ নাই';
+
+  @override
+  String get failed_offline_advice =>
+      'আপুনি পুনৰ সংযুক্ত হ\'লে ই নিজে নিজে ল\'ড হ\'ব।';
+
+  @override
+  String failed_not_answering(String name) {
+    return '$nameএ সঁহাৰি দিয়া নাই';
+  }
+
+  @override
+  String get failed_not_answering_advice =>
+      'ই কিছু সময়ৰ বাবে বন্ধ থাকিব পাৰে। এই ডিভাইচত কোনো সমস্যা নাই।';
+
+  @override
+  String get startup_failed => 'Tabiyomi আৰম্ভ হ\'ব নোৱাৰিলে';
 
   @override
   String sources_with_no_results(int count) {
@@ -3181,38 +4228,127 @@ class AppLocalizationsAs extends AppLocalizations {
       count,
       locale: localeName,
       other: '$countটা উৎসত কোনো ফলাফল নাই',
-      one: '১টা উৎসত কোনো ফলাফল নাই',
+      one: '$countটা উৎসত কোনো ফলাফল নাই',
     );
     return '$_temp0';
   }
 
   @override
-  String get import_mode_title => 'ইয়াক কেনেকৈ আমদানি কৰিব?';
+  String sources_not_loaded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা উৎস লোড নহ\'ল',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sources_answered(int done, int total) {
+    return '$totalৰ ভিতৰত $doneটাই উত্তৰ দিলে';
+  }
+
+  @override
+  String get no_titles_match => 'কোনো শিৰোনাম নিমিলে';
+
+  @override
+  String get search_by_hand => 'নিজে বিচাৰক';
+
+  @override
+  String get change_try_another_name => 'আন এটা নাম চেষ্টা কৰক';
+
+  @override
+  String change_other_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা উৎসত আন শিৰোনাম পোৱা গ’ল',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String change_searching(String name, int count) {
+    return '$name আৰু $countটাই এতিয়াও বিচাৰি আছে';
+  }
+
+  @override
+  String change_searching_one(String name) {
+    return '$name এতিয়াও বিচাৰি আছে';
+  }
+
+  @override
+  String change_newest(String date) {
+    return 'নতুনতম $date';
+  }
+
+  @override
+  String change_and(String list, String last) {
+    return '$list আৰু $last';
+  }
+
+  @override
+  String change_only(String ranges) {
+    return 'কেৱল $ranges';
+  }
+
+  @override
+  String change_lacks_episode(String number) {
+    return 'খণ্ড $number নাই';
+  }
+
+  @override
+  String change_lacks_chapter(String number) {
+    return 'অধ্যায় $number নাই';
+  }
+
+  @override
+  String change_has_episode(String number) {
+    return 'আপোনাৰ খণ্ড $number আছে';
+  }
+
+  @override
+  String change_has_chapter(String number) {
+    return 'আপোনাৰ অধ্যায় $number আছে';
+  }
+
+  @override
+  String change_at_episode(String number) {
+    return 'আপুনি খণ্ড $numberত আছে';
+  }
+
+  @override
+  String change_at_chapter(String number) {
+    return 'আপুনি অধ্যায় $numberত আছে';
+  }
+
+  @override
+  String get import_mode_title => 'ইয়াক কেনেকৈ ইমপৰ্ট কৰিব?';
 
   @override
   String get import_mode_message =>
-      'বেকআপটো বৰ্তমানৰ লাইব্ৰেৰীত একত্ৰিত কৰক বা সলনি কৰক।';
+      'এই বেকআপটো আপোনাৰ বৰ্তমান পুথিভঁৰালত মিলাওক, বা ইয়াৰে গোটেই পুথিভঁৰাল সলনি কৰক।';
 
   @override
   String get import_mode_keep_existing => 'একত্ৰিত কৰক';
 
   @override
   String get import_mode_keep_existing_subtitle =>
-      'নতুন শৃংখলা যোগ কৰে আৰু পুৰণি আপডেট কৰে।';
+      'নতুন ছিৰিজ যোগ কৰে আৰু মিল থকাবোৰ আপডেট কৰে। আপোনাৰ বৰ্তমান পুথিভঁৰালৰ পৰা একো আঁতৰোৱা নহয়, আৰু ছেটিং আৰু এক্সটেনশন যেনেকৈ আছে তেনেকৈ থাকে।';
 
   @override
   String get import_mode_replace => 'সলনি কৰক';
 
   @override
   String get import_mode_replace_subtitle =>
-      'বৰ্তমানৰ লাইব্ৰেৰী ডিলিট কৰি এই বেকআপেৰে সলনি কৰে।';
+      'বৰ্তমানৰ পুথিভঁৰাল ডিলিট কৰি এই বেকআপেৰে সলনি কৰে';
 
   @override
-  String get replace_summary_title => 'লাইব্ৰেৰী সলনি কৰিবলৈ সাজু';
+  String get replace_summary_title => 'পুথিভঁৰাল সলনি কৰিবলৈ সাজু';
 
   @override
   String replace_summary_message(Object currentCount, Object backupCount) {
-    return 'ই বৰ্তমানৰ $currentCount টা শৃংখলা ডিলিট কৰি $backupCount টাৰে সলনি কৰিব।';
+    return 'ই আপোনাৰ বৰ্তমানৰ গোটেই পুথিভঁৰাল ($currentCountটা ছিৰিজ) মচি এই বেকআপৰ $backupCountটা ছিৰিজেৰে সলনি কৰে। কেৱল ৰ\'ল বেক কৰিহে ঘূৰাব পাৰি।';
   }
 
   @override
@@ -3220,7 +4356,7 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String replace_result_message(Object count) {
-    return 'লাইব্ৰেৰী $count টা শৃংখলাৰে সলনি কৰা হ\'ল।';
+    return 'আপোনাৰ পুথিভঁৰাল এই বেকআপৰ $countটা ছিৰিজেৰে সলনি কৰা হ\'ল।';
   }
 
   @override
@@ -3228,86 +4364,139 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get category_conflict_message =>
-      'বেকআপত এনে শ্ৰেণী আছে যি ইতিমধ্যে আছে।';
-
-  @override
-  String get category_conflict_keep => 'ৰাখক — একত্ৰিত কৰক';
-
-  @override
-  String get category_conflict_delete => 'মচক — শ্ৰেণীহীন কৰি ৰাখক';
+      'বেকআপত এনে শ্ৰেণী আছে যিবোৰ আপোনাৰ ইতিমধ্যে আছে। টিক দিয়াবোৰে বেকআপৰ শিৰোনামবোৰ লয়; বাকীবোৰৰ শিৰোনাম শ্ৰেণী নোহোৱাকৈ আহিব।';
 
   @override
   String get source_conflict_title => 'উৎস পোৱা নগ\'ল';
 
   @override
   String get source_conflict_message =>
-      'কিছুমান উৎসৰ এক্সটেনচন ইনষ্টল কৰা নাই।';
+      'বেকআপৰ এই উৎসবোৰ কোনো ইনষ্টল কৰা এক্সটেনশনৰ সৈতে নিমিলে। মূল নামটো ৰাখক (কাম কৰা উৎস নোহোৱাকৈ ইমপৰ্ট হ\'ব), বা এই ছিৰিজবোৰ আপডেট হ\'ব পৰাকৈ ইনষ্টল কৰা এটা এক্সটেনশনলৈ স্থানান্তৰ কৰক।';
 
   @override
   String get source_conflict_keep => 'মূল নাম ৰাখক';
 
   @override
-  String get import_summary_title => 'আমদানি কৰিবলৈ সাজু';
+  String get import_summary_title => 'ইমপৰ্ট কৰিবলৈ সাজু';
 
   @override
   String import_summary_message(
     Object newSeries,
     Object updatedSeries,
-    Object newChapters,
+    num newChapters,
   ) {
-    return '$newSeries নতুন শৃংখলা, $updatedSeries আপডেট আৰু $newChapters নতুন অধ্যায় যোগ হ\'ব।';
+    String _temp0 = intl.Intl.pluralLogic(
+      newChapters,
+      locale: localeName,
+      other: '$newChaptersটা নতুন অধ্যায়',
+      one: '$newChaptersটা নতুন অধ্যায়',
+    );
+    return '$newSeriesটা নতুন ছিৰিজ, $updatedSeriesটা বৰ্তমান ছিৰিজ আপডেট হ\'ব, আৰু $_temp0 যোগ হ\'ব। আপোনাৰ পুথিভঁৰালৰ পৰা একো আঁতৰোৱা নহ\'ব।';
   }
 
   @override
-  String get import_summary_confirm => 'আমদানি কৰক';
+  String get import_summary_confirm => 'ইমপৰ্ট কৰক';
+
+  @override
+  String restore_preview_kinds(Object manga, Object anime, num novels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      novels,
+      locale: localeName,
+      other: '$novelsখন উপন্যাস',
+      one: '$novelsখন উপন্যাস',
+    );
+    return 'এই বেকআপত $manga মাংগা, $anime এনিমে, $_temp0 আছে।';
+  }
+
+  @override
+  String restore_preview_local_books(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countখন স্থানীয় কিতাপ',
+      one: '$countখন স্থানীয় কিতাপ',
+    );
+    return '$_temp0।';
+  }
+
+  @override
+  String restore_preview_local_folders(num count, Object folders) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countখন স্থানীয় কিতাপ',
+      one: '$countখন স্থানীয় কিতাপ',
+    );
+    return '$_temp0; ইয়াত ছেট আপ নকৰা ফ\'ল্ডাৰ: $folders।';
+  }
 
   @override
   String import_result_message(
     Object newSeries,
     Object updatedSeries,
-    Object newChapters,
+    num newChapters,
   ) {
-    return '$newSeries নতুন শৃংখলা আমদানি, $updatedSeries আপডেট, $newChapters অধ্যায় যোগ হ\'ল।';
+    String _temp0 = intl.Intl.pluralLogic(
+      newChapters,
+      locale: localeName,
+      other: '$newChaptersটা নতুন অধ্যায়',
+      one: '$newChaptersটা নতুন অধ্যায়',
+    );
+    return '$newSeriesটা নতুন ছিৰিজ ইমপৰ্ট হ\'ল, $updatedSeriesটা বৰ্তমানৰ আপডেট হ\'ল, $_temp0 যোগ হ\'ল।';
   }
 
   @override
-  String get roll_back => 'পূৰ্বাবস্থালৈ নিয়ক';
+  String get roll_back => 'ৰ\'ল বেক কৰক';
 
   @override
   String get roll_back_confirm_message =>
-      'এই পৰিৱৰ্তনৰ ঠিক আগৰ সুৰক্ষিত স্ন্যাপশ্বটলৈ লাইব্ৰেৰী ঘূৰাই আনে।';
+      'এই সলনিৰ ঠিক আগতে লোৱা সুৰক্ষা স্নেপশ্বটলৈ আপোনাৰ পুথিভঁৰাল ঘূৰাই আনে, আৰু ই কৰা সকলো সলনি বাতিল হয়।';
 
   @override
-  String get roll_back_done => 'পূৰ্বৰ অৱস্থালৈ ঘূৰাই অনা হ\'ল।';
+  String get restore_without_safety_copy_title => 'কোনো সুৰক্ষা কপি নাই';
 
   @override
-  String get restoring_backup => 'লাইব্ৰেৰী পুনৰুদ্ধাৰ কৰা হৈছে…';
+  String restore_without_safety_copy_message(String reason) {
+    return 'আপোনাৰ বৰ্তমান পুথিভঁৰাল সংৰক্ষণ কৰিব পৰা নগ\'ল ($reason), সেয়ে এই পুনৰুদ্ধাৰ ঘূৰাই নিব নোৱাৰিব। তথাপি পুনৰুদ্ধাৰ কৰিবনে?';
+  }
 
   @override
-  String get roll_back_last_change => 'শেষ পৰিৱৰ্তন বাতিল কৰক';
+  String get restore_without_safety_copy_confirm => 'তথাপি কৰক';
+
+  @override
+  String get roll_back_done => 'সলনিৰ আগৰ স্নেপশ্বটলৈ ৰ\'ল বেক কৰা হ\'ল।';
+
+  @override
+  String get roll_back_undo_description => 'ৰ\'ল বেক কৰাৰ আগতে';
+
+  @override
+  String get restoring_backup => 'পুথিভঁৰাল পুনৰুদ্ধাৰ কৰা হৈছে…';
+
+  @override
+  String get roll_back_last_change => 'শেষ সলনি ৰ\'ল বেক কৰক';
 
   @override
   String roll_back_last_change_subtitle(Object date, Object description) {
-    return '$date ৰ স্ন্যাপশ্বট — $description';
+    return 'স্ন্যাপশ্বট: $date — $description';
   }
 
   @override
   String roll_back_available_count(Object count) {
-    return '$count টা শেহতীয়া পৰিৱৰ্তন ঘূৰাই আনিবলৈ উপলব্ধ';
+    return 'ৰ\'ল বেক কৰিবলৈ $countটা শেহতীয়া সলনি আছে';
   }
 
   @override
-  String get delete_source_title => 'উৎস আৰু ইয়াৰ মাংগা মচক';
+  String get delete_source_title => 'উৎস আৰু ইয়াৰ শিৰোনাম মচক';
 
   @override
   String get delete_source_subtitle =>
-      'এটা উৎস বাছক আৰু তাৰ সকলো মাংগা, অধ্যায়, ডাউনল\'ড আৰু ইতিহাস মচক।';
+      'এটা উৎস বাছনি কৰি পুথিভঁৰালত থকা ইয়াৰ সকলো শিৰোনাম, সেইবোৰৰ অধ্যায়, ডাউনলোড, ইতিহাস আৰু ট্ৰেকিংসহ আঁতৰাওক';
 
   @override
   String get delete_source_pick_title => 'মচিবলগীয়া উৎস বাছক';
 
   @override
-  String get delete_source_empty => 'লাইব্ৰেৰীত কোনো উৎস পোৱা নগ\'ল।';
+  String get delete_source_empty => 'পুথিভঁৰালত কোনো উৎস পোৱা নগ\'ল।';
 
   @override
   String delete_source_confirm_title(Object sourceName) {
@@ -3317,68 +4506,113 @@ class AppLocalizationsAs extends AppLocalizations {
   @override
   String delete_source_confirm_message(
     Object mangaCount,
-    Object chapterCount,
-    Object historyCount,
-    Object updateCount,
+    num chapterCount,
+    num historyCount,
+    num updateCount,
   ) {
-    return 'ই স্থায়ীভাৱে $mangaCount মাংগা, $chapterCount অধ্যায় আৰু $historyCount ইতিহাস মচি পেলাব।';
+    String _temp0 = intl.Intl.pluralLogic(
+      chapterCount,
+      locale: localeName,
+      other: '$chapterCountটা অধ্যায়',
+      one: '$chapterCountটা অধ্যায়',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      historyCount,
+      locale: localeName,
+      other: '$historyCountটা ইতিহাস প্ৰৱিষ্টি',
+      one: '$historyCountটা ইতিহাস প্ৰৱিষ্টি',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      updateCount,
+      locale: localeName,
+      other: '$updateCountটা আপডেট প্ৰৱিষ্টি',
+      one: '$updateCountটা আপডেট প্ৰৱিষ্টি',
+    );
+    return 'ই $mangaCountটা শিৰোনাম, $_temp0, $_temp1 আৰু $_temp2 স্থায়ীভাৱে মচিব। ট্ৰেকিং লিংকবোৰ থাকিব। ৰ\'ল বেকৰ বাহিৰে ইয়াক ঘূৰাই নিব নোৱাৰি।';
+  }
+
+  @override
+  String delete_source_confirm_message_episodes(
+    Object mangaCount,
+    num chapterCount,
+    num historyCount,
+    num updateCount,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      chapterCount,
+      locale: localeName,
+      other: '$chapterCountটা খণ্ড',
+      one: '$chapterCountটা খণ্ড',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      historyCount,
+      locale: localeName,
+      other: '$historyCountটা ইতিহাস প্ৰৱিষ্টি',
+      one: '$historyCountটা ইতিহাস প্ৰৱিষ্টি',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      updateCount,
+      locale: localeName,
+      other: '$updateCountটা আপডেট প্ৰৱিষ্টি',
+      one: '$updateCountটা আপডেট প্ৰৱিষ্টি',
+    );
+    return 'ই $mangaCountটা শিৰোনাম, $_temp0, $_temp1 আৰু $_temp2 স্থায়ীভাৱে মচিব। ট্ৰেকিং লিংকবোৰ থাকিব। ৰ\'ল বেকৰ বাহিৰে ইয়াক ঘূৰাই নিব নোৱাৰি।';
   }
 
   @override
   String get delete_source_also_remove_extension =>
-      'ইনষ্টল কৰা এক্সটেনচনো আঁতৰাওক';
+      'ইনষ্টল কৰা এক্সটেনশনো আঁতৰাওক';
 
   @override
   String get delete_source_keep_history => 'পঢ়াৰ ইতিহাস ৰাখক';
 
   @override
-  String get delete_source_keep_downloads => 'ডাউনল\'ড ৰেকৰ্ড ৰাখক';
+  String get delete_source_keep_downloads => 'ডাউনলোড ৰেকৰ্ড ৰাখক';
 
   @override
   String get delete_source_button => 'মচক';
 
   @override
   String delete_source_result_message(Object mangaCount, Object sourceName) {
-    return '$sourceName ৰ পৰা $mangaCount মাংগা মচা হ\'ল।';
+    return '$sourceName ৰ পৰা $mangaCountটা শিৰোনাম মচা হ\'ল।';
   }
 
   @override
-  String get merge_manga_title => 'নকল মাংগা একত্ৰিত কৰক';
+  String delete_source_failed(String reason) {
+    return 'উৎস মচিব পৰা নগ\'ল: $reason';
+  }
+
+  @override
+  String get merge_manga_title => 'নকল শিৰোনাম একত্ৰিত কৰক';
 
   @override
   String get merge_manga_subtitle =>
-      'একে উৎসৰ একে শিৰোনামৰ মাংগা বিচাৰি একত্ৰিত কৰে।';
+      'একেটা উৎসৰ অধীনত একে নামৰ শিৰোনাম বিচাৰে, যেনে দুটা উৎস একত্ৰিত কৰাৰ পিছত, আৰু সেইবোৰ এটাত একত্ৰিত কৰে';
 
   @override
-  String get merge_manga_none_found => 'কোনো নকল মাংগা পোৱা নগ\'ল।';
+  String get merge_manga_none_found => 'সম্ভাব্য কোনো নকল শিৰোনাম পোৱা নগ\'ল।';
 
   @override
-  String get merge_manga_pick_title => 'সম্ভাব্য নকল মাংগা';
+  String get merge_manga_pick_title => 'সম্ভাব্য নকল শিৰোনাম';
 
   @override
   String get merge_manga_choose_primary_title => 'আনবোৰ কোনটোত একত্ৰিত হ\'ব?';
 
   @override
   String get merge_manga_choose_primary_message =>
-      'অধ্যায়, ইতিহাস আৰু ট্ৰেকিং বাছনি কৰা এণ্ট্ৰিত একত্ৰিত হ\'ব।';
-
-  @override
-  String merge_manga_chapters_subtitle(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$countটা অধ্যায়',
-      one: '১টা অধ্যায়',
-    );
-    return '$_temp0';
-  }
+      'আপুনি বাছনি কৰাটোত বাকীবোৰ একত্ৰিত কৰা হয়।';
 
   @override
   String get merge_manga_button => 'একত্ৰিত কৰক';
 
   @override
-  String merge_manga_result_message(Object count, Object mangaName) {
-    return '$countটা নকল মাংগা $mangaName ত একত্ৰিত কৰা হ\'ল।';
+  String merge_manga_result_message(num count, Object mangaName) {
+    return '$countটা নকল শিৰোনাম $mangaName ত একত্ৰিত কৰা হ\'ল।';
+  }
+
+  @override
+  String merge_manga_failed(String reason) {
+    return 'শিৰোনামবোৰ একত্ৰিত কৰিব পৰা নগ\'ল: $reason';
   }
 
   @override
@@ -3391,7 +4625,17 @@ class AppLocalizationsAs extends AppLocalizations {
     Object keptChapters,
     Object duplicateTracks,
   ) {
-    return 'মুঠ $totalChaptersটা অধ্যায় পোৱা গ\'ল। $duplicateChaptersটা নকল অধ্যায় বাদ পৰিব, $keptChaptersটা যোগ হ\'ব।';
+    return 'আন প্ৰৱিষ্টিবোৰত $totalChaptersটা অধ্যায় পোৱা গ\'ল। $duplicateChaptersটা নকল আৰু বাদ দিয়া হ\'ব (পঢ়াৰ অগ্ৰগতি থকা কপিটো ৰখা হ\'ব); $keptChaptersটা যোগ হ\'ব। $duplicateTracksটা নকল ট্ৰেকিং লিংকো বাদ দিয়া হ\'ব।';
+  }
+
+  @override
+  String merge_manga_preview_message_episodes(
+    Object totalChapters,
+    Object duplicateChapters,
+    Object keptChapters,
+    Object duplicateTracks,
+  ) {
+    return 'আন প্ৰৱিষ্টিবোৰত $totalChaptersটা খণ্ড পোৱা গ\'ল। $duplicateChaptersটা নকল আৰু বাদ দিয়া হ\'ব (চোৱাৰ অগ্ৰগতি থকা কপিটো ৰখা হ\'ব); $keptChaptersটা যোগ হ\'ব। $duplicateTracksটা নকল ট্ৰেকিং লিংকো বাদ দিয়া হ\'ব।';
   }
 
   @override
@@ -3402,9 +4646,6 @@ class AppLocalizationsAs extends AppLocalizations {
       'এপে ব্যৱহাৰ কৰা মেমৰিৰ লাইভ তথ্য। ডিভাইচত সঠিকভাৱে নিৰীক্ষণ কৰিবলৈ: পুথিভঁৰাল স্ক্ৰল কৰোঁতে বা অধ্যায় পঢ়োঁতে লক্ষ্য কৰক।';
 
   @override
-  String get beta => 'বিটা';
-
-  @override
   String get error_reports => 'ত্ৰুটিৰ প্ৰতিবেদন';
 
   @override
@@ -3412,19 +4653,55 @@ class AppLocalizationsAs extends AppLocalizations {
       'এপে ধৰা পেলোৱা ত্ৰুটিসমূহ আৰু ৰিপ\'ৰ্ট কৰাৰ উপায়';
 
   @override
-  String get error_reports_empty => 'কোনো ত্ৰুটি হোৱা নাই।';
+  String get error_reports_empty => 'কোনো সমস্যা হোৱা নাই';
+
+  @override
+  String get error_reports_empty_hint =>
+      'এপে ধৰা পেলোৱা ত্ৰুটিবোৰ ইয়াত ৰখা হয়, যাতে আপুনি ৰিপ\'ৰ্ট কৰিব পাৰে।';
 
   @override
   String get error_reports_likely_cause => 'সম্ভাব্য কাৰণ';
 
   @override
+  String get error_cause_browser_check =>
+      'উৎসটো Cloudflare ৰ পিছত আছে আৰু পৰীক্ষাত উত্তীৰ্ণ হ\'ব পৰা নগ\'ল। উৎসটো অন্তৰ্নিৰ্মিত ব্ৰাউজাৰত এবাৰ খুলিলে সাধাৰণতে ই ঠিক হয়।';
+
+  @override
+  String get error_cause_network =>
+      'এপটোৱে নেটৱৰ্কলৈ সংযোগ কৰিব নোৱাৰিলে বা উৎসটো পোৱা নগ\'ল।';
+
+  @override
+  String get error_cause_timeout => 'এটা অনুৰোধৰ উত্তৰ আহিবলৈ বহুত সময় লাগিল।';
+
+  @override
+  String get error_cause_certificate =>
+      'উৎসলৈ সুৰক্ষিত সংযোগ স্থাপন কৰিব পৰা নগ\'ল।';
+
+  @override
+  String get error_cause_nested_write =>
+      'ডাটাবেছত লিখাৰ এটা কাম আন এটাৰ ভিতৰত চলিল। এইটো এপৰ বাগ, আপুনি কৰা কোনো কামৰ বাবে হোৱা নাই।';
+
+  @override
+  String get error_cause_database => 'ডাটাবেছে এটা কাৰ্য নাকচ কৰিলে।';
+
+  @override
+  String get error_cause_file =>
+      'এটা ফাইল পঢ়িব বা লিখিব পৰা নগ\'ল, প্ৰায়ে ষ্ট\'ৰেজ অনুমতিৰ বাবে।';
+
+  @override
+  String get error_cause_image =>
+      'এখন ছবি লোড কৰিব পৰা নগ\'ল। হয়তো উৎসটোক এনে হেডাৰ লাগে যিবোৰ এক্সটেনশনে পঠিওৱা নাই, বা লিংকটোৰ ম্যাদ উকলি গৈছে।';
+
+  @override
+  String get error_cause_unsupported =>
+      'এপটোৱে বিচৰা কিবা এটা এই প্লেটফৰ্মত ৰূপায়ণ কৰা হোৱা নাই।';
+
+  @override
+  String get error_cause_assumption =>
+      'এপটোৱে কিবা এটা আছে বুলি ধৰি লৈছিল, কিন্তু সেয়া নাছিল। এইটো এপৰ বাগ।';
+
+  @override
   String get error_reports_report => 'GitHub ত ৰিপ\'ৰ্ট কৰক';
-
-  @override
-  String get error_reports_banner => 'Mangayomi ত এটা ত্ৰুটি হ\'ল';
-
-  @override
-  String get error_reports_banner_action => 'চাওক';
 
   @override
   String get error_reports_copy => 'কপি কৰক';
@@ -3433,52 +4710,36 @@ class AppLocalizationsAs extends AppLocalizations {
   String get error_reports_copied => 'ক্লিপব\'ৰ্ডলৈ কপি কৰা হ\'ল';
 
   @override
-  String get error_reports_clear => 'পৰিষ্কাৰ কৰক';
+  String get clear => 'পৰিষ্কাৰ কৰক';
 
   @override
   String get error_reports_extension_failure =>
-      'এইটো এটা এক্সটেনশনৰ পৰা আহিছে, Mangayomi-ৰ পৰা নহয়। যিটো ৰেপজিটৰিৰ পৰা আপুনি এই উৎস ইনষ্টল কৰিছিল সেই ৰেপজিটৰিৰ পৰিচালকসকলে ইয়াক পৰিচালনা কৰে, সেয়েহে সমাধান তাতেই হ\'ব লাগিব।';
+      'এইটো এটা এক্সটেনশনৰ পৰা আহিছে, Tabiyomi-ৰ পৰা নহয়। যিটো ৰিপজিটৰীৰ পৰা আপুনি এই উৎস ইনষ্টল কৰিছিল সেই ৰিপজিটৰীৰ পৰিচালকসকলে ইয়াক পৰিচালনা কৰে, সেয়েহে সমাধান তাতেই হ\'ব লাগিব। উৎসৰ নাম আৰু আপুনি কি খুলি আছিল, সেয়া তেওঁলোকক জনালে কামত আহিব।';
 
   @override
   String get error_reports_already_reported => 'ইতিমধ্যে ৰিপৰ্ট কৰা হৈছে';
 
   @override
   String get error_reports_expected_failure =>
-      'এইটো সাধাৰণতে এপৰ পৰিৱৰ্তে উৎস বা নেটৱৰ্কৰ সমস্যা: ম্যাদ উকলি যোৱা লিংক, চাৰ্ভাৰ ডাউন বা সংযোগ বিচ্ছিন্ন হোৱা।';
+      'এইটো সাধাৰণতে এপৰ নহয়, উৎস বা নেটৱৰ্কৰ সমস্যা: ম্যাদ উকলি যোৱা লিংক, বন্ধ হৈ থকা চাৰ্ভাৰ, বা বিচ্ছিন্ন হোৱা সংযোগ। আন ঠাইত ভালদৰে চলা উৎসত বাৰে বাৰে হ\'লেহে ৰিপ\'ৰ্ট কৰক।';
 
   @override
   String get share_unavailable_copied =>
       'শ্বেয়াৰ উপলব্ধ নহয়, ক্লিপব\'ৰ্ডলৈ কপি কৰা হ\'ল।';
 
   @override
-  String get onboarding_title => 'Mangayomi লৈ স্বাগতম';
+  String get onboarding_title => 'Tabiyomi লৈ স্বাগতম';
 
   @override
   String get onboarding_language_title => 'আপোনাৰ ভাষা বাছক';
 
   @override
   String get onboarding_language_body =>
-      'Mangayomi এই ভাষাত দেখুওৱা হ\'ব। পিছত ৰূপ-সজ্জাত সলনি কৰিব পাৰে।';
+      'Tabiyomi এই ভাষাত দেখুওৱা হৈছে। পিছত চেহেৰাত ইয়াক সলনি কৰিব পাৰে।';
 
   @override
-  String get onboarding_nav_grouped_body =>
-      'প্ৰতিটো লাইব্ৰেৰীৰ বাবে এটা টেব ৰাখক, নাইবা সেইবোৰ এটা লাইব্ৰেৰী টেবত গোট কৰক, আপডেট আৰু ইতিহাস এটা কাৰ্যকলাপ টেবত।';
-
-  @override
-  String get onboarding_nav_grouped => 'গোট কৰা টেব';
-
-  @override
-  String get onboarding_nav_grouped_inside =>
-      'প্ৰতিটো গোট কৰা টেব ইয়াৰ স্ক্ৰীণৰ ওপৰৰ পৰা সলনি কৰা হয়';
-
-  @override
-  String get onboarding_libraries_body => 'আপুনি কি পঢ়িব আৰু চাব বিচাৰে বাছক।';
-
-  @override
-  String get onboarding_nav_title => 'আপোনাৰ লাইব্ৰেৰীসমূহ';
-
-  @override
-  String get onboarding_nav_split => 'সুকীয়া টেব';
+  String get onboarding_libraries_body =>
+      'আপুনি যি পঢ়ে আৰু চায় সেয়া বাছক। বাকীখিনি লুকাই থাকে, আৰু পিছত ৰূপত সলনি কৰিব পাৰে।';
 
   @override
   String get onboarding_next => 'পৰৱৰ্তী';
@@ -3487,48 +4748,71 @@ class AppLocalizationsAs extends AppLocalizations {
   String get onboarding_restore => 'বেকআপ পুনৰুদ্ধাৰ কৰক';
 
   @override
-  String get onboarding_or_local => 'বা থকা ফাইলসমূহ ব্যৱহাৰ কৰক';
+  String get onboarding_pair => 'আন এটা ডিভাইচৰ সৈতে পেয়াৰ কৰক';
+
+  @override
+  String get onboarding_coming_from =>
+      'আপুনি আগৰে পৰা Tabiyomi, Mangayomi বা Mihon ব্যৱহাৰ কৰে নেকি?';
+
+  @override
+  String get onboarding_open_files => 'ফাইল খোলক';
 
   @override
   String get onboarding_local_folder => 'ফ\'ল্ডাৰ যোগ কৰক';
 
   @override
-  String onboarding_local_existing(Object count) {
-    return '$countটা ফ\'ল্ডাৰ ইতিমধ্যে ছেট কৰা আছে';
+  String onboarding_local_existing(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা ফ\'ল্ডাৰ ইতিমধ্যে ছেট আপ আছে',
+      one: '$countটা ফ\'ল্ডাৰ ইতিমধ্যে ছেট আপ আছে',
+    );
+    return '$_temp0';
   }
 
   @override
   String get onboarding_local_any_type =>
-      'মাংগা, এনিমে আৰু উপন্যাস সকলো সমৰ্থিত।';
+      'মাংগা, এনিমে আৰু উপন্যাস সকলো চলে। ভিতৰত কি আছে সেই অনুসৰি প্ৰতিটো শিৰোনাম সঠিক পুথিভঁৰাললৈ যায়।';
 
   @override
   String get onboarding_local_scanning => 'ফ\'ল্ডাৰ স্কেন কৰা হৈছে';
 
   @override
-  String onboarding_local_found(Object count) {
-    return '$countটা পোৱা গ\'ল';
+  String onboarding_local_found(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা শিৰোনাম পোৱা গ\'ল',
+      one: '$countটা শিৰোনাম পোৱা গ\'ল',
+    );
+    return '$_temp0';
   }
 
   @override
   String get onboarding_local_remove => 'ফ\'ল্ডাৰ আঁতৰাওক';
 
   @override
-  String get onboarding_local_in_downloads => 'এইটো এপটোৰ ডাউনল\'ড ফ\'ল্ডাৰ।';
+  String get onboarding_local_in_downloads =>
+      'সেইটো এপৰ ডাউনলোড ফ\'ল্ডাৰ। ইয়াক যোগ কৰিলে এপে ইতিমধ্যে পৰিচালনা কৰা পুথিভঁৰালৰ এটা দ্বিতীয়, স্থানীয় কপি হয়।';
 
   @override
-  String get onboarding_local_empty => 'একো পোৱা নগ\'ল। মূল ফ\'ল্ডাৰ বাছক।';
+  String get onboarding_local_empty =>
+      'একো পোৱা নগ\'ল। এটা মাংগা নহয়, আপোনাৰ মাংগা ফ\'ল্ডাৰবোৰ থকা ফ\'ল্ডাৰটো বাছনি কৰক।';
 
   @override
-  String get onboarding_repo_failed => 'ৰেপজিটৰি পঢ়িব পৰা নগ\'ল।';
+  String get onboarding_repo_failed =>
+      'সেই ৰিপজিটৰী পঢ়িব পৰা নগ\'ল। ঠিকনা আৰু আপোনাৰ সংযোগ পৰীক্ষা কৰক।';
 
   @override
   String get onboarding_repo_title => 'উৎস যোগ কৰক';
 
   @override
-  String get onboarding_body => 'এক্সটেনচন ইনষ্টল কৰিবলৈ এটা ৰেপজিটৰি যোগ কৰক।';
+  String get onboarding_body =>
+      'Tabiyomi ৰ নিজা কোনো উৎস নাই। ঠিকনাৰে এটা ৰিপজিটৰী যোগ কৰক, বা আপোনাৰ ফাইল খোলক।';
 
   @override
-  String get onboarding_add => 'ৰেপজিটৰি যোগ কৰক';
+  String get onboarding_add => 'ৰিপজিটৰী যোগ কৰক';
 
   @override
   String get onboarding_skip => 'এতিয়া বাদ দিয়ক';
@@ -3537,35 +4821,13 @@ class AppLocalizationsAs extends AppLocalizations {
   String get onboarding_continue => 'অব্যাহত ৰাখক';
 
   @override
-  String get onboarding_later => 'আপুনি পিছত ছেটিংছ > ব্ৰাউজত যোগ কৰিব পাৰে।';
+  String get onboarding_later => 'আপুনি পিছত ছেটিঙৰ উৎসৰ অধীনত যোগ কৰিব পাৰিব।';
 
   @override
-  String get onboarding_replay => 'স্বাগতম স্ক্ৰীণ দেখুৱাওক';
+  String get onboarding_replay => 'স্বাগতম স্ক্ৰীন দেখুৱাওক';
 
   @override
-  String get onboarding_replay_subtitle =>
-      'প্ৰাৰম্ভিক ছেটআপ স্ক্ৰীণ পুনৰ খোলক।';
-
-  @override
-  String get missing_source_check_title => 'বাদ পৰা উৎস পৰীক্ষা কৰক';
-
-  @override
-  String get missing_source_check_subtitle =>
-      'এক্সটেনচন ইনষ্টল নোহোৱা এণ্ট্ৰিসমূহ বিচাৰক।';
-
-  @override
-  String get missing_source_check_none_found => 'সকলো উৎস ইনষ্টল কৰা আছে।';
-
-  @override
-  String missing_source_check_result_title(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$countটা উৎস বাদ পৰিছে',
-      one: '১টা উৎস বাদ পৰিছে',
-    );
-    return '$_temp0';
-  }
+  String get onboarding_replay_subtitle => 'প্ৰাৰম্ভিক ছেটআপ স্ক্ৰীন পুনৰ খোলক';
 
   @override
   String global_search_no_sources(String itemType) {
@@ -3574,7 +4836,7 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get global_search_no_sources_hint =>
-      'ব্ৰাউজৰ অধীনত এটা ৰেপজিটৰি যোগ কৰক, তাৰ পিছত তাৰ বাবে এটা এক্সটেনশন ইনষ্টল কৰক।';
+      'ব্ৰাউজৰ অধীনত এটা ৰিপজিটৰী যোগ কৰক, তাৰ পিছত তাৰ বাবে এটা এক্সটেনশন ইনষ্টল কৰক।';
 
   @override
   String global_search_only_pinned(int count) {
@@ -3582,14 +4844,14 @@ class AppLocalizationsAs extends AppLocalizations {
       count,
       locale: localeName,
       other: '$countটা উৎস',
-      one: '১টা উৎস',
+      one: '$countটা উৎস',
     );
-    return 'আপোনাৰ ওচৰত ইয়াৰ বাবে $_temp0 আছে, কিন্তু কেৱল পিন কৰা উৎসসমূহতহে সন্ধান কৰা হয়।';
+    return 'ইয়াৰ বাবে আপোনাৰ $_temp0 আছে, কিন্তু কেৱল পিন কৰাবোৰতহে সন্ধান কৰা হয়।';
   }
 
   @override
   String get global_search_only_pinned_hint =>
-      'এটা পিন কৰক, বা ব্ৰাউজ ছেটিংছত \"কেৱল পিন কৰা উৎসসমূহ অন্তৰ্ভুক্ত কৰক\" বন্ধ কৰক।';
+      'এটা পিন কৰক, বা ছেটিং > উৎসত \"কেৱল পিন কৰা উৎস অন্তৰ্ভুক্ত কৰক\" অফ কৰক।';
 
   @override
   String get global_search_all_nsfw =>
@@ -3597,11 +4859,7 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get global_search_all_nsfw_hint =>
-      'সন্ধান কৰিবলৈ ব্ৰাউজ ছেটিংছত NSFW উৎসসমূহ অন কৰক।';
-
-  @override
-  String get missing_source_check_result_message =>
-      'এই এণ্ট্ৰিসমূহ ইনষ্টল নথকা উৎসৰ সৈতে জড়িত। স্থানান্তৰ কৰিবলৈ টিপক বা এক্সটেনচন ইনষ্টল কৰক।';
+      'সেইবোৰত সন্ধান কৰিবলৈ ছেটিং > উৎসত NSFW উৎস অন কৰক।';
 
   @override
   String get related_titles => 'সম্পৰ্কিত';
@@ -3610,7 +4868,35 @@ class AppLocalizationsAs extends AppLocalizations {
   String get related_none => 'এই শীৰ্ষকৰ বাবে কোনো সম্পৰ্কিত বিষয় পোৱা নগ\'ল।';
 
   @override
-  String get relation_adaptation => 'ৰূপান্তৰ';
+  String get related_in_order => 'ক্ৰম অনুসৰি';
+
+  @override
+  String get related_same_story => 'একেটা কাহিনী';
+
+  @override
+  String get related_if_you_like => 'এইটো ভাল পালে';
+
+  @override
+  String get related_you_are_here => 'আপুনি ইয়াত আছে';
+
+  @override
+  String get related_in_your_library => 'আপোনাৰ পুথিভঁৰালত';
+
+  @override
+  String get related_seen => 'চোৱা হ\'ল';
+
+  @override
+  String get related_read => 'পঢ়া হ\'ল';
+
+  @override
+  String related_n_seen(int count) {
+    return '$countটা চোৱা';
+  }
+
+  @override
+  String related_n_read(int count) {
+    return '$countটা পঢ়া';
+  }
 
   @override
   String get relation_sequel => 'পৰৱৰ্তী অংশ';
@@ -3634,10 +4920,6 @@ class AppLocalizationsAs extends AppLocalizations {
   String get auto_library_update => 'স্বয়ংক্ৰিয় পুথিভঁৰাল আপডেট';
 
   @override
-  String get auto_library_update_subtitle =>
-      'এপটো আৰম্ভ হোৱাৰ সময়ত পুথিভঁৰালৰ প্ৰতিটো বস্তুৰ নতুন অধ্যায় পৰীক্ষা কৰক।';
-
-  @override
   String get auto_library_update_never => 'কেতিয়াও নহয়';
 
   @override
@@ -3653,27 +4935,28 @@ class AppLocalizationsAs extends AppLocalizations {
   String get auto_library_update_weekly => 'সাপ্তাহিক';
 
   @override
-  String get auto_library_update_wifi_only => 'কেৱল ৱাই-ফাইত';
+  String get auto_library_update_wifi_only => 'কেৱল Wi-Fi ত';
 
   @override
   String get auto_library_update_wifi_only_subtitle =>
-      'ম\'বাইল ডাটা ব্যৱহাৰ কৰাৰ সময়ত নিৰ্ধাৰিত আপডেট বাদ দিয়ক।';
+      'স্বয়ংক্ৰিয় আপডেট আৰু নেপথ্য পৰীক্ষাই Wi-Fi লৈ অপেক্ষা কৰে';
 
   @override
   String get library_update_restrictions => 'আপডেটৰ সময়ত এৰি যাওক';
 
   @override
-  String get library_update_skip_completed => 'সম্পূৰ্ণ হোৱা ধাৰাবাহিক';
+  String get library_update_skip_ended =>
+      'শেষ হৈছে, আৰু সকলো খণ্ড বা অধ্যায় ইয়াত আছে';
 
   @override
-  String get library_update_skip_unread => 'নপঢ়া অধ্যায় থকা ধাৰাবাহিক';
+  String get library_update_skip_unread => 'নপঢ়া অধ্যায় থকা ছিৰিজ';
 
   @override
-  String get library_update_skip_not_started => 'আৰম্ভ নকৰা ধাৰাবাহিক';
+  String get library_update_skip_not_started => 'আৰম্ভ নকৰা ছিৰিজ';
 
   @override
   String get library_update_restrictions_subtitle =>
-      'প্ৰতিটো পুথিভঁৰাল আপডেটত প্ৰযোজ্য। আপডেট এৰি যাবলৈ ছেট কৰা শ্ৰেণীসমূহো সম্পূৰ্ণ পুথিভঁৰাল আপডেট কৰোঁতে বাদ পৰে।';
+      'প্ৰতিটো পুথিভঁৰাল আপডেটত প্ৰযোজ্য। আপডেট এৰি যাবলৈ ছেট কৰা শ্ৰেণীসমূহো সম্পূৰ্ণ পুথিভঁৰাল আপডেট কৰোঁতে বাদ পৰে। শেষ হোৱা শিৰোনাম তথাপি মাহে এবাৰ চোৱা হয়।';
 
   @override
   String get library_update_restrictions_none => 'একো নাই';
@@ -3692,6 +4975,140 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get speed => 'গতি';
+
+  @override
+  String get speed_slider => 'গতিৰ স্লাইডাৰ';
+
+  @override
+  String get speed_step => 'খোজ';
+
+  @override
+  String get speed_slowest => 'আটাইতকৈ লেহেমীয়া';
+
+  @override
+  String get speed_fastest => 'আটাইতকৈ দ্ৰুত';
+
+  @override
+  String get player_sleep => 'স্লীপ';
+
+  @override
+  String sound_chapter_of(int current, int total) {
+    return '$totalৰ ভিতৰত অধ্যায় $current';
+  }
+
+  @override
+  String audio_left_of_total(String left, String total) {
+    return '$totalৰ ভিতৰত $left বাকী';
+  }
+
+  @override
+  String get sound_text_add => 'ইয়াৰ পাঠ যোগ কৰক';
+
+  @override
+  String get sound_text_none => 'এতিয়াও কোনো পাঠ নাই';
+
+  @override
+  String get sound_text_none_hint =>
+      'অডিঅ\'ৰ কাষত থকা একে নামৰ চাবটাইটেল ফাইল নিজে নিজে লোৱা হয়।';
+
+  @override
+  String get sound_text_back => 'কণ্ঠলৈ উভতি যাওক';
+
+  @override
+  String get sound_text_bad => 'সেই ফাইলত কোনো পাঠ পোৱা নগ\'ল';
+
+  @override
+  String get sound_text_show => 'পাঠ দেখুৱাওক';
+
+  @override
+  String get sound_text_cover => 'বেটুপাত দেখুৱাওক';
+
+  @override
+  String get sound_text_replace => 'পাঠ সলনি কৰক';
+
+  @override
+  String get sound_text_remove => 'পাঠ আঁতৰাওক';
+
+  @override
+  String get sound_from_files => 'ফাইলছৰ পৰা';
+
+  @override
+  String get sound_listen_elsewhere =>
+      'সংস্কৰণ 26 বা তাৰ পিছৰ iPhone বা Mac-এ কিতাপখনৰ EPUB বা TXT-ৰ সৈতে শুনিব পাৰে।';
+
+  @override
+  String get sound_listen_download => 'শুনিবলৈ প্ৰথমে অডিঅ’টো ডাউনল’ড কৰক';
+
+  @override
+  String get sound_listening_this => 'এই অধ্যায়টো শুনি থকা হৈছে';
+
+  @override
+  String sound_listening(int percent) {
+    return 'শুনি থকা হৈছে · $percent%';
+  }
+
+  @override
+  String sound_listen_model(int percent) {
+    return 'ভাষাটো সাজু কৰি থকা হৈছে · $percent%';
+  }
+
+  @override
+  String sound_listened(int percent) {
+    return '$percent% শুনা হ’ল';
+  }
+
+  @override
+  String get sound_listen_go_on => 'শুনা অব্যাহত ৰাখক';
+
+  @override
+  String get sound_listen_stop => 'শুনা বন্ধ কৰক';
+
+  @override
+  String get sound_listen_no_match => 'এই শব্দত কিতাপখনৰ কথাবোৰ পোৱা নগ’ল';
+
+  @override
+  String get sound_listen_system => 'এই ডিভাইচে শুনিব নোৱাৰে';
+
+  @override
+  String get sound_listen_language => 'এই ডিভাইচে কিতাপখনৰ ভাষাত শুনিব নোৱাৰে';
+
+  @override
+  String get sound_listen_model_failed => 'ভাষাটো আনিব পৰা নগ’ল';
+
+  @override
+  String get sound_listen_sound => 'এই ফাইলৰ শব্দ পঢ়িব পৰা নগ’ল';
+
+  @override
+  String get sound_listen_book_bad => 'সেই কিতাপখন পঢ়িব পৰা নগ’ল';
+
+  @override
+  String get sound_listen_no_books =>
+      'লাইব্ৰেৰী বা স্থানীয় ফ’ল্ডাৰত কোনো EPUB বা TXT কিতাপ নাই';
+
+  @override
+  String get background_listening => 'এখন কিতাপ শুনি থকা হৈছে';
+
+  @override
+  String get sound_position => 'স্থান';
+
+  @override
+  String sound_left_in_book(String time) {
+    return 'কিতাপত $time বাকী';
+  }
+
+  @override
+  String sound_left_in_file(String time) {
+    return 'এই ফাইলত $time বাকী';
+  }
+
+  @override
+  String get more_settings => 'অধিক ছেটিং';
+
+  @override
+  String get player_skip => 'স্কিপ';
+
+  @override
+  String get player_full => 'সম্পূৰ্ণ';
 
   @override
   String get theme_dark => 'ডাঠ';
@@ -3727,10 +5144,10 @@ class AppLocalizationsAs extends AppLocalizations {
   String get chapter_swipe_toggle_read => 'পঢ়া হৈছে বুলি টগল কৰক';
 
   @override
-  String get chapter_swipe_download => 'ডাউনল\'ড';
+  String get chapter_swipe_download => 'ডাউনলোড';
 
   @override
-  String get chapter_swipe_disabled => 'অক্ষম কৰা হৈছে';
+  String get chapter_swipe_disabled => 'অক্ষম';
 
   @override
   String get update_errors => 'আপডেটৰ ত্ৰুটি';
@@ -3745,7 +5162,7 @@ class AppLocalizationsAs extends AppLocalizations {
   String get dismiss => 'বন্ধ কৰক';
 
   @override
-  String get previous_episode => 'আগৰ পৰ্ব';
+  String get previous_episode => 'আগৰ খণ্ড';
 
   @override
   String get clear_logs => 'লগ মচক';
@@ -3793,13 +5210,10 @@ class AppLocalizationsAs extends AppLocalizations {
   String get genre_rows => 'ধৰণ অনুসৰি শাৰী';
 
   @override
-  String get share_backup_file => 'Mangayomi বেকআপ শ্বেয়াৰ কৰক';
+  String get share_backup_file => 'Tabiyomi বেকআপ শ্বেয়াৰ কৰক';
 
   @override
   String get close => 'বন্ধ কৰক';
-
-  @override
-  String get migrate_source => 'উৎস স্থানান্তৰ কৰক';
 
   @override
   String get cloudflare_bypass_proxy => 'Cloudflare বাইপাছ প্ৰক্সি';
@@ -3808,7 +5222,8 @@ class AppLocalizationsAs extends AppLocalizations {
   String get custom_doh_url => 'নিজা DoH URL';
 
   @override
-  String get custom_doh_url_helper => 'https DoH (JSON) এণ্ডপইণ্ট হ\'ব লাগিব';
+  String get custom_doh_url_helper =>
+      'DNS-over-HTTPS চাৰ্ভাৰৰ এটা https ঠিকনা, যেনে https://example.com/dns-query';
 
   @override
   String get anime_only_tv_layout => 'কেৱল এনিমেৰ টিভি লেআউট';
@@ -3829,19 +5244,62 @@ class AppLocalizationsAs extends AppLocalizations {
   String get mark_as_unread => 'নপঢ়া বুলি চিহ্নিত কৰক';
 
   @override
+  String get mark_as_seen => 'চোৱা বুলি চিহ্নিত কৰক';
+
+  @override
+  String get mark_as_unseen => 'নোচোৱা বুলি চিহ্নিত কৰক';
+
+  @override
+  String get mark_previous_as_seen => 'আগৰবোৰ চোৱা বুলি চিহ্নিত কৰক';
+
+  @override
+  String get mark_all_as_seen => 'সকলো চোৱা বুলি চিহ্নিত কৰক';
+
+  @override
+  String get marked_as_unread => 'নপঢ়া বুলি চিহ্নিত হ\'ল';
+
+  @override
+  String get marked_as_seen => 'চোৱা বুলি চিহ্নিত হ\'ল';
+
+  @override
+  String get marked_as_unseen => 'নোচোৱা বুলি চিহ্নিত হ\'ল';
+
+  @override
+  String titles_marked_seen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা শিৰোনাম চোৱা বুলি চিহ্নিত',
+      one: '$countটা শিৰোনাম চোৱা বুলি চিহ্নিত',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String titles_marked_unseen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা শিৰোনাম নোচোৱা বুলি চিহ্নিত',
+      one: '$countটা শিৰোনাম নোচোৱা বুলি চিহ্নিত',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get bookmark => 'বুকমাৰ্ক';
 
   @override
   String get remove_bookmark => 'বুকমাৰ্ক আঁতৰাওক';
 
   @override
-  String get mark_below_as_read => 'তলৰবোৰ পঢ়া বুলি চিহ্নিত কৰক';
-
-  @override
   String get previous_chapter => 'আগৰ অধ্যায়';
 
   @override
   String get pin => 'পিন কৰক';
+
+  @override
+  String get unpin => 'আনপিন কৰক';
 
   @override
   String get go_forward => 'আগলৈ যাওক';
@@ -3889,16 +5347,34 @@ class AppLocalizationsAs extends AppLocalizations {
   String get hide_category => 'শ্ৰেণী লুকুৱাওক';
 
   @override
-  String get update_with_library => 'লাইব্ৰেৰীৰ সৈতে আপডেট কৰক';
+  String get skip_updates => 'পুথিভঁৰাল আপডেট কৰোঁতে এৰি দিয়ক';
 
   @override
-  String get skip_updates => 'লাইব্ৰেৰী আপডেট কৰোঁতে এৰি দিয়ক';
+  String get show_repository => 'ৰিপজিটৰী দেখুৱাওক';
 
   @override
-  String get show_repository => 'ৰিপজিটৰি দেখুৱাওক';
+  String get hide_repository => 'ৰিপজিটৰী লুকুৱাওক';
 
   @override
-  String get hide_repository => 'ৰিপজিটৰি লুকুৱাওক';
+  String get repository_not_answering => 'সঁহাৰি দিয়া নাই';
+
+  @override
+  String get repositories_note =>
+      'এটা ঠিকনাই যথেষ্ট: তাত মাংগা, এনিমে আৰু উপন্যাসৰ বাবে যি আছে, সেয়া ব্ৰাউজত দেখা যায়';
+
+  @override
+  String n_updates(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা আপডেট',
+      one: '$countটা আপডেট',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get show => 'দেখুৱাওক';
 
   @override
   String get set_as_default => 'ডিফল্ট হিচাপে ছেট কৰক';
@@ -3907,30 +5383,13 @@ class AppLocalizationsAs extends AppLocalizations {
   String get change_display_mode => 'প্ৰদৰ্শন মোড সলনি কৰক';
 
   @override
-  String get back_to_results => 'ফলাফললৈ উভতি যাওক';
-
-  @override
   String get activity => 'কাৰ্যকলাপ';
-
-  @override
-  String get group_nav_destinations => 'নেভিগেচন গোট কৰক';
-
-  @override
-  String get group_nav_destinations_subtitle =>
-      'মাংগা, এনিমে আৰু উপন্যাসৰ সলনিকৰণসহ এটা লাইব্ৰেৰী টেব, আৰু আপডেট আৰু ইতিহাসৰ বাবে এটা কাৰ্যকলাপ টেব';
-
-  @override
-  String get search_all_sources => 'সকলো উৎসত বিচাৰক';
 
   @override
   String get continue_reading => 'চলাই যাওক';
 
   @override
-  String get show_continue_shelf => 'আপুনি পঢ়ি থকাবোৰ দেখুৱাওক';
-
-  @override
-  String get show_continue_shelf_subtitle =>
-      'লাইব্ৰেৰীৰ ওপৰত চলি থকা ছিৰিজৰ এটা শাৰী';
+  String get show_continue_shelf => '‘চলাই যাওক’ শাৰী দেখুৱাওক';
 
   @override
   String get show_active_filters => 'সক্ৰিয় ফিল্টাৰ দেখুৱাওক';
@@ -3945,17 +5404,25 @@ class AppLocalizationsAs extends AppLocalizations {
   String get current_chapter => 'বৰ্তমান অধ্যায়';
 
   @override
+  String get current_episode => 'বৰ্তমানৰ খণ্ড';
+
+  @override
   String get series => 'ছিৰিজ';
 
   @override
   String get chapters_read => 'পঢ়া অধ্যায়';
 
   @override
+  String get read_or_seen => 'পঢ়া বা চোৱা';
+
+  @override
+  String get time_spent => 'কটোৱা সময়';
+
+  @override
   String get search_settings => 'ছেটিং বিচাৰক';
 
   @override
-  String get search_settings_hint =>
-      'এটা ছেটিঙৰ নাম বা ইয়াৰ বিৱৰণৰ এটা শব্দ লিখক';
+  String get settings_changed_lately => 'শেহতীয়াকৈ সলনি হোৱা';
 
   @override
   String reading_mode_for(String name) {
@@ -3963,54 +5430,65 @@ class AppLocalizationsAs extends AppLocalizations {
   }
 
   @override
-  String default_is(String name) {
-    return 'ডিফল্ট: $name';
-  }
-
-  @override
   String get use_default => 'ডিফল্ট ব্যৱহাৰ কৰক';
 
   @override
-  String get is_the_default => 'এইটো আপোনাৰ ডিফল্ট পঢ়া মোড';
+  String default_manga_is(String name) {
+    return 'মাংগাৰ ডিফল্ট: $name';
+  }
+
+  @override
+  String default_strip_is(String name) {
+    return 'দীঘল ষ্ট্ৰিপৰ ডিফল্ট: $name';
+  }
+
+  @override
+  String get set_default_manga => 'মাংগাৰ ডিফল্ট কৰক';
+
+  @override
+  String get set_default_strip => 'দীঘল ষ্ট্ৰিপৰ ডিফল্ট কৰক';
+
+  @override
+  String get is_default_manga => 'এইটো মাংগাৰ ডিফল্ট';
+
+  @override
+  String get is_default_strip => 'এইটো দীঘল ষ্ট্ৰিপৰ ডিফল্ট';
+
+  @override
+  String get reading_mode_manga => 'মাংগাৰ পঢ়াৰ ম\'ড';
+
+  @override
+  String get reading_mode_strips => 'দীঘল ষ্ট্ৰিপৰ পঢ়াৰ ম\'ড';
+
+  @override
+  String get reading_mode_strips_info =>
+      'ৱেবটুন, মানহৱা আৰু অতি ওখ পৃষ্ঠা থকা আনবোৰৰ বাবে';
+
+  @override
+  String get page_options => 'পৃষ্ঠাৰ বিকল্প';
 
   @override
   String get page_layout => 'পৃষ্ঠাৰ লেআউট আৰু জুম';
 
   @override
-  String get reader_section_mode_summary =>
-      'ডিফল্ট মোড, স্কেল, পটভূমি, প্ৰিল\'ড, সম্পূৰ্ণ স্ক্ৰীন';
-
-  @override
-  String get reader_section_layout_summary =>
-      'বহল পৃষ্ঠা, দুটা পৃষ্ঠা, লেণ্ডস্কেপ জুম';
-
-  @override
-  String get reader_section_navigation_summary =>
-      'টেপ অঞ্চল, লেআউট, মেনু লুকুওৱা, পৃষ্ঠা ফ্লেচ';
-
-  @override
-  String get reader_section_swipe_summary =>
-      'তালিকাত অধ্যায় ছোৱাইপ কৰিলে কি হয়';
-
-  @override
-  String get all_reader_settings => 'পঢ়োতাৰ সকলো ছেটিং';
+  String get all_reader_settings => 'ৰিডাৰৰ সকলো ছেটিং';
 
   @override
   String get undo => 'পূৰ্বাৱস্থালৈ নিয়ক';
 
   @override
-  String get removed_from_history => 'ইতিহাসৰ পৰা আঁতৰোৱা হ\'ল';
-
-  @override
-  String n_new_chapters(int count) {
+  String history_lines_removed(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countটা নতুন অধ্যায়',
-      one: '1টা নতুন অধ্যায়',
+      other: 'ইতিহাসৰ পৰা $countটা আঁতৰোৱা হ\'ল',
+      one: 'ইতিহাসৰ পৰা আঁতৰোৱা হ\'ল',
     );
     return '$_temp0';
   }
+
+  @override
+  String get view => 'চাওক';
 
   @override
   String get page_color_white => 'বগা';
@@ -4050,11 +5528,11 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String next_episode_in(int seconds) {
-    return 'পিছৰ পৰ্ব $seconds ছেকেণ্ডত';
+    return 'পিছৰ খণ্ড $seconds ছেকেণ্ডত';
   }
 
   @override
-  String get stay_on_this_episode => 'এই পৰ্বতে থাকক';
+  String get stay_on_this_episode => 'এই খণ্ডতে থাকক';
 
   @override
   String get got_it => 'বুজিলোঁ';
@@ -4081,16 +5559,22 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get empty_library_hint =>
-      'ব্ৰাউজত এটা ছিৰিজ বিচাৰি আপোনাৰ লাইব্ৰেৰীত যোগ কৰক।';
-
-  @override
-  String get more_filters => 'অধিক ফিল্টাৰ';
+      'ব্ৰাউজত এটা শিৰোনাম বিচাৰি পুথিভঁৰালত যোগ কৰক।';
 
   @override
   String get resume_all_downloads => 'সকলো ডাউনলোড পুনৰ আৰম্ভ কৰক';
 
   @override
   String get download_failed => 'বিফল';
+
+  @override
+  String get download_subtitles_missing => 'উপশিৰোনাম অনা নহ’ল';
+
+  @override
+  String get download_danmaku_missing => 'Danmaku অনা নহ’ল';
+
+  @override
+  String get download_extras_missing => 'উপশিৰোনাম আৰু danmaku অনা নহ’ল';
 
   @override
   String get download_all => 'সকলো ডাউনলোড কৰক';
@@ -4101,9 +5585,31 @@ class AppLocalizationsAs extends AppLocalizations {
       count,
       locale: localeName,
       other: '$countটা অধ্যায় শাৰীত',
-      one: '1টা অধ্যায় শাৰীত',
+      one: '$countটা অধ্যায় শাৰীত',
     );
     return '$_temp0';
+  }
+
+  @override
+  String n_episodes_queued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা খণ্ড শাৰীত',
+      one: '$countটা খণ্ড শাৰীত',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String queued_of_titles(String chapters, int titles) {
+    String _temp0 = intl.Intl.pluralLogic(
+      titles,
+      locale: localeName,
+      other: '$titlesটা শিৰোনামৰ',
+      one: '$titlesটা শিৰোনামৰ',
+    );
+    return '$_temp0 $chapters শাৰীত যোগ কৰা হ\'ল';
   }
 
   @override
@@ -4112,33 +5618,116 @@ class AppLocalizationsAs extends AppLocalizations {
   }
 
   @override
-  String get settings_general_summary => 'ভাষা, লাইব্ৰেৰী আপডেট, নেটৱৰ্ক';
+  String get settings_appearance_summary => 'থীম, পেলেট, নেভিগেচন, ফণ্ট';
 
   @override
-  String get settings_appearance_summary => 'থিম, পেলেট, নেভিগেচন, ফণ্ট';
+  String get settings_novel_reader_summary =>
+      'ফণ্ট, নিয়ন্ত্ৰণ, ডাঙৰকৈ পঢ়া, শব্দ সন্ধান';
 
   @override
-  String get settings_novel_reader_summary => 'ফণ্ট, পৃষ্ঠাৰ ৰং, পাঠৰ পৰা কথন';
+  String get learning => 'শিকণ';
 
   @override
-  String get settings_player_summary => 'প্লেবেক, ছাবটাইটেল, অডিঅ\', ডিক\'ডাৰ';
+  String get settings_learning_summary => 'ভিডিঅ’, মাংগা আৰু কিতাপৰ শব্দ';
 
   @override
-  String get settings_downloads_summary => 'স্থান, কেৱল Wi-Fi, একেলগে ডাউনলোড';
+  String get learning_videos => 'ভিডিঅ’';
+
+  @override
+  String get learning_tap_word => 'শব্দ এটাত টিপক';
+
+  @override
+  String get learning_tap_word_info => 'ছাবটাইটেলত; ভিডিঅ’টো তেতিয়ালৈ ৰৈ থাকে';
+
+  @override
+  String get learning_line_buttons => 'বাক্যৰ বুটাম';
+
+  @override
+  String get learning_line_buttons_info =>
+      'আগৰ বাক্য, আকৌ আৰু পিছৰ বাক্য, বাৰত';
+
+  @override
+  String get learning_hidden_line => 'লুকাই থকা বাক্য';
+
+  @override
+  String get learning_hidden_line_info => 'টিপি ধৰি ৰখালৈকে ঢকা থাকে';
+
+  @override
+  String get learning_second_subtitle => 'দ্বিতীয় ছাবটাইটেল';
+
+  @override
+  String get learning_plain_subtitles => 'নাম আৰু [শব্দ] এৰি দিয়ক';
+
+  @override
+  String get learning_hold_bubble => 'সংলাপ টিপি ধৰক';
+
+  @override
+  String get learning_hold_bubble_info => 'ইয়াৰ শব্দ পঢ়ি কাৰ্ডখন খোলে';
+
+  @override
+  String get learning_hold_bubble_google =>
+      'Google Lens এ ইয়াৰ শব্দ পঢ়ে, সেয়ে পৃষ্ঠাটো তালৈ পঠিওৱা হয়';
+
+  @override
+  String get learning_picture_reader => 'শব্দ পঢ়ে';
+
+  @override
+  String get learning_picture_reader_info => 'Google Lens লৈ ছবিখন পঠিওৱা হয়';
+
+  @override
+  String learning_this_device(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'iphone': 'এই iPhone',
+      'ipad': 'এই iPad',
+      'computer': 'এই কম্পিউটাৰ',
+      'other': 'এই ডিভাইচ',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get learning_books => 'কিতাপ';
+
+  @override
+  String get learning_hard_words => 'টান শব্দৰ ওপৰত অৰ্থ';
+
+  @override
+  String get learning_hard_words_info =>
+      'আপুনি জনাবোৰতকৈ বিৰল ইংৰাজী শব্দৰ বাবে';
+
+  @override
+  String learning_hard_words_beyond(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'আটাইতকৈ সুলভ $countString টা শব্দৰ বাহিৰত';
+  }
+
+  @override
+  String get learning_story => 'এওঁ কোন, এতিয়ালৈকে কাহিনী';
+
+  @override
+  String get learning_story_info => 'আপোনাৰ AI ক সোধে, কেৱল আপোনাৰ পৃষ্ঠালৈকে';
+
+  @override
+  String get learning_words => 'শব্দ';
+
+  @override
+  String get settings_player_summary => 'প্লেবেক, উপশিৰোনাম, অডিঅ\', ডানমাকু';
+
+  @override
+  String get settings_downloads_summary => 'স্থান, স্থানীয় ফ\'ল্ডাৰ, ষ্ট\'ৰেজ';
 
   @override
   String get settings_tracking_summary =>
       'MyAnimeList, AniList, Kitsu আৰু অন্যান্য';
 
   @override
-  String get settings_syncing_summary =>
-      'আপোনাৰ নিজা ছাৰ্ভাৰত অগ্ৰগতি মিলাই ৰাখক';
+  String get settings_browse_summary => 'এক্সটেনশন, ৰিপজিটৰী, নেটৱৰ্ক';
 
   @override
-  String get settings_browse_summary => 'এক্সটেনচন, ৰিপজিটৰি, উৎস';
-
-  @override
-  String get settings_security_summary => 'এপ লক';
+  String get settings_security_summary => 'এপ লক, সুৰক্ষিত স্ক্ৰীন';
 
   @override
   String get settings_about_summary => 'সংস্কৰণ, আপডেট, ত্ৰুটিৰ প্ৰতিবেদন';
@@ -4149,10 +5738,15 @@ class AppLocalizationsAs extends AppLocalizations {
   }
 
   @override
+  String downloads_not_loaded(String names) {
+    return 'এতিয়াও ল\'ড হোৱা নাই: $names। ল\'ড কৰিবলৈ শিৰোনামটো খোলক।';
+  }
+
+  @override
   String get group_playback => 'প্লেবেক';
 
   @override
-  String get group_subtitles => 'ছাবটাইটেল';
+  String get group_subtitles => 'উপশিৰোনাম';
 
   @override
   String get group_screen => 'স্ক্ৰীন';
@@ -4161,13 +5755,8 @@ class AppLocalizationsAs extends AppLocalizations {
   String get aniskip => 'AniSkip';
 
   @override
-  String seconds_short(int n) {
+  String seconds_short(num n) {
     return '$n ছে.';
-  }
-
-  @override
-  String unknown_language_codes(String codes) {
-    return 'অজ্ঞাত ভাষা ক\'ড: $codes';
   }
 
   @override
@@ -4186,17 +5775,23 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String remove_entries_confirm(int n) {
-    return '$nটা প্ৰৱিষ্টি আৰু সেইবোৰৰ ইতিহাস আঁতৰাবনে? ইয়াক পূৰ্বাৱস্থালৈ নিব নোৱাৰি।';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nটা শিৰোনাম আৰু ইতিহাস আঁতৰাবনে? ইয়াক ওভতাব নোৱাৰি।',
+      one: '$nটা শিৰোনাম আৰু ইতিহাস আঁতৰাবনে? ইয়াক ওভতাব নোৱাৰি।',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get group_library_maintenance => 'লাইব্ৰেৰীৰ ৰক্ষণাবেক্ষণ';
+  String get group_library_maintenance => 'পুথিভঁৰালৰ ৰক্ষণাবেক্ষণ';
 
   @override
   String get group_diagnostics => 'নিদান';
 
   @override
-  String get update_no_notes => 'মুক্তিৰ টোকা নাই।';
+  String get update_no_notes => 'ৰিলিজ টোকা নাই।';
 
   @override
   String update_download_failed(String error) {
@@ -4210,9 +5805,6 @@ class AppLocalizationsAs extends AppLocalizations {
   String get update_write_failed => 'APK ফাইল লিখিব পৰা নগ\'ল।';
 
   @override
-  String get update_later => 'পিছত';
-
-  @override
   String get update_installed_version => 'ইনষ্টল কৰা';
 
   @override
@@ -4224,7 +5816,7 @@ class AppLocalizationsAs extends AppLocalizations {
   }
 
   @override
-  String get update_pre_release => 'প্ৰাক-মুক্তি';
+  String get update_pre_release => 'প্ৰি-ৰিলিজ';
 
   @override
   String get update_notes_features => 'নতুন';
@@ -4237,11 +5829,15 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get update_hint_install =>
-      'এপটোৱে আপডেট ডাউনলোড কৰে, তাৰ পিছত Android এ ইনষ্টলেচন নিশ্চিত কৰিবলৈ ক\'ব। আপোনাৰ লাইব্ৰেৰী একে থাকিব।';
+      'এপটোৱে আপডেট ডাউনলোড কৰে, তাৰ পিছত Android এ ইনষ্টলেচন নিশ্চিত কৰিবলৈ ক\'ব। আপোনাৰ পুথিভঁৰাল একে থাকিব।';
 
   @override
   String get update_hint_browser =>
-      'মুক্তিৰ পৃষ্ঠাটো আপোনাৰ ব্ৰাউজাৰত খোল খাব: তাৰ পৰা আপোনাৰ ছিষ্টেমৰ ফাইলটো ডাউনলোড কৰি ইনষ্টল কৰক।';
+      'ৰিলিজ পৃষ্ঠাটো আপোনাৰ ব্ৰাউজাৰত খোল খাব: তাৰ পৰা আপোনাৰ ছিষ্টেমৰ ফাইলটো ডাউনলোড কৰি ইনষ্টল কৰক।';
+
+  @override
+  String get update_hint_ios =>
+      'ৰিলিজ পৃষ্ঠাটো আপোনাৰ ব্ৰাউজাৰত খোল খায়: তাৰ পৰা .ipa ফাইলটো ডাউনলোড কৰক, তাৰ পিছত ছাইন কৰি ইনষ্টল কৰক।';
 
   @override
   String get update_downloading => 'ডাউনলোড হৈ আছে…';
@@ -4263,8 +5859,8 @@ class AppLocalizationsAs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countটা প্ৰৱিষ্টি আপডেট কৰিব পৰা নগ\'ল',
-      one: '1টা প্ৰৱিষ্টি আপডেট কৰিব পৰা নগ\'ল',
+      other: '$countটা শিৰোনাম আপডেট কৰিব পৰা নগ’ল',
+      one: '$countটা শিৰোনাম আপডেট কৰিব পৰা নগ’ল',
     );
     return '$_temp0';
   }
@@ -4283,9 +5879,9 @@ class AppLocalizationsAs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countটা প্ৰৱিষ্টি ট্ৰেক কৰা হৈছে',
-      one: '1টা প্ৰৱিষ্টি ট্ৰেক কৰা হৈছে',
-      zero: 'এতিয়ালৈকে একো ট্ৰেক কৰা হোৱা নাই',
+      other: '$countটা শিৰোনাম ট্ৰেকত',
+      one: '$countটা শিৰোনাম ট্ৰেকত',
+      zero: 'এতিয়াও একো ট্ৰেক কৰা নাই',
     );
     return '$_temp0';
   }
@@ -4295,19 +5891,13 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get no_tracker_connected_message =>
-      'ইয়াত তালিকা চাবলৈ ছেটিং › ট্ৰেকিংত এটা সেৱাত লগ ইন কৰক।';
+      'আপোনাৰ AniList, MyAnimeList বা Kitsu তালিকা ইয়াত চাওক।';
 
   @override
   String get edit_metadata => 'মেটাডেটা সম্পাদনা কৰক';
 
   @override
-  String get group_modes => 'মোড';
-
-  @override
   String get group_app => 'এপ';
-
-  @override
-  String get group_sources_services => 'উৎস আৰু সেৱা';
 
   @override
   String n_sources(int count) {
@@ -4315,7 +5905,7 @@ class AppLocalizationsAs extends AppLocalizations {
       count,
       locale: localeName,
       other: '$countটা উৎস',
-      one: '1টা উৎস',
+      one: '$countটা উৎস',
       zero: 'কোনো উৎস নাই',
     );
     return '$_temp0';
@@ -4342,7 +5932,7 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get tv_home_beta_subtitle =>
-      'সমতল গ্ৰিডৰ সলনি শাৰীত সজোৱা এনিমে হোম (চাই থাকক, নতুন পৰ্ব, শ্ৰেণী)';
+      'সমতল গ্ৰিডৰ সলনি শাৰীত সজোৱা এনিমে হোম (চাই থাকক, নতুন খণ্ড, শ্ৰেণী)';
 
   @override
   String get cloudflare_bypass_proxy_hint =>
@@ -4351,23 +5941,6 @@ class AppLocalizationsAs extends AppLocalizations {
   @override
   String get cloudflare_bypass_proxy_message =>
       'এটা FlareSolverr বা Byparr এণ্ডপইণ্ট। বন্ধ কৰিবলৈ খালী ৰাখক।';
-
-  @override
-  String get group_explore => 'অন্বেষণ';
-
-  @override
-  String get explore_recommendations_subtitle => 'ইয়াৰ দৰে শিৰোনাম';
-
-  @override
-  String get explore_related_subtitle =>
-      'ইয়াৰ ৰূপান্তৰ, স্পিন-অফ আৰু আন সংস্কৰণ';
-
-  @override
-  String get explore_watch_order_subtitle => 'গোটেই কাহিনী চোৱাৰ ক্ৰম';
-
-  @override
-  String get explore_sequels_subtitle =>
-      'আপোনাৰ ট্ৰেকাৰৰ পৰা, ইয়াৰ পিছত কি আহে';
 
   @override
   String get tap_zone_menu => 'মেনু';
@@ -4409,7 +5982,7 @@ class AppLocalizationsAs extends AppLocalizations {
   String get mouse_wheel => 'হুইল';
 
   @override
-  String get shortcut_leave => 'পঢ়োতাৰ পৰা ওলাওক';
+  String get shortcut_leave => 'ৰিডাৰৰ পৰা ওলাওক';
 
   @override
   String get shortcut_show => 'এই চৰ্টকাটবোৰ দেখুৱাওক';
@@ -4491,16 +6064,59 @@ class AppLocalizationsAs extends AppLocalizations {
   String get shortcut_shaders_off => 'শ্বেডাৰ বন্ধ';
 
   @override
-  String get autoplay_next_on => 'পিছৰ পৰ্ব নিজে চলাওক: অন';
+  String get autoplay_next => 'পৰৱৰ্তী খণ্ড স্বয়ংক্ৰিয়ভাৱে চলাওক';
 
   @override
-  String get autoplay_next_off => 'পিছৰ পৰ্ব নিজে চলাওক: অফ';
+  String get autoplay_next_file => 'পৰৱৰ্তী ফাইল স্বয়ংক্ৰিয়ভাৱে চলাওক';
 
   @override
-  String get autoplay_next => 'পৰৱৰ্তী পৰ্ব স্বয়ংক্ৰিয়ভাৱে চলাওক';
+  String get autoplay_next_file_info => 'অডিঅ\'বুকত';
 
   @override
-  String get next_episode_short => 'পৰৱৰ্তী';
+  String get next_file => 'পৰৱৰ্তী ফাইল';
+
+  @override
+  String get previous_file => 'পূৰ্বৱৰ্তী ফাইল';
+
+  @override
+  String next_file_in(int seconds) {
+    return 'পিছৰ ফাইল $seconds ছেকেণ্ডত';
+  }
+
+  @override
+  String get stay_on_this_file => 'এই ফাইলতে থাকক';
+
+  @override
+  String get sleep_file_end => 'ফাইলৰ শেষত';
+
+  @override
+  String get file_ended_early => 'ফাইলটো সময়ৰ আগতে শেষ হ\'ল';
+
+  @override
+  String get audio_track => 'অডিঅ\' ট্ৰেক';
+
+  @override
+  String track_number(int number) {
+    return 'ট্ৰেক $number';
+  }
+
+  @override
+  String skip_time(String time) {
+    return '$time স্কিপ কৰক';
+  }
+
+  @override
+  String get back_and_forward => 'পিছলৈ আৰু আগলৈ';
+
+  @override
+  String cast_unplayable_file(String device) {
+    return '$device এ এই ফাইল চলাব নোৱাৰিলে';
+  }
+
+  @override
+  String cast_play_on(String device) {
+    return '$device ত চলাওক';
+  }
 
   @override
   String get subtitle_preview_sample => 'যাত্ৰা চলি আছে।';
@@ -4554,7 +6170,7 @@ class AppLocalizationsAs extends AppLocalizations {
   String get code_no_logs => 'এতিয়ালৈকে কোনো লগ নাই';
 
   @override
-  String get tv_empty_anime_library => 'আপোনাৰ এনিমে লাইব্ৰেৰী খালী';
+  String get tv_empty_anime_library => 'আপোনাৰ এনিমে পুথিভঁৰাল খালী';
 
   @override
   String get tv_empty_anime_library_hint =>
@@ -4564,27 +6180,16 @@ class AppLocalizationsAs extends AppLocalizations {
   String get browse_anime => 'এনিমে ব্ৰাউজ কৰক';
 
   @override
-  String get no_episodes_yet => 'এতিয়ালৈকে কোনো পৰ্ব নাই';
+  String get no_episodes_yet => 'এতিয়ালৈকে কোনো খণ্ড নাই';
 
   @override
   String get filler => 'ফিলাৰ';
 
   @override
+  String get trailer => 'ট্ৰেইলাৰ';
+
+  @override
   String get obsolete => 'পুৰণি';
-
-  @override
-  String every_n_days(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: 'প্ৰতি $n দিনত',
-      one: 'প্ৰতিদিনে',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get update_interval_unknown => 'কোনো অনুমান নাই';
 
   @override
   String get group_reading => 'পঢ়া';
@@ -4593,31 +6198,22 @@ class AppLocalizationsAs extends AppLocalizations {
   String get group_reading_watching => 'পঢ়া আৰু চোৱা';
 
   @override
-  String get novel_reader => 'উপন্যাস পঢ়োতা';
+  String get novel_reader => 'উপন্যাস ৰিডাৰ';
 
   @override
   String get all_languages => 'সকলো ভাষা';
-
-  @override
-  String get custom_dns_title => 'নিজা DNS';
-
-  @override
-  String get custom_dns_system => 'চিষ্টেম DNS';
-
-  @override
-  String get calendar_format_month => 'মাহ';
-
-  @override
-  String get calendar_format_two_weeks => '২ সপ্তাহ';
-
-  @override
-  String get calendar_format_week => 'সপ্তাহ';
 
   @override
   String get read_count => 'পঢ়া';
 
   @override
   String get watched_count => 'চোৱা';
+
+  @override
+  String get heard_count => 'শুনা হৈছে';
+
+  @override
+  String get unheard => 'শুনা হোৱা নাই';
 
   @override
   String get source_code_error_title => 'এই উৎসৰ ক\'ড চলা নাছিল';
@@ -4638,17 +6234,17 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get no_categories_yet_message =>
-      'আপুনি নিজে নাম দিয়া আৰু সজোৱা শ্ৰেণীত আপোনাৰ লাইব্ৰেৰী ভাগ কৰক।';
+      'আপুনি নিজে নাম দিয়া আৰু সজোৱা শ্ৰেণীত আপোনাৰ পুথিভঁৰাল ভাগ কৰক।';
 
   @override
   String get settings_keyboard_shortcuts_summary =>
-      'পঢ়োতা আৰু প্লেয়াৰৰ কী সলনি কৰক';
+      'ৰিডাৰ আৰু প্লেয়াৰৰ কী সলনি কৰক';
 
   @override
   String get shortcut_reset_all => 'সকলো শ্বৰ্টকাট ৰিছেট কৰক';
 
   @override
-  String get shortcut_press_key => 'এটা কী টিপক…';
+  String get shortcut_press_key => 'বৰ্তমানবোৰ সলনি কৰিবলৈ এটা কী টিপক…';
 
   @override
   String shortcut_key_in_use(String action) {
@@ -4678,19 +6274,14 @@ class AppLocalizationsAs extends AppLocalizations {
   String get track_add_one => 'আৰু এটা';
 
   @override
-  String get track_change_match => 'মিল সলনি কৰক';
+  String get track_change_match => 'আন এটা প্ৰৱিষ্টি লিংক কৰক';
 
   @override
-  String get track_remove => 'ট্ৰেক কৰা বন্ধ কৰক';
+  String get track_remove => 'ইয়াত ট্ৰেক কৰা বন্ধ কৰক';
 
   @override
   String get track_remove_local_msg =>
-      'ইয়াৰ স্থিতি, অগ্ৰগতি, স্ক\'ৰ আৰু তাৰিখ এই ডিভাইচৰ পৰা মচি পেলোৱা হ\'ব।';
-
-  @override
-  String track_remove_online_msg(String tracker) {
-    return 'প্ৰৱেশটো $trackerত থাকি যায়: ইয়াত কেৱল এই ছিৰিজৰ সৈতে থকা সংযোগ আঁতৰোৱা হয়।';
-  }
+      'ইয়াৰ স্থিতি, অগ্ৰগতি, স্ক\'ৰ আৰু তাৰিখ এই ডিভাইচৰ পৰা মচি পেলোৱা হ\'ব';
 
   @override
   String update_from_repo(String repo) {
@@ -4715,17 +6306,13 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get update_all_foreign_msg =>
-      'আপডেট হোৱাৰ পিছত এই এক্সটেনচনসমূহে নতুন ৰিপজিটৰীৰ পৰা আপডেট ল\'ব। বিশ্বাস থাকিলেহে সেইবোৰ অন্তৰ্ভুক্ত কৰক।';
+      'আপডেট হোৱাৰ পিছত এই এক্সটেনশনসমূহে নতুন ৰিপজিটৰীৰ পৰা আপডেট ল\'ব। বিশ্বাস থাকিলেহে সেইবোৰ অন্তৰ্ভুক্ত কৰক।';
 
   @override
   String get update_all_skip_foreign => 'কেৱল নিজৰ ৰিপজিটৰীৰ পৰা';
 
   @override
   String get device_sync => 'আপোনাৰ ডিভাইচসমূহৰ মাজত সিংক';
-
-  @override
-  String get device_sync_summary =>
-      'কোনো চাৰ্ভাৰৰ প্ৰয়োজন নাই: আপোনাৰ এটা ডিভাইচ হ\'ষ্ট হয়, বাকীবোৰ তাৰ সৈতে পেয়াৰ হয়';
 
   @override
   String get device_sync_host_section => 'এই ডিভাইচটো হ\'ষ্ট হিচাপে';
@@ -4740,6 +6327,11 @@ class AppLocalizationsAs extends AppLocalizations {
   @override
   String device_sync_host_running(String port) {
     return 'প\'ৰ্ট $portত শুনি আছে';
+  }
+
+  @override
+  String device_sync_host_elsewhere(String taken, String port) {
+    return 'প\'ৰ্ট $taken ব্যৱহাৰ হৈ আছে, সেয়ে হ\'ষ্টে আপাততঃ $portত শুনি আছে। ই পুনৰ $takenলৈ ঘূৰি আহিলে পেয়াৰ কৰা ডিভাইচবোৰে ইয়াক আকৌ বিচাৰি পাব।';
   }
 
   @override
@@ -4776,7 +6368,7 @@ class AppLocalizationsAs extends AppLocalizations {
 
   @override
   String get device_sync_join_info =>
-      'সিংক হ\'ষ্ট কৰা ডিভাইচটোৰ সৈতে পেয়াৰ কৰক। ইয়াৰ QR ক\'ড সেই ডিভাইচৰ \"এটা ডিভাইচ যোগ কৰক\"-ত আছে।';
+      'সিংক হ\'ষ্ট কৰা ডিভাইচটোৰ সৈতে, বা আপোনাৰ নিজৰ সিংক চাৰ্ভাৰৰ সৈতে পেয়াৰ কৰক। ডিভাইচে ইয়াৰ QR ক\'ড “এটা ডিভাইচ যোগ কৰক”ৰ তলত দেখুৱায়।';
 
   @override
   String get device_sync_scan => 'হ\'ষ্টৰ QR ক\'ড স্কেন কৰক';
@@ -4794,6 +6386,259 @@ class AppLocalizationsAs extends AppLocalizations {
   String get device_sync_pair => 'পেয়াৰ কৰক';
 
   @override
+  String get device_sync_link_title => 'এই ডিভাইচৰ সৈতে পেয়াৰ কৰিবনে?';
+
+  @override
+  String device_sync_link_message(String host) {
+    return 'আপোনাৰ পুথিভঁৰাল, ইতিহাস আৰু ছেটিং $hostৰ সৈতে শ্বেয়াৰ কৰা হ\'ব। কেৱল আপোনাৰ নিজৰ ডিভাইচৰ সৈতেহে পেয়াৰ কৰক।';
+  }
+
+  @override
+  String history_sync_trouble(String date) {
+    return '$dateৰ পৰা সিংকে কাম কৰা নাই';
+  }
+
+  @override
+  String history_line(String chapter, String progress) {
+    return '$chapter, $progress';
+  }
+
+  @override
+  String history_line_page(String chapter, int page) {
+    return '$chapter, পৃষ্ঠা $page';
+  }
+
+  @override
+  String history_line_page_of(String chapter, int page, int total) {
+    return '$chapter, $totalৰ ভিতৰত পৃষ্ঠা $page';
+  }
+
+  @override
+  String history_line_read(String chapter) {
+    return '$chapter, পঢ়া হ\'ল';
+  }
+
+  @override
+  String history_line_watched(String chapter) {
+    return '$chapter, চোৱা হ\'ল';
+  }
+
+  @override
+  String history_line_next(String chapter, String next) {
+    return '$chapter, পৰৱৰ্তী: $next';
+  }
+
+  @override
+  String n_new(int count) {
+    return '$countটা নতুন';
+  }
+
+  @override
+  String next_named(String name) {
+    return 'পৰৱৰ্তী: $name';
+  }
+
+  @override
+  String get upcoming => 'আহিবলগীয়া';
+
+  @override
+  String get tomorrow => 'কাইলৈ';
+
+  @override
+  String get upcoming_episode => 'নতুন খণ্ড';
+
+  @override
+  String get upcoming_chapter => 'নতুন অধ্যায়';
+
+  @override
+  String release_out_not_at(String source) {
+    return 'ওলাইছে, $source ত এতিয়াও নাই';
+  }
+
+  @override
+  String get release_looking => 'বিচাৰি থকা হৈছে…';
+
+  @override
+  String get release_not_there => 'এতিয়াও তাত নাই';
+
+  @override
+  String get release_there => 'তাত আছে';
+
+  @override
+  String get release_other_sources => 'অন্য উৎস';
+
+  @override
+  String get release_no_other_source => 'আন কোনো উৎসত নাই';
+
+  @override
+  String get nothing_upcoming => 'এতিয়ালৈকে একো আশা কৰা হোৱা নাই';
+
+  @override
+  String get nothing_that_day => 'এই দিনত একো নাই';
+
+  @override
+  String get show_all_days => 'সকলো দিন দেখুৱাওক';
+
+  @override
+  String get no_fixed_day => 'কোনো নিৰ্দিষ্ট দিন নাই';
+
+  @override
+  String get no_dates_known => 'এতিয়াও কোনো তাৰিখ জনা নাই';
+
+  @override
+  String get around_this_day => 'এই দিনৰ আশে-পাশে';
+
+  @override
+  String last_on(String date) {
+    return 'শেষবাৰ $dateত';
+  }
+
+  @override
+  String with_comma(String first, String second) {
+    return '$first, $second';
+  }
+
+  @override
+  String with_and(String first, String second) {
+    return '$first আৰু $second';
+  }
+
+  @override
+  String about_every_n_days(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'প্ৰায় প্ৰতি $n দিনত',
+      one: 'প্ৰায় প্ৰতিদিনে',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String about_every_n_weeks(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'প্ৰায় প্ৰতি $n সপ্তাহত',
+      one: 'প্ৰায় প্ৰতি সপ্তাহে',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String about_every_n_months(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'প্ৰায় প্ৰতি $n মাহত',
+      one: 'প্ৰায় প্ৰতি মাহে',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get when_new_episodes => 'নতুন খণ্ড কেতিয়া আহে';
+
+  @override
+  String get when_new_chapters => 'নতুন অধ্যায় কেতিয়া আহে';
+
+  @override
+  String get release_worked_out => 'এপে নিজে উলিয়াব';
+
+  @override
+  String release_weekly(String day) {
+    return 'প্ৰতি $day';
+  }
+
+  @override
+  String release_at_time(String days, String time) {
+    return '$days, $timeত';
+  }
+
+  @override
+  String release_from(String when, String source) {
+    return '$when, $sourceৰ পৰা।';
+  }
+
+  @override
+  String release_from_only(String source) {
+    return '$sourceৰ পৰা।';
+  }
+
+  @override
+  String release_calendar(String name) {
+    return '$nameৰ কেলেণ্ডাৰ';
+  }
+
+  @override
+  String release_next(String list) {
+    return 'পৰৱৰ্তী: $list';
+  }
+
+  @override
+  String release_number_on(int number, String date) {
+    return '$dateত $number';
+  }
+
+  @override
+  String release_guessed_episodes(String when, int kept, int count) {
+    return '$when, শেষৰ $countটা খণ্ডৰ পৰা অনুমান কৰা হৈছে। তাৰে $keptটা সেই দিনতে আহিছে';
+  }
+
+  @override
+  String release_guessed_chapters(String when, int kept, int count) {
+    return '$when, শেষৰ $countটা অধ্যায়ৰ পৰা অনুমান কৰা হৈছে। তাৰে $keptটা সেই দিনতে আহিছে';
+  }
+
+  @override
+  String get release_chosen => 'মই বাছনি কৰা দিনত';
+
+  @override
+  String get release_none => 'আৰু একো নাহে';
+
+  @override
+  String get release_none_info =>
+      '‘আহিবলগীয়া’ৰ পৰা আঁতৰে আৰু নতুন খবৰৰ বাবে আৰু বিচৰা নহয়';
+
+  @override
+  String get release_time => 'সময়';
+
+  @override
+  String get release_any_time => 'যিকোনো সময়ত';
+
+  @override
+  String get release_how_often => 'কিমান ঘনাই';
+
+  @override
+  String every_n_weeks(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'প্ৰতি $n সপ্তাহত',
+      one: 'প্ৰতি সপ্তাহে',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String release_every_weeks(int n, String day) {
+    return 'প্ৰতি $n সপ্তাহত, $day';
+  }
+
+  @override
+  String release_every_month(int n) {
+    return 'প্ৰতি মাহৰ $n তাৰিখে';
+  }
+
+  @override
+  String release_about(String time) {
+    return 'প্ৰায় $time';
+  }
+
+  @override
+  String get release_seems_over => 'আৰু একো অহাৰ আশা নাই';
+
+  @override
   String get device_sync_pairing =>
       'পেয়াৰ কৰি আছে… হ\'ষ্টত এই ডিভাইচটো গ্ৰহণ কৰক';
 
@@ -4809,12 +6654,26 @@ class AppLocalizationsAs extends AppLocalizations {
       'হ\'ষ্টে এই ডিভাইচটো নাকচ কৰিলে, বা ক\'ডটোৰ ম্যাদ উকলিল।';
 
   @override
+  String get device_sync_closed =>
+      'হ\'ষ্টে এতিয়া নতুন ডিভাইচ গ্ৰহণ কৰা নাই। হ\'ষ্টত নতুন QR ক\'ড দেখুৱাই পুনৰ চেষ্টা কৰক।';
+
+  @override
+  String get device_sync_closed_by_codes =>
+      'পাঁচটা ভুল ক\'ডৰ পাছত পেয়াৰিং বন্ধ কৰা হ\'ল।';
+
+  @override
+  String get device_sync_code_expired => 'এই ক’ডটোৰ ম্যাদ উকলিছে।';
+
+  @override
+  String get device_sync_new_code => 'নতুন ক\'ড';
+
+  @override
   String get device_sync_unreachable =>
       'হ\'ষ্টলৈ উপনীত হ\'ব পৰা নগ\'ল। দুয়োটা ডিভাইচ একেটা নেটৱৰ্কত থাকিব লাগিব।';
 
   @override
   String get device_sync_invite_info =>
-      'আনটো ডিভাইচত, ছেটিং → সিংক → আপোনাৰ ডিভাইচসমূহৰ মাজত সিংক খুলক আৰু এই ক\'ডটো স্কেন কৰক, বা লিংকটো পেষ্ট কৰক। ই এবাৰ, 5 মিনিটৰ বাবে কাম কৰে।';
+      'আনটো ডিভাইচত ছেটিং → বেকআপ আৰু সিংক → সিংক → কোনো ডিভাইচ বা চাৰ্ভাৰৰ সৈতে পেয়াৰ কৰক খুলি এই ক\'ডটো স্কেন কৰক, বা লিংকটো পেষ্ট কৰক। ই এবাৰ, 5 মিনিটৰ বাবে কাম কৰে।';
 
   @override
   String get device_sync_copy_link => 'লিংক কপি কৰক';
@@ -4862,19 +6721,30 @@ class AppLocalizationsAs extends AppLocalizations {
   String get device_sync_leave => 'হ\'ষ্টৰ সৈতে সিংক বন্ধ কৰক';
 
   @override
+  String get stop_syncing => 'ছিংক বন্ধ কৰক';
+
+  @override
   String get device_sync_stop_host_title => 'হ\'ষ্টিং বন্ধ কৰিব নেকি?';
+
+  @override
+  String get stop_hosting => 'হ’ষ্টিং বন্ধ কৰক';
 
   @override
   String get device_sync_stop_host_message =>
       'ই পুনৰ অন নোহোৱালৈকে আপোনাৰ আন ডিভাইচবোৰে সিংক কৰিব নোৱাৰে। হ\'ষ্টে সংৰক্ষণ কৰা বস্তুবোৰ এই ডিভাইচতে থাকে।';
 
   @override
-  String get device_sync_scan_hint =>
-      'কেমেৰাটো হ\'ষ্টৰ QR ক\'ডৰ ফালে লক্ষ্য কৰক';
+  String get device_sync_scan_hint => 'কেমেৰাটো হ\'ষ্টৰ QR ক\'ডৰ ফালে ধৰক';
+
+  @override
+  String get device_sync_no_camera => 'ইয়াত কেমেৰা ব্যৱহাৰ কৰিব নোৱাৰি';
+
+  @override
+  String get device_sync_camera_off => 'কেমেৰাৰ অনুমতি অফ আছে';
 
   @override
   String sync_refused(String what) {
-    return '$whatৰ বাবে সিংক নাকচ কৰা হ\'ল। Mangayomi আৰু সিংক চাৰ্ভাৰ আপডেট কৰক, তাৰ পিছত পুনৰ চেষ্টা কৰক।';
+    return '$whatৰ বাবে সিংক নাকচ কৰা হ\'ল। Tabiyomi আৰু সিংক চাৰ্ভাৰ আপডেট কৰক, তাৰ পিছত পুনৰ চেষ্টা কৰক।';
   }
 
   @override
@@ -4891,6 +6761,10 @@ class AppLocalizationsAs extends AppLocalizations {
   @override
   String get missing_chapters_info =>
       'এই ছিৰিজৰ কোনো অধ্যায়তে এই নম্বৰবোৰ নাই। উৎসত হয়তো এইবোৰ নাই, বা বেলেগ ধৰণে নম্বৰ দিয়া হৈছে।';
+
+  @override
+  String get missing_episodes_info =>
+      'এই ছিৰিজৰ কোনো খণ্ডত এই নম্বৰবোৰ নাই। উৎসত হয়তো এইবোৰ নাই, বা বেলেগ ধৰণে নম্বৰ দিয়া হৈছে।';
 
   @override
   String missing_chapters_skipped(int count, String numbers) {
@@ -4914,4 +6788,4500 @@ class AppLocalizationsAs extends AppLocalizations {
   @override
   String get warn_missing_chapters_subtitle =>
       'পৰৱৰ্তী অধ্যায়লৈ যোৱাৰ আগতে, ই কোনবোৰ অধ্যায় নম্বৰ এৰি যায় কওক।';
+
+  @override
+  String get danmaku => 'ডানমাকু';
+
+  @override
+  String get danmaku_failed => 'মন্তব্য লোড নহ\'ল। পুনৰ চেষ্টা কৰিবলৈ টেপ কৰক।';
+
+  @override
+  String get show_danmaku => 'ডানমাকু দেখুৱাওক';
+
+  @override
+  String get show_danmaku_subtitle =>
+      'উৎস বা অন্য ছাইটৰ পৰা ওপৰত ভাহি যোৱা মন্তব্য';
+
+  @override
+  String get danmaku_outline => 'বাহ্যৰেখা';
+
+  @override
+  String get danmaku_outline_none => 'নাই';
+
+  @override
+  String get danmaku_size => 'আকাৰ';
+
+  @override
+  String get danmaku_area => 'অঞ্চল';
+
+  @override
+  String get danmaku_density => 'ঘনত্ব';
+
+  @override
+  String get danmaku_hide_spam => 'স্পাম লুকুৱাওক';
+
+  @override
+  String get danmaku_hide_types => 'মন্তব্যৰ প্ৰকাৰ লুকুৱাওক';
+
+  @override
+  String get danmaku_scrolling => 'চলন্ত';
+
+  @override
+  String get danmaku_top => 'ওপৰত';
+
+  @override
+  String get danmaku_bottom => 'তলত';
+
+  @override
+  String get danmaku_repeats => 'পুনৰাবৃত্তি';
+
+  @override
+  String get include_danmaku => 'ডানমাকুও লওক';
+
+  @override
+  String get downloading_file => 'ফাইল ডাউনলোড হৈ আছে…';
+
+  @override
+  String get file_not_downloaded =>
+      'ফাইলটো ডাউনলোড কৰিব পৰা নগ\'ল। সংযোগ পৰীক্ষা কৰি পুনৰ চেষ্টা কৰক।';
+
+  @override
+  String book_file_missing(String folder) {
+    return 'ফাইলটো “$folder” ত নাই: ইয়াক স্থানান্তৰ, পুনৰ নামকৰণ বা মচা হৈছে।';
+  }
+
+  @override
+  String local_title_missing(String folder) {
+    return 'ইয়াৰ ফাইলবোৰ “$folder” ত নাই: সেইবোৰ স্থানান্তৰ, পুনৰ নামকৰণ বা মচা হৈছে। আপোনাৰ অগ্ৰগতি ৰখা আছে।';
+  }
+
+  @override
+  String get local_missing_badge => 'নাই';
+
+  @override
+  String get add_new_books_to => 'নতুন কিতাপ ইয়াত যোগ কৰক';
+
+  @override
+  String get keep_books_downloaded_tip =>
+      'ঠাই ৰাহি কৰিবলৈ iCloud Drive ত থকা কিতাপ এই ডিভাইচৰ পৰা আঁতৰোৱা হ\'ব পাৰে আৰু খুলিলে পুনৰ ডাউনলোড হয়। ইয়াত ৰাখিবলৈ ফাইল এপত ফ\'ল্ডাৰটো স্পৰ্শ কৰি ধৰি ৰাখক আৰু “ডাউনলোড কৰি ৰাখক” বাছনি কৰক।';
+
+  @override
+  String book_not_added(String folder) {
+    return '“$folder” লৈ সংযোগ কৰিব পৰা নাই, সেয়ে একো যোগ কৰা নহ\'ল। ছেটিং, ডাউনলোড আৰু ষ্ট\'ৰেজত ফ\'ল্ডাৰটো পুনৰ বাছনি কৰক।';
+  }
+
+  @override
+  String book_folder_not_set_up(String folder) {
+    return 'এই ডিভাইচত নাই: “$folder” ফ\'ল্ডাৰটো ইয়াত ছেট আপ কৰা নাই। ইয়াক ধাৰণ কৰা ফ\'ল্ডাৰটো যোগ কৰিলে ই খোল খাব।';
+  }
+
+  @override
+  String get book_still_downloading =>
+      'iCloud এ এতিয়াও ফাইলটো ডাউনলোড কৰি আছে। অলপ পিছত পুনৰ চেষ্টা কৰক।';
+
+  @override
+  String get local_icloud_download_failed =>
+      'iCloud এ এই কিতাপখন ডাউনলোড কৰিব নোৱাৰিলে। সংযোগ পৰীক্ষা কৰি পুনৰ চেষ্টা কৰক।';
+
+  @override
+  String book_downloading(String name, String size) {
+    return '$name ডাউনলোড হৈ আছে ($size)…';
+  }
+
+  @override
+  String book_downloading_name(String name) {
+    return '$name ডাউনলোড হৈ আছে…';
+  }
+
+  @override
+  String book_format_unsupported(String format, String message) {
+    return '$format কিতাপ সমৰ্থিত নহয়: $message';
+  }
+
+  @override
+  String get set_up_folders => 'ফ\'ল্ডাৰ ছেট আপ কৰক';
+
+  @override
+  String get repick_folder => 'ফ\'ল্ডাৰ পুনৰ বাছনি';
+
+  @override
+  String book_already_there(String names) {
+    return 'আপোনাৰ কিতাপৰ ফ\'ল্ডাৰত ইতিমধ্যে আছে: $names';
+  }
+
+  @override
+  String get import_volumes_title => 'এটা শিৰোনামৰে খণ্ডবোৰ নেকি?';
+
+  @override
+  String import_volumes_msg(int count, String name) {
+    return 'এই $countটা ফাইল “$name” ৰ ভলিউম যেন লাগে। সেইবোৰ এটা শিৰোনাম হিচাপে যোগ কৰক, বা পৃথক কিতাপ হিচাপে ৰাখক।';
+  }
+
+  @override
+  String get import_volumes_one => 'এটা শিৰোনাম';
+
+  @override
+  String get import_volumes_separate => 'পৃথক কিতাপ';
+
+  @override
+  String delete_local_files_msg(String files) {
+    return '$files ইয়াৰ ফ\'ল্ডাৰৰ পৰা মচা হ\'ব। ফ\'ল্ডাৰটো ভাগ কৰা প্ৰতিটো ডিভাইচৰ পৰা ই আঁতৰি যাব, আৰু ইয়াক ঘূৰাই আনিব নোৱাৰি।';
+  }
+
+  @override
+  String get added_to_library => 'পুথিভঁৰালত যোগ হ\'ল';
+
+  @override
+  String books_added(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countখন কিতাপ যোগ হ\'ল',
+      one: '$countখন কিতাপ যোগ হ\'ল',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String adding_book(String name) {
+    return '$name যোগ কৰা হৈছে…';
+  }
+
+  @override
+  String book_open_failed(String name, String reason) {
+    return '$name খুলিব পৰা নগ\'ল: $reason';
+  }
+
+  @override
+  String get pick_folder_hint =>
+      'বাছনি স্ক্ৰীনত বিচৰা ফ\'ল্ডাৰটোৰ ভিতৰলৈ যাওক, তাৰ পিছত “খোলক” ত টেপ কৰক';
+
+  @override
+  String get folders_unavailable => 'এই ইনষ্টলত ফ\'ল্ডাৰ বাছনি কৰিব নোৱাৰি';
+
+  @override
+  String folders_unavailable_why(String signed, String bundle) {
+    return 'আপোনাৰ ছাইনিং সেৱাই Tabiyomi ক $signed হিচাপে ছাইন কৰিছে, আনহাতে এপটোৰ নিজৰ ID হ\'ল $bundle। দুয়োটা মিলিলেহে iOS এ এপক ফ\'ল্ডাৰ আৰু ফাইল পোনপটীয়াকৈ খুলিবলৈ দিয়ে, সেয়ে ইয়াত ফ\'ল্ডাৰ বাছনি কৰিব নোৱাৰি আৰু ফাইল এপৰ পৰা Tabiyomi ত কিতাপ খোলাটো বিফল হয়। তাৰ সলনি কিতাপবোৰ Tabiyomi ৰ নিজৰ ফ\'ল্ডাৰত ৰাখক (Files › On My iPhone › Tabiyomi › local), যিটো ই নিজে পঢ়ে, বা ইমপৰ্টেৰে যোগ কৰক।';
+  }
+
+  @override
+  String get show_in_files => 'ফাইল এপত দেখুৱাওক';
+
+  @override
+  String get remove_from_library => 'পুথিভঁৰালৰ পৰা আঁতৰাওক';
+
+  @override
+  String get delete_file_everywhere => 'সকলোতে ফাইল মচক';
+
+  @override
+  String local_files_not_deleted(String titles) {
+    return 'কিছুমান ফাইল মচিব পৰা নগ\'ল, সেয়ে এইবোৰ পুথিভঁৰালত থাকিব: $titles';
+  }
+
+  @override
+  String get keep_on_this_device => 'এই ডিভাইচত ৰাখক';
+
+  @override
+  String get also_delete_downloads => 'সেইবোৰৰ ডাউনলোড কৰা ফাইলো মচক';
+
+  @override
+  String get backup_restored => 'বেকআপ পুনৰুদ্ধাৰ হ\'ল';
+
+  @override
+  String get app_lock_turned_off_no_passcode =>
+      'এপ লক অফ: এই ডিভাইচত ইয়াক আনলক কৰিবলৈ আৰু কোনো পাছক\'ড বা বায়\'মেট্ৰিক নাই।';
+
+  @override
+  String get photos_access_denied =>
+      'Tabiyomi য়ে ফটোত যোগ কৰিব নোৱাৰে। ছেটিং > গোপনীয়তা আৰু সুৰক্ষা > ফটোত অনুমতি দিয়ক।';
+
+  @override
+  String get picture_not_saved => 'ছবিখন সংৰক্ষণ কৰিব পৰা নগ\'ল';
+
+  @override
+  String get picture_not_available => 'ছবিখন এতিয়াও লোড হোৱা নাই';
+
+  @override
+  String get downloads_stay_where_they_are =>
+      'এতিয়ালৈ কৰা ডাউনলোডবোৰ যি ফ\'ল্ডাৰত আছে তাতে থাকিব। ফ\'ল্ডাৰটো থকালৈকে এপে সেইবোৰ তাতে বিচাৰি পায় আৰু মচে। নতুন ডাউনলোড নতুন ফ\'ল্ডাৰলৈ যাব।';
+
+  @override
+  String get mark_previous_as_read => 'আগৰবোৰ পঢ়া বুলি চিহ্নিত কৰক';
+
+  @override
+  String get already_downloaded_or_queued =>
+      'ইতিমধ্যে ডাউনলোড কৰা বা শাৰীত আছে';
+
+  @override
+  String get no_unread_to_download => 'ডাউনলোড কৰিবলৈ নপঢ়া একো নাই';
+
+  @override
+  String get no_unwatched_to_download => 'ডাউনলোড কৰিবলৈ নোচোৱা একো নাই';
+
+  @override
+  String get no_chapters => 'কোনো অধ্যায় নাই';
+
+  @override
+  String get no_episodes => 'কোনো খণ্ড নাই';
+
+  @override
+  String get no_chapters_match_filters => 'ফিল্টাৰৰ সৈতে একো নিমিলে';
+
+  @override
+  String get clear_filters => 'ফিল্টাৰ আঁতৰাওক';
+
+  @override
+  String get pull_to_refresh_chapters => 'উৎসক পুনৰ সুধিবলৈ তললৈ টানক।';
+
+  @override
+  String get device_sync_invite_failed =>
+      'পেয়াৰিং খুলিব পৰা নগ\'ল। এই ডিভাইচটোৱেই হ\'ষ্ট বুলি নিশ্চিত কৰি পুনৰ চেষ্টা কৰক।';
+
+  @override
+  String tracker_update_pending(String tracker) {
+    return '$tracker আপডেট কৰিব পৰা নগ\'ল। এপ খুলিলে বা নেটৱৰ্ক ঘূৰি আহিলে পুনৰ পঠিওৱা হ\'ব।';
+  }
+
+  @override
+  String get tracker_not_sent_yet =>
+      'অগ্ৰগতি এতিয়াও পঠিওৱা হোৱা নাই: এপ খুলিলে বা নেটৱৰ্ক ঘূৰি আহিলে পুনৰ পঠিওৱা হ\'ব';
+
+  @override
+  String tracker_login_failed(String tracker) {
+    return '$tracker ত ছাইন ইন কৰিব পৰা নগ\'ল। পুনৰ চেষ্টা কৰক।';
+  }
+
+  @override
+  String get shelf_search_results => 'সন্ধানৰ ফলাফল';
+
+  @override
+  String get shelf_continue_watching_series => 'ছিৰিজ চাই থাকক';
+
+  @override
+  String get shelf_continue_watching_movies => 'চলচ্চিত্ৰ চাই থাকক';
+
+  @override
+  String get shelf_watchlist_series => 'ৱাচলিষ্টৰ ছিৰিজ';
+
+  @override
+  String get shelf_watchlist_movies => 'ৱাচলিষ্টৰ চলচ্চিত্ৰ';
+
+  @override
+  String get shelf_trending_series => 'ট্ৰেণ্ডিং ছিৰিজ';
+
+  @override
+  String get shelf_trending_movies => 'ট্ৰেণ্ডিং চলচ্চিত্ৰ';
+
+  @override
+  String get shelf_popular_series => 'জনপ্ৰিয় ছিৰিজ';
+
+  @override
+  String get shelf_popular_movies => 'জনপ্ৰিয় চলচ্চিত্ৰ';
+
+  @override
+  String get shelf_top_series => 'সৰ্বকালৰ শ্ৰেষ্ঠ ছিৰিজ';
+
+  @override
+  String get shelf_top_movies => 'সৰ্বকালৰ শ্ৰেষ্ঠ চলচ্চিত্ৰ';
+
+  @override
+  String get shelf_airing_series => 'সম্প্ৰচাৰ হৈ থকা ছিৰিজ';
+
+  @override
+  String get shelf_airing_anime => 'সম্প্ৰচাৰ হৈ থকা এনিমে';
+
+  @override
+  String get shelf_popular_anime => 'জনপ্ৰিয় এনিমে';
+
+  @override
+  String get shelf_upcoming_anime => 'আহিবলগীয়া এনিমে';
+
+  @override
+  String get shelf_latest_anime => 'শেহতীয়া এনিমে';
+
+  @override
+  String get shelf_best_rated_anime => 'সৰ্বোচ্চ ৰেটিঙৰ এনিমে';
+
+  @override
+  String get shelf_trending_anime => 'ট্ৰেণ্ডিং এনিমে';
+
+  @override
+  String get shelf_continue_reading => 'পঢ়ি থাকক';
+
+  @override
+  String get shelf_popular_manga => 'জনপ্ৰিয় মাংগা';
+
+  @override
+  String get shelf_top_manga => 'শ্ৰেষ্ঠ মাংগা';
+
+  @override
+  String get shelf_top_manhwa => 'শ্ৰেষ্ঠ মানহৱা';
+
+  @override
+  String get shelf_top_manhua => 'শ্ৰেষ্ঠ মানহুৱা';
+
+  @override
+  String get shelf_upcoming_manga => 'আহিবলগীয়া মাংগা';
+
+  @override
+  String get shelf_trending_manga => 'ট্ৰেণ্ডিং মাংগা';
+
+  @override
+  String get shelf_latest_manga => 'শেহতীয়া মাংগা';
+
+  @override
+  String get shelf_best_rated_manga => 'সৰ্বোচ্চ ৰেটিঙৰ মাংগা';
+
+  @override
+  String get shelf_trending_novels => 'ট্ৰেণ্ডিং উপন্যাস';
+
+  @override
+  String get shelf_popular_novels => 'জনপ্ৰিয় উপন্যাস';
+
+  @override
+  String get shelf_best_rated => 'সৰ্বোচ্চ ৰেটিঙৰ';
+
+  @override
+  String get shelf_most_read => 'আটাইতকৈ বেছি পঢ়া';
+
+  @override
+  String repositories_not_read(String names) {
+    return 'পঢ়িব পৰা নগ\'ল: $names';
+  }
+
+  @override
+  String extensions_updated(String names) {
+    return 'আপডেট হোৱা এক্সটেনশন: $names';
+  }
+
+  @override
+  String extensions_not_updated(String names) {
+    return 'আপডেট কৰিব পৰা নগ\'ল: $names';
+  }
+
+  @override
+  String get pull_to_refresh_extensions =>
+      'ৰিপজিটৰীবোৰ পুনৰ পঢ়িবলৈ তললৈ টানক।';
+
+  @override
+  String get check_for_extension_updates_subtitle =>
+      'এপ খুলিলে ৰিপজিটৰী পঢ়ে। এতিয়াই পঢ়িবলৈ এক্সটেনশন টেবত তললৈ টানক।';
+
+  @override
+  String get android_proxy_description =>
+      'ঐচ্ছিক: Mihon এক্সটেনশন তাত চলাবলৈ M-Extension-Server চলি থকা ডিভাইচৰ ঠিকনা।';
+
+  @override
+  String get delete_cookies_message =>
+      'ই আপোনাক এপত এই উৎসৰ ৱেবছাইটৰ পৰা ছাইন আউট কৰে।';
+
+  @override
+  String get uninstall_extension_detail =>
+      'ইয়াৰ ছেটিং আৰু ছাইন-ইন আঁতৰোৱা হয়। পুথিভঁৰালৰ শিৰোনামবোৰ থাকে।';
+
+  @override
+  String get needs_page_tap_zones =>
+      'ইয়াক ব্যৱহাৰ কৰিবলৈ “পৃষ্ঠা লুটিয়াবলৈ কাষত টেপ কৰক” অন কৰক।';
+
+  @override
+  String get auto_library_update_when =>
+      'ইমান সময় পাৰ হোৱাৰ পিছত এপ খুলিলে বা ঘূৰি আহিলে পুথিভঁৰালত নতুন অধ্যায় বিচাৰে। এপ বন্ধ থকা অৱস্থাত কেতিয়াও নচলে।';
+
+  @override
+  String get user_agent_reset_hint => 'ডিফল্টলৈ উভতিবলৈ খালী ৰাখক।';
+
+  @override
+  String get paused => 'ৰখোৱা আছে';
+
+  @override
+  String get queued => 'শাৰীত';
+
+  @override
+  String get download_empty_chapter => 'উৎসই এটা খালী অধ্যায় পঠিয়ালে';
+
+  @override
+  String get drag_to_reorder => 'ক্ৰম সলাবলৈ টানক';
+
+  @override
+  String get bar_mark_read => 'পঢ়া';
+
+  @override
+  String get bar_mark_unread => 'নপঢ়া';
+
+  @override
+  String get bar_mark_seen => 'চোৱা';
+
+  @override
+  String get bar_mark_unseen => 'নোচোৱা';
+
+  @override
+  String get bar_mark_previous => 'আগৰবোৰ';
+
+  @override
+  String get bar_unbookmark => 'বুকমাৰ্ক মচক';
+
+  @override
+  String get bar_buttons_title => 'বাৰৰ বুটাম';
+
+  @override
+  String get bar_buttons_help =>
+      'ক্ৰম সলাবলৈ টানি নিয়ক। যিবোৰ অফ, সেইবোৰ ওপৰৰ ⋮ত থাকে।';
+
+  @override
+  String get bar_buttons_help_player =>
+      'ক্ৰম সলাবলৈ টানি নিয়ক। যিবোৰ অফ, সেইবোৰ ছেটিঙত থাকে।';
+
+  @override
+  String get bar_buttons_help_remote =>
+      'ক্ৰম সলাবলৈ কাঁড় চিহ্নবোৰ ব্যৱহাৰ কৰক। যিবোৰ অফ, সেইবোৰ ওপৰৰ ⋮ত থাকে।';
+
+  @override
+  String get bar_names => 'বুটামৰ তলত নাম';
+
+  @override
+  String get bar_names_info => 'ৰিডাৰ আৰু প্লেয়াৰত';
+
+  @override
+  String get bar_always_there => 'সদায় থাকে';
+
+  @override
+  String get bar_pages => 'পৃষ্ঠা';
+
+  @override
+  String get bar_mode => 'মোড';
+
+  @override
+  String get bar_crop => 'কাটক';
+
+  @override
+  String get bar_double => 'দুটা পৃষ্ঠা';
+
+  @override
+  String get bar_save_page => 'পৃষ্ঠাটো সংৰক্ষণ কৰক';
+
+  @override
+  String get bar_web => 'ৱেব';
+
+  @override
+  String reader_read_from(String group) {
+    return '$groupৰ পৰা পঢ়ক';
+  }
+
+  @override
+  String get reader_read_copy => 'আনটো কপি পঢ়ক';
+
+  @override
+  String get delete_all_downloads => 'সকলো ডাউনলোড মচক';
+
+  @override
+  String get delete_all_downloads_message =>
+      'এই ডিভাইচৰ পৰা ডাউনলোড কৰা প্ৰতিটো অধ্যায় আৰু খণ্ড মচা হ\'ব, আৰু ডাউনলোড শাৰী খালী কৰা হ\'ব। শিৰোনামবোৰ পুথিভঁৰালত থাকিব।';
+
+  @override
+  String get downloads_deleted => 'ডাউনলোড মচা হ\'ল';
+
+  @override
+  String get local_folders_read => 'স্থানীয় ফ\'ল্ডাৰ পুনৰ পঢ়া হ\'ল';
+
+  @override
+  String local_folder_overlap(String name) {
+    return 'ই ইতিমধ্যে যোগ কৰা $name ৰ সৈতে অভাৰলেপ কৰে।';
+  }
+
+  @override
+  String local_folder_access_restored(String name) {
+    return '$name ৰ এক্সেছ ঘূৰি আহিল।';
+  }
+
+  @override
+  String get local_folder_cant_reach => 'পোৱা নাযায়';
+
+  @override
+  String get local_folder_access_lost => 'এক্সেছ হেৰাল';
+
+  @override
+  String get local_folder_repick => 'পুনৰ বাছক';
+
+  @override
+  String get local_folder_change_location => 'স্থান সলনি কৰক';
+
+  @override
+  String get remove_local_folder => 'ফ\'ল্ডাৰ আঁতৰাওক';
+
+  @override
+  String remove_local_folder_confirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ফ\'ল্ডাৰটো পুনৰ যোগ নকৰালৈ $countটা শিৰোনাম লুকাই থাকিব',
+      one: 'ফ\'ল্ডাৰটো পুনৰ যোগ নকৰালৈ $countটা শিৰোনাম লুকাই থাকিব',
+      zero: 'কোনো শিৰোনাম লুকুওৱা নহ\'ব',
+    );
+    return 'আপোনাৰ ফাইল য\'ত আছে ত\'তে থাকিব। $_temp0।';
+  }
+
+  @override
+  String local_folder_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা শিৰোনাম',
+      one: '$countটা শিৰোনাম',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get local_folders_all => 'সকলো';
+
+  @override
+  String get local_empty_no_folder => 'এতিয়াও কোনো ফ\'ল্ডাৰ নাই';
+
+  @override
+  String get local_empty_no_folder_msg =>
+      'আপোনাৰ কিতাপ, মাংগা বা এনিমে থকা ফ\'ল্ডাৰ যোগ কৰক, বা ফাইল এপৰ পৰা কোনো ফাইল খোলক।';
+
+  @override
+  String get local_empty_no_titles => 'আপোনাৰ ফ\'ল্ডাৰত একো পোৱা নগ\'ল';
+
+  @override
+  String get local_formats_novel =>
+      'কিতাপ EPUB, MOBI, AZW3, FB2 আৰু TXT ফাইলৰ পৰা পঢ়া হয়: অকলশৰীয়া ফাইল, বা প্ৰতিটো শিৰোনামৰ এটা ফ\'ল্ডাৰ।';
+
+  @override
+  String get local_formats_novel_no_web =>
+      'কিতাপ EPUB আৰু TXT ফাইলৰ পৰা পঢ়া হয়: অকলশৰীয়া ফাইল, বা প্ৰতিটো শিৰোনামৰ এটা ফ\'ল্ডাৰ। MOBI, AZW3 আৰু FB2 সমৰ্থিত নহয়।';
+
+  @override
+  String get local_formats_manga =>
+      'প্ৰতিটো শিৰোনাম হ\'ল অধ্যায়ৰ ফ\'ল্ডাৰ: ছবিৰ ফ\'ল্ডাৰ, বা CBZ, ZIP, CBT আৰু TAR ফাইল। ছবি JPG, PNG আৰু WebP।';
+
+  @override
+  String get local_formats_anime =>
+      'প্ৰতিটো শিৰোনাম ভিডিঅ\' ফাইল (MP4, MKV, MOV, AVI, FLV, WMV বা MPEG) বা অডিঅ\' ফাইলৰ ফ\'ল্ডাৰ। এটা ফাইলৰ অডিঅ\'বুক (M4B, MP3, M4A, AAC, OGG, Opus বা FLAC) অকলেও থাকিব পাৰে।';
+
+  @override
+  String get local_book_in_icloud =>
+      'এই কিতাপখন এতিয়াও iCloud ত আছে, এই ডিভাইচত নাই।';
+
+  @override
+  String get local_book_in_icloud_short => 'iCloud ত';
+
+  @override
+  String get local_book_cant_read => 'পঢ়িব নোৱাৰি';
+
+  @override
+  String local_book_unreadable_error(Object name, Object error) {
+    return '$name পঢ়িব পৰা নগ\'ল: $error';
+  }
+
+  @override
+  String local_source_summary(int titles, int folders) {
+    String _temp0 = intl.Intl.pluralLogic(
+      folders,
+      locale: localeName,
+      other: '$foldersটা ফ\'ল্ডাৰত',
+      one: '$foldersটা ফ\'ল্ডাৰত',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      titles,
+      locale: localeName,
+      other: '$titlesটা শিৰোনাম',
+      one: '$titlesটা শিৰোনাম',
+    );
+    return '$_temp0 $_temp1';
+  }
+
+  @override
+  String get local_source_empty => 'এতিয়াও একো পোৱা নাই';
+
+  @override
+  String get local_title_gone => 'সেই শিৰোনাম আৰু আপোনাৰ ফ\'ল্ডাৰত নাই।';
+
+  @override
+  String local_folder_name_used(String name) {
+    return '$name নামৰ ফ\'ল্ডাৰ ইতিমধ্যে আছে।';
+  }
+
+  @override
+  String get local_folder_name_invalid => 'নামত / বা \\ থাকিব নোৱাৰে';
+
+  @override
+  String get details => 'বিৱৰণ';
+
+  @override
+  String get sync_pair_again =>
+      'হ\'ষ্টে এই ডিভাইচটো আৰু চিনি নাপায়। ছেটিং > বেকআপ আৰু সিংকত ইয়াক হ\'ষ্টৰ সৈতে পুনৰ পেয়াৰ কৰক।';
+
+  @override
+  String get book_copy => 'কপি কৰক';
+
+  @override
+  String get book_highlight => 'হাইলাইট';
+
+  @override
+  String get book_note => 'টোকা';
+
+  @override
+  String get book_go_to_note => 'টোকালৈ যাওক';
+
+  @override
+  String get book_copied => 'কপি হ\'ল';
+
+  @override
+  String get book_lookup_copy_text => 'বাছনি কৰা পাঠ কপি কৰক';
+
+  @override
+  String book_cannot_open(String message) {
+    return 'এই কিতাপখন খুলিব নোৱাৰি: $message';
+  }
+
+  @override
+  String get book_cannot_open_now => 'এই কিতাপখন এতিয়া খুলিব নোৱাৰি।';
+
+  @override
+  String get book_format_not_supported =>
+      'এই ডিভাইচৰ ৰিডাৰে কেৱল EPUB আৰু TXT কিতাপ খুলিব পাৰে। ইয়াত পঢ়িবলৈ কিতাপখন EPUB লৈ ৰূপান্তৰ কৰক।';
+
+  @override
+  String get book_back => 'উভতি যাওক';
+
+  @override
+  String book_back_to_page(String page) {
+    return '$page পৃষ্ঠালৈ উভতক';
+  }
+
+  @override
+  String get book_back_to_timer => 'টাইমাৰ আৰম্ভ হোৱা ঠাইলৈ উভতি যাওক';
+
+  @override
+  String get bar_listen => 'শুনক';
+
+  @override
+  String get bar_rotate => 'ঘূৰাওক';
+
+  @override
+  String get bar_scroll => 'স্ক্ৰ\'ল';
+
+  @override
+  String book_page(String page) {
+    return 'পৃষ্ঠা $page';
+  }
+
+  @override
+  String book_chapter_short(String number) {
+    return 'অধ্যায় $number';
+  }
+
+  @override
+  String get book_contents => 'সূচীপত্ৰ';
+
+  @override
+  String get book_bookmarks => 'বুকমাৰ্ক';
+
+  @override
+  String get book_highlights => 'হাইলাইট';
+
+  @override
+  String get book_look => 'থীম আৰু ছেটিং';
+
+  @override
+  String book_page_of(String current, String total) {
+    return '$totalৰ ভিতৰত $current';
+  }
+
+  @override
+  String book_chapter_of(String current, String total) {
+    return '$totalৰ ভিতৰত অধ্যায় $current';
+  }
+
+  @override
+  String book_minutes_left(int count) {
+    return 'অধ্যায়ত $count মিনিট বাকী';
+  }
+
+  @override
+  String book_pages_left(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'অধ্যায়ত $count পৃষ্ঠা বাকী',
+      one: 'অধ্যায়ত $count পৃষ্ঠা বাকী',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String book_time_left_book(String time) {
+    return 'কিতাপত $time বাকী';
+  }
+
+  @override
+  String book_hours_minutes(int hours, int minutes) {
+    return '$hours ঘণ্টা $minutes মিনিট';
+  }
+
+  @override
+  String get book_status_cycle => 'আন অগ্ৰগতি দেখুৱাওক';
+
+  @override
+  String get book_highlight_deleted => 'হাইলাইট মচা হ\'ল';
+
+  @override
+  String get book_bookmark_removed => 'বুকমাৰ্ক আঁতৰোৱা হ\'ল';
+
+  @override
+  String get book_incognito_not_saved =>
+      'গোপন মোড: হাইলাইট আৰু টোকা সংৰক্ষণ কৰা নহয়।';
+
+  @override
+  String get book_underline => 'তলত আঁচ';
+
+  @override
+  String get book_color_yellow => 'হালধীয়া';
+
+  @override
+  String get book_color_green => 'সেউজীয়া';
+
+  @override
+  String get book_color_blue => 'নীলা';
+
+  @override
+  String get book_color_pink => 'গুলপীয়া';
+
+  @override
+  String get book_color_purple => 'বেঙুনীয়া';
+
+  @override
+  String get book_search_previous => 'আগৰ ফলাফল';
+
+  @override
+  String get book_search_next => 'পৰৱৰ্তী ফলাফল';
+
+  @override
+  String book_search_position(int current, int total) {
+    return '$totalৰ ভিতৰত $current';
+  }
+
+  @override
+  String get book_settings_reset => 'ছেটিং ৰিছেট হ\'ল';
+
+  @override
+  String get vocabulary_no_match => 'কোনো সংৰক্ষিত শব্দ নিমিলে';
+
+  @override
+  String vocabulary_deleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা শব্দ মচা হ\'ল',
+      one: 'শব্দ মচা হ\'ল',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get book_export => 'এক্সপৰ্ট কৰক';
+
+  @override
+  String get book_no_bookmarks =>
+      'এতিয়াও কোনো বুকমাৰ্ক নাই। পৃষ্ঠা চিহ্নিত কৰিবলৈ ওপৰৰ বুকমাৰ্কত টেপ কৰক।';
+
+  @override
+  String get book_no_highlights =>
+      'এতিয়াও কোনো হাইলাইট নাই। হাইলাইট বা টোকাৰ বাবে পাঠ বাছনি কৰক।';
+
+  @override
+  String get book_search_hint => 'এই কিতাপত সন্ধান';
+
+  @override
+  String book_go_to_page(String page) {
+    return '$page পৃষ্ঠালৈ যাওক';
+  }
+
+  @override
+  String book_go_to_chapter(String number) {
+    return 'অধ্যায় $numberলৈ যাওক';
+  }
+
+  @override
+  String book_search_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা ফলাফল',
+      one: '$countটা ফলাফল',
+      zero: 'কোনো ফলাফল নাই',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get book_ios_dictionary => 'iOS অভিধান';
+
+  @override
+  String get book_translate_into => 'ইয়ালৈ অনুবাদ কৰক';
+
+  @override
+  String get book_second_language => 'দ্বিতীয় ভাষা';
+
+  @override
+  String book_second_language_for(String language) {
+    return 'ইতিমধ্যে $language ত থকা পাঠৰ বাবে';
+  }
+
+  @override
+  String get book_lookup => 'অৰ্থ চাওক';
+
+  @override
+  String get book_device_language => 'ডিভাইচৰ ভাষা';
+
+  @override
+  String get book_lookup_speak => 'উচ্চাৰণ শুনক';
+
+  @override
+  String get book_lookup_save => 'শব্দভাণ্ডাৰত সংৰক্ষণ';
+
+  @override
+  String get book_lookup_saved => 'শব্দভাণ্ডাৰত সংৰক্ষিত';
+
+  @override
+  String get book_lookup_known => 'ইতিমধ্যে সংৰক্ষিত';
+
+  @override
+  String get book_lookup_saved_empty => 'অৰ্থ নোহোৱাকৈ সংৰক্ষিত';
+
+  @override
+  String get book_lookup_removed => 'শব্দভাণ্ডাৰৰ পৰা আঁতৰোৱা হ\'ল';
+
+  @override
+  String get book_lookup_try_part => 'ইয়াৰ এটা অংশ বিচাৰক:';
+
+  @override
+  String book_lookup_needs_download(String languages) {
+    return '$languages অনুবাদৰ বাবে এবাৰ ডাউনলোড লাগে, তাৰ পিছত অফলাইনত চলে।';
+  }
+
+  @override
+  String get book_lookup_download => 'ডাউনলোড';
+
+  @override
+  String book_lookup_downloading(String languages) {
+    return 'এই ডিভাইচত অনুবাদৰ বাবে $languages সাজু কৰা হৈছে';
+  }
+
+  @override
+  String book_lookup_same(String language) {
+    return 'ই ইতিমধ্যে $language ত আছে। অনুবাদৰ বাবে দ্বিতীয় ভাষা বাছনি কৰক।';
+  }
+
+  @override
+  String get book_lookup_search_languages => 'ভাষা সন্ধান কৰক';
+
+  @override
+  String get book_lookup_on_device => 'এই ডিভাইচত';
+
+  @override
+  String get book_lookup_recent => 'শেহতীয়া';
+
+  @override
+  String get book_lookup_all => 'সকলো ভাষা';
+
+  @override
+  String get book_chapter_slow => 'এই অধ্যায়টো লোড হ\'বলৈ বহুত সময় লৈছে।';
+
+  @override
+  String get book_lookup_instant => 'দীঘলকৈ টিপা শব্দৰ কাৰ্ড লগে লগে খোলক';
+
+  @override
+  String get book_lookup_edge => 'কাৰ্ডৰ স্থান';
+
+  @override
+  String get book_lookup_auto => 'স্বয়ং';
+
+  @override
+  String get book_lookup_top => 'ওপৰত';
+
+  @override
+  String get book_lookup_bottom => 'তলত';
+
+  @override
+  String get book_lookup_to_top => 'কাৰ্ডটো ওপৰলৈ নিয়ক';
+
+  @override
+  String get book_lookup_to_bottom => 'কাৰ্ডটো তললৈ নিয়ক';
+
+  @override
+  String get book_lookup_in_sentence => 'এই বাক্যত';
+
+  @override
+  String get book_lookup_ask_meaning => 'ইয়াত ইয়াৰ অৰ্থ কি, AI ক সোধক';
+
+  @override
+  String get book_lookup_find => 'এই কিতাপত বিচাৰক';
+
+  @override
+  String get book_lookup_remove => 'শব্দভাণ্ডাৰৰ পৰা আঁতৰাওক';
+
+  @override
+  String get book_translate => 'অনুবাদ কৰক';
+
+  @override
+  String get book_dictionary => 'অভিধান';
+
+  @override
+  String get book_translator => 'অনুবাদক';
+
+  @override
+  String get book_lookup_translation => 'অনুবাদ';
+
+  @override
+  String get book_lookup_back => 'উভতি যাওক';
+
+  @override
+  String get book_pronunciation => 'উচ্চাৰণ';
+
+  @override
+  String book_lookup_similar(String words) {
+    return 'মিল থকা: $words';
+  }
+
+  @override
+  String book_lookup_no_entry(String word) {
+    return 'কোনো অভিধানতে “$word” নাই।';
+  }
+
+  @override
+  String book_lookup_no_entry_in(String word, String dictionary) {
+    return '$dictionary ত “$word” ৰ কোনো প্ৰৱিষ্টি নাই।';
+  }
+
+  @override
+  String book_lookup_unreachable(String dictionary) {
+    return '$dictionary লৈ সংযোগ কৰিব পৰা নগ\'ল। আপোনাৰ সংযোগ পৰীক্ষা কৰক।';
+  }
+
+  @override
+  String book_lookup_blocked(String dictionary) {
+    return '$dictionary এ অনুৰোধ প্ৰত্যাখ্যান কৰিলে।';
+  }
+
+  @override
+  String book_lookup_unreadable(String dictionary) {
+    return '$dictionary এ উত্তৰ দিলে, কিন্তু সেয়া পঢ়িব পৰা নগ\'ল।';
+  }
+
+  @override
+  String get book_offline_missing => 'অফলাইন অভিধান এতিয়াও এই ডিভাইচত নাই।';
+
+  @override
+  String book_lookup_phrase(String phrase) {
+    return '$phrase ৰ অৰ্থ চাওক';
+  }
+
+  @override
+  String book_lookup_needs_key(String name) {
+    return '$name ক আপোনাৰ কী লাগে: শব্দ সন্ধান ছেটিঙৰ অনুবাদকৰ অধীনত যোগ কৰক।';
+  }
+
+  @override
+  String book_lookup_key_refused(String name, String detail) {
+    return '$name এ কীটো প্ৰত্যাখ্যান কৰিলে$detail।';
+  }
+
+  @override
+  String book_lookup_quota(String name, String detail) {
+    return '$name: অত্যধিক অনুৰোধ, বা কোটা শেষ হ\'ল$detail।';
+  }
+
+  @override
+  String book_lookup_cannot_reach(String name) {
+    return '$name লৈ সংযোগ কৰিব পৰা নগ\'ল।';
+  }
+
+  @override
+  String book_lookup_timeout(String name) {
+    return '$name এ সময়মতে উত্তৰ নিদিলে।';
+  }
+
+  @override
+  String book_lookup_cannot_translate(String name, String languages) {
+    return '$name এ $languages অনুবাদ কৰিব নোৱাৰে।';
+  }
+
+  @override
+  String book_lookup_translate_error(String name, String detail) {
+    return '$name এ ইয়াক অনুবাদ কৰিব নোৱাৰিলে$detail।';
+  }
+
+  @override
+  String book_lookup_try(String name) {
+    return '$name চেষ্টা কৰক';
+  }
+
+  @override
+  String get book_lookup_not_saved => 'শব্দটো সংৰক্ষণ কৰিব পৰা নগ\'ল।';
+
+  @override
+  String get book_dictionary_cambridge_zh => 'Cambridge ইংৰাজী–চীনা';
+
+  @override
+  String get book_dictionary_cambridge_zh_short => 'Cambridge EN–ZH';
+
+  @override
+  String get book_dictionary_about_youdao => 'দ্বিভাষিক';
+
+  @override
+  String get book_dictionary_about_bing => 'দ্বিভাষিক, উদাহৰণসহ';
+
+  @override
+  String get book_dictionary_about_cambridge_zh => 'দ্বিভাষিক, শিকাৰুৰ বাবে';
+
+  @override
+  String get book_dictionary_about_offline => 'অফলাইন, দ্বিভাষিক';
+
+  @override
+  String get book_dictionary_about_cambridge => 'শিকাৰুৰ বাবে, স্তৰসহ';
+
+  @override
+  String get book_dictionary_about_oxford => 'শিকাৰুৰ বাবে';
+
+  @override
+  String get book_dictionary_about_longman => 'শিকাৰুৰ বাবে';
+
+  @override
+  String get book_dictionary_about_google => 'চমু সংজ্ঞা আৰু সমাৰ্থক শব্দ';
+
+  @override
+  String get book_dictionary_about_vocabulary => 'সহজ ভাষাত বুজোৱা';
+
+  @override
+  String get book_dictionary_en => 'ইংৰাজীৰ অভিধান';
+
+  @override
+  String get book_dictionary_zh => 'চীনা ভাষাৰ অভিধান';
+
+  @override
+  String get book_dictionaries => 'অভিধান';
+
+  @override
+  String get book_dictionary_other => 'আন ভাষাৰ অভিধান';
+
+  @override
+  String get book_dictionaries_order_note =>
+      'অন কৰা প্ৰথমটোৱে উত্তৰ দিয়ে। তাত প্ৰৱিষ্টি নাথাকিলে বা সংযোগ কৰিব নোৱাৰিলে, বাকীবোৰে এই ক্ৰমত তাৰ ঠাই লয়।';
+
+  @override
+  String get book_offline_state_missing => 'ডাউনলোড কৰা নাই';
+
+  @override
+  String get book_lookup_card_settings => 'কাৰ্ড';
+
+  @override
+  String book_lookup_not_in(String dictionary, String other) {
+    return '$dictionary ত নাই। $other ৰ পৰা:';
+  }
+
+  @override
+  String book_lookup_from(String why, String dictionary) {
+    return '$why $dictionary ৰ পৰা:';
+  }
+
+  @override
+  String book_lookup_no_answer(String dictionaries) {
+    return '$dictionaries ৰ পৰা কোনো উত্তৰ নাই।';
+  }
+
+  @override
+  String get book_lookup_none_on => 'এই শব্দৰ সকলো অভিধান অফ আছে।';
+
+  @override
+  String get book_lookup_did_you_mean => 'আপুনি বুজাব বিচাৰিছিল নেকি:';
+
+  @override
+  String get book_dictionary_about_apple => 'Apple ৰ, iOS ছেটিঙত অন কৰা';
+
+  @override
+  String get book_dictionary_about_guifan => 'প্ৰামাণিক চীনা, ইংৰাজীসহ';
+
+  @override
+  String get book_dictionary_about_moedict => 'তাইৱানৰ, পুৰণি শব্দও';
+
+  @override
+  String get book_dictionary_about_hanying => 'দ্বিভাষিক';
+
+  @override
+  String get book_dictionary_about_cedict =>
+      'অফলাইন, দ্বিভাষিক · CC-CEDICT (CC BY-SA 4.0)';
+
+  @override
+  String get book_dictionary_about_baike => 'বিশ্বকোষ';
+
+  @override
+  String get book_dictionary_about_wiktionary => 'বিনামূলীয়া, বহু ভাষা';
+
+  @override
+  String get book_lookup_google => 'Google ত সন্ধান কৰক';
+
+  @override
+  String get book_translator_apple => 'Apple অনুবাদ';
+
+  @override
+  String get book_translator_ai => 'AI মডেল';
+
+  @override
+  String get book_translator_about_google => 'বিনামূলীয়া, কীৰ প্ৰয়োজন নাই';
+
+  @override
+  String get book_translator_about_apple => 'এই iPhone ত: পাঠ ইয়াতে থাকে';
+
+  @override
+  String get book_translator_about_deepl =>
+      'আপোনাৰ DeepL API কী; বিনামূলীয়া প্লেনত মাহে 500,000 আখৰ';
+
+  @override
+  String get book_translator_about_azure =>
+      'আপোনাৰ Azure Translator কী; বিনামূলীয়া টিয়াৰত মাহে 20 লাখ আখৰ';
+
+  @override
+  String get book_translator_about_ai =>
+      'AI ক সোধক-এ ব্যৱহাৰ কৰা সেৱা; ই ইয়াত শব্দটোৰ অৰ্থও কয়';
+
+  @override
+  String get book_translator_key => 'কী';
+
+  @override
+  String get book_translator_region => 'অঞ্চল';
+
+  @override
+  String get book_translator_url => 'API ঠিকনা';
+
+  @override
+  String get book_translator_model => 'মডেল';
+
+  @override
+  String get book_translator_keys_stay =>
+      'কীবোৰ এই ডিভাইচৰ সুৰক্ষিত ষ্ট\'ৰেজত থাকে। সেইবোৰ সিংক নহয়, আৰু কেৱল পাছৱৰ্ডেৰে লক কৰা বেকআপেহে কঢ়িয়াব পাৰে।';
+
+  @override
+  String get book_translator_show_key => 'কী দেখুৱাওক';
+
+  @override
+  String get book_translator_hide_key => 'কী লুকুৱাওক';
+
+  @override
+  String get book_translator_key_failed =>
+      'এই ডিভাইচত কী সংৰক্ষণ কৰিব পৰা নগ\'ল। এপ বন্ধ নোহোৱালৈকে ই কাম কৰিব।';
+
+  @override
+  String get book_form_possessive => 'সম্বন্ধ পদ';
+
+  @override
+  String get book_form_plural => 'বহুবচন';
+
+  @override
+  String get book_form_past => 'অতীত কাল';
+
+  @override
+  String get book_form_past_participle => 'অতীত কৃদন্ত';
+
+  @override
+  String get book_form_ing => 'বৰ্তমান কৃদন্ত';
+
+  @override
+  String get book_form_third => 'তৃতীয় পুৰুষ একবচন';
+
+  @override
+  String get book_form_comparative => 'তুলনাবাচক ৰূপ';
+
+  @override
+  String get book_form_superlative => 'চৰমবাচক ৰূপ';
+
+  @override
+  String book_form_of(String kinds, String base) {
+    return '$base ৰ $kinds';
+  }
+
+  @override
+  String book_form_of_unknown(String base) {
+    return '$base ৰ এটা ৰূপ';
+  }
+
+  @override
+  String get book_lookup_more => 'অধিক';
+
+  @override
+  String get book_lookup_less => 'কম';
+
+  @override
+  String get book_offline_dictionary => 'অফলাইন অভিধান';
+
+  @override
+  String book_offline_delete_msg(String size) {
+    return 'অফলাইন অভিধান মচিবনে? ব্যৱহাৰ কৰিবলৈ পুনৰ ডাউনলোড কৰিব লাগিব ($size)।';
+  }
+
+  @override
+  String get book_offline_delete_failed => 'অভিধান মচিব পৰা নগ\'ল।';
+
+  @override
+  String book_offline_download(String size) {
+    return 'ডাউনলোড ($size)';
+  }
+
+  @override
+  String book_offline_downloading(int percent) {
+    return 'ডাউনলোড হৈ আছে… $percent%';
+  }
+
+  @override
+  String get book_offline_failed => 'অভিধান ডাউনলোড কৰিব পৰা নগ\'ল।';
+
+  @override
+  String get book_auto_slower => 'লাহে';
+
+  @override
+  String get book_auto_faster => 'বেগাই';
+
+  @override
+  String book_auto_wpm(int words) {
+    return '$words শব্দ/মিনিট';
+  }
+
+  @override
+  String get book_translate_paragraphs => 'অনুচ্ছেদৰ তলত অনুবাদ';
+
+  @override
+  String get book_translate_paragraphs_about =>
+      'শব্দ চাবলৈ বাছনি কৰা অনুবাদকেৰে';
+
+  @override
+  String get book_search_all_chapters => 'সকলো অধ্যায়ত সন্ধান';
+
+  @override
+  String get book_search_opened_only =>
+      'কেৱল ডাউনল\'ড কৰা আৰু খোলা অধ্যায় বিচৰা হ\'ল; বাকীখিনি উৎসৰ পৰা অনা হয়';
+
+  @override
+  String get book_pictures => 'ছবি';
+
+  @override
+  String book_picture_number(int number) {
+    return 'ছবি $number';
+  }
+
+  @override
+  String get book_no_pictures => 'এই কিতাপত কোনো ছবি নাই।';
+
+  @override
+  String get book_no_pictures_opened => 'এতিয়ালৈ খোলা অধ্যায়ত কোনো ছবি নাই।';
+
+  @override
+  String get book_pictures_all_chapters => 'সকলো অধ্যায়ত চাওক';
+
+  @override
+  String get book_pictures_opened_only =>
+      'কেৱল এতিয়ালৈ খোলা অধ্যায়বোৰহে চোৱা হ\'ল; বাকীবোৰ উৎসৰ পৰা আনিব লাগিব';
+
+  @override
+  String get book_show_in_book => 'কিতাপত দেখুৱাওক';
+
+  @override
+  String get vocabulary => 'শব্দভাণ্ডাৰ';
+
+  @override
+  String get vocabulary_empty =>
+      'কিতাপৰ শব্দ কাৰ্ডৰ পৰা সংৰক্ষণ কৰা শব্দবোৰ ইয়াত দেখা যায়।';
+
+  @override
+  String get vocabulary_go_to_place => 'সেই ঠাইলৈ যাওক';
+
+  @override
+  String get vocabulary_book_gone => 'সেই কিতাপখন আৰু আপোনাৰ পুথিভঁৰালত নাই।';
+
+  @override
+  String get vocabulary_all_books => 'সকলো কিতাপ';
+
+  @override
+  String get vocabulary_review => 'পুনৰীক্ষণ';
+
+  @override
+  String vocabulary_review_today(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'আজি $countটা শব্দ',
+      one: 'আজি $countটা শব্দ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vocabulary_review_nothing => 'এতিয়া একো বাকী নাই';
+
+  @override
+  String vocabulary_review_waits(String when) {
+    return 'এতিয়া একো বাকী নাই · পৰৱৰ্তী: $when';
+  }
+
+  @override
+  String vocabulary_review_next(String when) {
+    return 'পৰৱৰ্তী: $when';
+  }
+
+  @override
+  String get vocabulary_when_later => 'আজি পিছত';
+
+  @override
+  String get vocabulary_when_tomorrow => 'কাইলৈ';
+
+  @override
+  String vocabulary_when_day(String day) {
+    return '$dayত';
+  }
+
+  @override
+  String vocabulary_review_left(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'আজিলৈ $countটা বাকী',
+      one: 'আজিলৈ $countটা বাকী',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vocabulary_review_show => 'উত্তৰ দেখুৱাওক';
+
+  @override
+  String get review_again => 'পুনৰ';
+
+  @override
+  String get review_hard => 'কঠিন';
+
+  @override
+  String get review_good => 'ভাল';
+
+  @override
+  String get review_easy => 'সহজ';
+
+  @override
+  String review_days(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count দিন',
+      one: '$count দিন',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vocabulary_review_done => 'আজিৰ বাবে সম্পূৰ্ণ';
+
+  @override
+  String vocabulary_review_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা শব্দ পুনৰীক্ষণ কৰা হ\'ল',
+      one: '$countটা শব্দ পুনৰীক্ষণ কৰা হ\'ল',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vocabulary_review_more => 'আৰু দহটা';
+
+  @override
+  String get anki_add => 'Anki ত যোগ কৰক';
+
+  @override
+  String get anki_export => 'Anki ৰ বাবে এক্সপৰ্ট';
+
+  @override
+  String get anki_added => 'Anki ত যোগ হ\'ল';
+
+  @override
+  String anki_send(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা নতুন শব্দ পঠিয়াওক',
+      one: '$countটা নতুন শব্দ পঠিয়াওক',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String anki_sent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা শব্দ Ankiলৈ পঠিওৱা হ\'ল',
+      one: '$countটা শব্দ Ankiলৈ পঠিওৱা হ\'ল',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get anki_updated => 'Ankiত আপডেট কৰা হ\'ল';
+
+  @override
+  String get anki_connect_missing =>
+      'কাৰ্ড যোগ কৰিবলৈ AnkiConnect এড-অনৰ সৈতে Anki খোলক।';
+
+  @override
+  String get anki_mobile_missing => 'কাৰ্ড যোগ কৰিবলৈ AnkiMobile ইনষ্টল কৰক।';
+
+  @override
+  String anki_failed(String error) {
+    return 'Anki য়ে কাৰ্ডটো নল\'লে: $error';
+  }
+
+  @override
+  String get anki_settings => 'Anki কাৰ্ড';
+
+  @override
+  String get anki_button => 'এক টেপত কাৰ্ড';
+
+  @override
+  String get anki_button_info =>
+      'শব্দ কাৰ্ডৰ এটা বুটামে তৎক্ষণাৎ Anki-ত যোগ কৰে';
+
+  @override
+  String get anki_word_audio => 'শব্দৰ অডিঅ\'';
+
+  @override
+  String get anki_picture => 'ছবি';
+
+  @override
+  String get anki_deck => 'ডেক';
+
+  @override
+  String get anki_note_type => 'টোকাৰ প্ৰকাৰ';
+
+  @override
+  String get anki_front_field => 'সন্মুখৰ ফিল্ড';
+
+  @override
+  String get anki_back_field => 'পিছফালৰ ফিল্ড';
+
+  @override
+  String get anki_profile => 'AnkiMobile প্ৰ\'ফাইল (ঐচ্ছিক)';
+
+  @override
+  String local_scan_failed(String error) {
+    return 'আপোনাৰ কিতাপৰ ফ\'ল্ডাৰ পঢ়িব পৰা নগ\'ল: $error';
+  }
+
+  @override
+  String library_save_failed(String reason) {
+    return 'আপোনাৰ পুথিভঁৰাল সংৰক্ষণ কৰিব পৰা নগ\'ল: $reason';
+  }
+
+  @override
+  String local_icloud_waiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$countখন কিতাপ এতিয়াও iCloud ত: সেইবোৰৰ অধ্যায় Wi-Fi ত, বা আপুনি খুলিলে আহিব',
+      one:
+          '$countখন কিতাপ এতিয়াও iCloud ত: ইয়াৰ অধ্যায়বোৰ Wi-Fi ত, বা আপুনি খুলিলে আহিব',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String local_books_unreadable(String names) {
+    return '$names পঢ়িব পৰা নগ\'ল: বিকল, বা DRM ৰে লক কৰা';
+  }
+
+  @override
+  String local_folders_unreachable(String names) {
+    return '$names খুলিব পৰা নগ\'ল: হয়তো ফ\'ল্ডাৰটো স্থানান্তৰ হৈছে, বা ইয়াৰ ড্ৰাইভ বা iCloud এক্সেছ নাই';
+  }
+
+  @override
+  String local_folder_unreachable(String names) {
+    return '$names খুলিব নোৱাৰি: ফ\'ল্ডাৰটো আৰু এক্সেছ কৰিব নোৱাৰি। পুনৰ বাছনি কৰক।';
+  }
+
+  @override
+  String get book_note_hint => 'টোকা যোগ কৰক';
+
+  @override
+  String get book_finished => 'আপুনি শেষত উপস্থিত হ\'ল';
+
+  @override
+  String book_next(String name) {
+    return 'পৰৱৰ্তী: $name';
+  }
+
+  @override
+  String get book_theme_auto => 'স্বয়ং';
+
+  @override
+  String get book_theme_white => 'বগা';
+
+  @override
+  String get book_theme_paper => 'কাগজ';
+
+  @override
+  String get book_theme_calm => 'শান্ত';
+
+  @override
+  String get book_theme_focus => 'ফ\'কাছ';
+
+  @override
+  String get book_theme_quiet => 'নীৰৱ';
+
+  @override
+  String get book_theme_night => 'ৰাতি';
+
+  @override
+  String get book_theme_custom => 'কাষ্টম';
+
+  @override
+  String get book_font => 'ফণ্ট';
+
+  @override
+  String get book_font_original => 'মূল';
+
+  @override
+  String get book_font_zh => 'চীনা কিতাপৰ ফণ্ট';
+
+  @override
+  String book_font_delete_msg(String size) {
+    return 'এই ফণ্টটো মচিবনে? ব্যৱহাৰ কৰিবলৈ পুনৰ ডাউনলোড কৰিব লাগিব ($size)।';
+  }
+
+  @override
+  String get book_font_failed => 'ফণ্ট ডাউনলোড কৰিব পৰা নগ\'ল।';
+
+  @override
+  String get book_view => 'ভিউ';
+
+  @override
+  String get book_view_books => 'কিতাপৰ ভিউ';
+
+  @override
+  String get book_view_web => 'ৱেব উপন্যাসৰ ভিউ';
+
+  @override
+  String get book_view_pages => 'পৃষ্ঠা';
+
+  @override
+  String get book_view_scroll => 'স্ক্ৰ\'ল';
+
+  @override
+  String get book_stop_at_chapter_ends => 'অধ্যায়ৰ শেষত ৰওক';
+
+  @override
+  String get book_page_turn => 'পৃষ্ঠা লুটিওৱা';
+
+  @override
+  String get book_turn_slide => 'স্লাইড';
+
+  @override
+  String get book_turn_curl => 'মোৰোকা';
+
+  @override
+  String get book_turn_fade => 'ফেড';
+
+  @override
+  String get book_turn_none => 'নাই';
+
+  @override
+  String get book_two_pages => 'বহল স্ক্ৰীনত দুটা পৃষ্ঠা কাষে কাষে';
+
+  @override
+  String get book_taps => 'টেপ';
+
+  @override
+  String get book_taps_margins => 'কাষে লুটিয়ায়';
+
+  @override
+  String get book_taps_forward => 'দুয়োফালে আগলৈ';
+
+  @override
+  String get book_taps_none => 'কেৱল নিয়ন্ত্ৰণ';
+
+  @override
+  String get book_layout => 'লেআউট';
+
+  @override
+  String get book_line_spacing => 'শাৰীৰ ব্যৱধান';
+
+  @override
+  String get book_as_book => 'কিতাপৰ দৰে';
+
+  @override
+  String get book_margins => 'মাৰ্জিন';
+
+  @override
+  String get book_line_length => 'শাৰীৰ দৈৰ্ঘ্য';
+
+  @override
+  String get book_character_spacing => 'আখৰৰ ব্যৱধান';
+
+  @override
+  String get book_word_spacing => 'শব্দৰ ব্যৱধান';
+
+  @override
+  String get book_paragraphs => 'অনুচ্ছেদ';
+
+  @override
+  String get book_paragraphs_indent => 'ইণ্ডেণ্ট';
+
+  @override
+  String get book_paragraphs_spaced => 'ফাঁক থকা';
+
+  @override
+  String get book_justify => 'পাঠ দুয়োফালে সমান';
+
+  @override
+  String get book_hyphenate => 'হাইফেনেৰে শব্দ ভাঙক';
+
+  @override
+  String get book_bold => 'বোল্ড পাঠ';
+
+  @override
+  String get book_publisher_styles => 'কিতাপৰ ডিজাইন';
+
+  @override
+  String get book_horizontal_text => 'অনুভূমিক পাঠ';
+
+  @override
+  String get book_vertical_text => 'উলম্ব লিখন';
+
+  @override
+  String get book_marks => 'চিহ্নসমূহ';
+
+  @override
+  String get book_no_marks =>
+      'এতিয়ালৈ একো চিহ্নিত কৰা হোৱা নাই। ওপৰৰ বুকমাৰ্কত টিপক, বা হাইলাইট কৰিবলৈ পাঠ বাছনি কৰক।';
+
+  @override
+  String get book_no_notes =>
+      'এতিয়ালৈ কোনো টোকা নাই। এটা যোগ কৰিবলৈ পাঠ বাছনি কৰক।';
+
+  @override
+  String book_note_line(String note) {
+    return 'টোকা: $note';
+  }
+
+  @override
+  String book_page_in_chapter(int page, int total) {
+    return '$totalৰ পৃষ্ঠা $page';
+  }
+
+  @override
+  String get book_other_buttons => 'অন্য বুটামবোৰ';
+
+  @override
+  String get book_jump_title => 'লৈ যাওক';
+
+  @override
+  String get book_jump_page => 'পৃষ্ঠা';
+
+  @override
+  String get book_jump_chapter => 'অধ্যায়';
+
+  @override
+  String get book_jump_percent => 'শতাংশ';
+
+  @override
+  String get book_line_guide => 'শাৰী গাইড';
+
+  @override
+  String get book_status_line => 'স্থিতি শাৰী';
+
+  @override
+  String get book_show_page => 'পৃষ্ঠা নম্বৰ';
+
+  @override
+  String get book_show_place => 'পৃষ্ঠা বা অধ্যায় নম্বৰ';
+
+  @override
+  String get book_show_pages_left => 'অধ্যায়ত বাকী পৃষ্ঠা';
+
+  @override
+  String get book_show_time_left => 'অধ্যায়ত বাকী সময়';
+
+  @override
+  String get book_show_percent => 'কিতাপৰ শতাংশ';
+
+  @override
+  String get book_read_aloud => 'ডাঙৰকৈ পঢ়ক';
+
+  @override
+  String get book_nothing_to_read => 'ইয়াত ডাঙৰকৈ পঢ়িবলৈ একো নাই';
+
+  @override
+  String get book_sleep_timer => 'স্লীপ টাইমাৰ';
+
+  @override
+  String book_sleep_in(int minutes) {
+    return '$minutes মিনিট';
+  }
+
+  @override
+  String get book_sleep_chapter_end => 'অধ্যায়ৰ শেষত';
+
+  @override
+  String get sleep_episode_end => 'খণ্ডৰ শেষত';
+
+  @override
+  String get sleep_timer_paused => 'স্লীপ টাইমাৰে ৰখালে';
+
+  @override
+  String sleep_timer_again(String length) {
+    return 'স্লীপ টাইমাৰ পুনৰ ছেট কৰা হ\'ল: $length';
+  }
+
+  @override
+  String get sleep_time_left => 'বাকী সময়';
+
+  @override
+  String get sleep_set_for => 'ছেট কৰা';
+
+  @override
+  String get sleep_stops_at => 'বন্ধ হ\'ব';
+
+  @override
+  String sleep_stops_at_time(String time) {
+    return '$time বজাত বন্ধ হ\'ব';
+  }
+
+  @override
+  String get sleep_or_at_end => 'বা ইয়াৰ শেষত বন্ধ কৰক';
+
+  @override
+  String get sleep_this_chapter => 'এই অধ্যায়';
+
+  @override
+  String get sleep_this_file => 'এই ফাইল';
+
+  @override
+  String get sleep_this_episode => 'এই খণ্ড';
+
+  @override
+  String get sleep_the_book => 'কিতাপ';
+
+  @override
+  String get sleep_whole_book => 'গোটেই কিতাপ';
+
+  @override
+  String sleep_in(String time) {
+    return '$time পিছত';
+  }
+
+  @override
+  String get tts_back_to_voice => 'পঢ়ি থকা পাঠলৈ উভতক';
+
+  @override
+  String get tts_voice_automatic => 'স্বয়ংক্ৰিয়';
+
+  @override
+  String get tts_voice_system => 'ছিষ্টেমৰ কণ্ঠ';
+
+  @override
+  String get book_voice => 'কণ্ঠ';
+
+  @override
+  String get book_voice_premium => 'প্ৰিমিয়াম';
+
+  @override
+  String get book_voice_enhanced => 'উন্নত';
+
+  @override
+  String get book_voice_download => 'Apple ৰ উন্নত কণ্ঠ লওক';
+
+  @override
+  String get book_voice_download_how =>
+      'Tabiyomi ৰ পৰা ওলাই iOS ৰ নিজৰ ছেটিং (ধূসৰ গিয়েৰ) খোলক, তাৰ পিছত সুগম্যতা › পঢ়া আৰু কোৱা › কণ্ঠ। ভাষা বাছনি কৰি “উন্নত” বা “প্ৰিমিয়াম” চিহ্নিত এটা কণ্ঠ ডাউনলোড কৰক। তাৰ পিছত ই ইয়াত দেখা যাব।';
+
+  @override
+  String get speech_rules => 'উচ্চাৰণৰ নিয়ম';
+
+  @override
+  String get speech_rules_empty =>
+      'যিকোনো কণ্ঠই পঢ়াৰ আগতে, নিয়মে নাম, শব্দ বা উচ্চাৰণ যেনেকৈ শুনিব লাগে তেনেকৈ সলনি কৰে।';
+
+  @override
+  String get speech_rule_add => 'নিয়ম যোগ কৰক';
+
+  @override
+  String get speech_rule_edit => 'নিয়ম সম্পাদনা';
+
+  @override
+  String get speech_rule_find => 'বিচাৰক';
+
+  @override
+  String get speech_rule_replace => 'ইয়াৰ সলনি কওক';
+
+  @override
+  String get speech_rule_regex => 'ৰেগুলাৰ এক্সপ্ৰেশ্যন';
+
+  @override
+  String get speech_rule_sample => 'নমুনা বাক্য';
+
+  @override
+  String get speech_rule_silent => 'কোৱা নহয়';
+
+  @override
+  String speech_rule_sounds(String text) {
+    return 'এনেদৰে কোৱা হয়: $text';
+  }
+
+  @override
+  String get speech_rule_deleted => 'নিয়ম মচা হ\'ল';
+
+  @override
+  String get removed_from_library => 'পুথিভঁৰালৰ পৰা আঁতৰোৱা হ\'ল';
+
+  @override
+  String titles_removed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'পুথিভঁৰালৰ পৰা $countটা শিৰোনাম আঁতৰোৱা হ\'ল',
+      one: 'পুথিভঁৰালৰ পৰা $countটা শিৰোনাম আঁতৰোৱা হ\'ল',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get removed_with_imported_files =>
+      'পুথিভঁৰালৰ পৰা আঁতৰোৱা হ\'ল, ইমপৰ্ট কৰা ফাইলো';
+
+  @override
+  String titles_marked_read(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা শিৰোনাম পঢ়া বুলি চিহ্নিত',
+      one: '$countটা শিৰোনাম পঢ়া বুলি চিহ্নিত',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String titles_marked_unread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা শিৰোনাম নপঢ়া বুলি চিহ্নিত',
+      one: '$countটা শিৰোনাম নপঢ়া বুলি চিহ্নিত',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get empty_category => 'এই শ্ৰেণীত এতিয়াও একো নাই';
+
+  @override
+  String get empty_category_hint =>
+      'পুথিভঁৰালত শিৰোনাম টিপি ধৰি বাছনি কৰক, তাৰ পিছত ইয়াৰ শ্ৰেণী নিৰ্ধাৰণ কৰক।';
+
+  @override
+  String library_update_found(int chapters, int titles) {
+    String _temp0 = intl.Intl.pluralLogic(
+      titles,
+      locale: localeName,
+      other: '$titlesটা শিৰোনামত',
+      one: '$titlesটা শিৰোনামত',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      chapters,
+      locale: localeName,
+      other: '$_temp0 $chaptersটা নতুন অধ্যায়',
+      one: '$chaptersটা নতুন অধ্যায়',
+      zero: 'কোনো নতুন অধ্যায় নাই',
+    );
+    return '$_temp1';
+  }
+
+  @override
+  String library_update_found_episodes(int chapters, int titles) {
+    String _temp0 = intl.Intl.pluralLogic(
+      titles,
+      locale: localeName,
+      other: '$titlesটা শিৰোনামত',
+      one: '$titlesটা শিৰোনামত',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      chapters,
+      locale: localeName,
+      other: '$_temp0 $chaptersটা নতুন খণ্ড',
+      one: '$chaptersটা নতুন খণ্ড',
+      zero: 'কোনো নতুন খণ্ড নাই',
+    );
+    return '$_temp1';
+  }
+
+  @override
+  String library_update_skipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'আপোনাৰ আপডেট ছেটিঙৰ বাবে $countটা শিৰোনাম বাদ দিয়া হ\'ল',
+      one: 'আপোনাৰ আপডেট ছেটিঙৰ বাবে $countটা শিৰোনাম বাদ দিয়া হ\'ল',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get update_errors_cleared => 'আপডেটৰ ত্ৰুটি পৰিষ্কাৰ কৰা হ\'ল';
+
+  @override
+  String get scale_type_fill_screen => 'স্ক্ৰীন ভৰাওক';
+
+  @override
+  String get scale_type_shrink => 'কেৱল সৰু কৰক';
+
+  @override
+  String get danmaku_outline_thin => 'পাতল';
+
+  @override
+  String get danmaku_outline_thick => 'ডাঠ';
+
+  @override
+  String get danmaku_no_outline => 'আউটলাইন নাই';
+
+  @override
+  String get player_finding_video => 'ভিডিঅ’ বিচাৰি থকা হৈছে';
+
+  @override
+  String get player_other_servers => 'আন এটা চাৰ্ভাৰ চেষ্টা কৰক';
+
+  @override
+  String get player_release_to_cancel => 'বাতিল কৰিবলৈ এৰি দিয়ক';
+
+  @override
+  String get player_video_failed => 'এই ভিডিঅ’টো ল’ড নহ’ল';
+
+  @override
+  String player_video_failed_from(String source) {
+    return '$sourceৰ পৰা ভিডিঅ’টো ল’ড নহ’ল';
+  }
+
+  @override
+  String get danmaku_no_limit => 'সীমা নাই';
+
+  @override
+  String get danmaku_white => 'সকলো বগা';
+
+  @override
+  String get reload_chapter => 'অধ্যায় পুনৰ লোড কৰক';
+
+  @override
+  String get downloads_disk_full => 'পৰ্যাপ্ত ষ্ট\'ৰেজ নাই। ডাউনলোড ৰখোৱা আছে।';
+
+  @override
+  String n_chapters_queued_paused(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা অধ্যায় শাৰীত। ডাউনলোড ৰখোৱা আছে।',
+      one: '$countটা অধ্যায় শাৰীত। ডাউনলোড ৰখোৱা আছে।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String n_episodes_queued_paused(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা খণ্ড শাৰীত। ডাউনলোড ৰখোৱা আছে।',
+      one: '$countটা খণ্ড শাৰীত। ডাউনলোড ৰখোৱা আছে।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get last_backup => 'শেষ বেকআপ';
+
+  @override
+  String replace_summary_current_kinds(Object manga, Object anime, num novels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      novels,
+      locale: localeName,
+      other: '$novelsখন উপন্যাস',
+      one: '$novelsখন উপন্যাস',
+    );
+    return 'আপোনাৰ পুথিভঁৰালত এতিয়া $manga মাংগা, $anime এনিমে, $_temp0 আছে।';
+  }
+
+  @override
+  String get device_sync_leave_message =>
+      'ইয়াত বা তাত একো মচা নহয়। ইয়াৰ মাজতে আপুনি ইয়াত যি মচে, এই ডিভাইচ পুনৰ যোগ দিলে সেয়া ঘূৰি আহে।';
+
+  @override
+  String get sync_between_devices => 'আপোনাৰ ডিভাইচবোৰৰ মাজত';
+
+  @override
+  String get sync_through_storage => 'আপোনাৰ নিজৰ ষ্ট\'ৰেজৰ যোগেদি';
+
+  @override
+  String get sync_pair_with => 'কোনো ডিভাইচ বা চাৰ্ভাৰৰ সৈতে পেয়াৰ কৰক';
+
+  @override
+  String get sync_pair_with_summary => 'তাৰ ক\'ড স্কেন কৰক বা লিংক পে\'ষ্ট কৰক';
+
+  @override
+  String sync_let_others(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'iphone': 'iPhone',
+      'ipad': 'iPad',
+      'computer': 'কম্পিউটাৰ',
+      'other': 'ডিভাইচ',
+    });
+    return 'আনক এই $_temp0 ৰ সৈতে পেয়াৰ হ\'বলৈ দিয়ক';
+  }
+
+  @override
+  String get sync_let_others_summary => 'এপ খোলা থাকোঁতে ই লাইব্ৰেৰী ৰাখে';
+
+  @override
+  String get webdav_summary => 'Nextcloud, NAS, আপোনাৰ নিজৰ চাৰ্ভাৰ';
+
+  @override
+  String get webdav_address => 'ঠিকনা';
+
+  @override
+  String get webdav_address_invalid => 'এইটো ঠিকনা নহয়';
+
+  @override
+  String get webdav_change => 'ঠিকনা সলনি কৰক';
+
+  @override
+  String get webdav_connect => 'সংযোগ কৰক';
+
+  @override
+  String sync_with_name(String name) {
+    return '$nameৰ সৈতে';
+  }
+
+  @override
+  String get sync_other_way => 'আন উপায়েৰে ছিংক কৰক';
+
+  @override
+  String get sync_stop_storage_message => 'ইয়াত বা ষ্ট\'ৰেজত একো মচা নহয়।';
+
+  @override
+  String get storage_away => 'ষ্ট\'ৰেজলৈ যাব পৰা নাই';
+
+  @override
+  String get storage_away_help => 'সংযোগ আৰু ঠিকনা পৰীক্ষা কৰক।';
+
+  @override
+  String get storage_certificate => 'এই ডিভাইচে তাৰ প্ৰমাণপত্ৰ বিশ্বাস নকৰে।';
+
+  @override
+  String get storage_sign_in => 'নাম বা পাছৱৰ্ড ভুল।';
+
+  @override
+  String get storage_forbidden => 'এই একাউণ্টে তাত ফাইল ৰাখিব নোৱাৰে।';
+
+  @override
+  String get storage_not_found => 'এই ঠিকনাত একো নাই।';
+
+  @override
+  String get storage_not_webdav => 'এই ঠিকনাই WebDAV হিচাপে উত্তৰ নিদিয়ে।';
+
+  @override
+  String get storage_conflict =>
+      'ষ্ট\'ৰেজে ফাইলটো তাত ৰাখিব নোৱাৰিলে। ঠিকনা পৰীক্ষা কৰক।';
+
+  @override
+  String get storage_locked =>
+      'ষ্ট\'ৰেজৰ এটা ফাইল লক হৈ আছে। পিছত আকৌ চেষ্টা কৰক।';
+
+  @override
+  String get storage_full => 'ষ্ট\'ৰেজ ভৰি গৈছে।';
+
+  @override
+  String get storage_other => 'ষ্ট\'ৰেজে এটা ত্ৰুটিৰে উত্তৰ দিলে।';
+
+  @override
+  String storage_file_damaged(String device) {
+    return 'ষ্ট\'ৰেজত থকা $deviceৰ এটা ফাইল বিকল আৰু বাদ দিয়া হ\'ল।';
+  }
+
+  @override
+  String storage_file_newer(String device) {
+    return '$deviceত নতুন Tabiyomi আছে। সি পঠোৱা বস্তু ল\'বলৈ এইটো আপডেট কৰক।';
+  }
+
+  @override
+  String get storage_device_unnamed => 'আন এটা ডিভাইচ';
+
+  @override
+  String get storage_devices_none =>
+      'এতিয়ালৈকে কোনো ডিভাইচে ইয়াত ছিংক কৰা নাই';
+
+  @override
+  String get storage_forget_message =>
+      'তাৰ ফাইলবোৰ ষ্ট\'ৰেজৰ পৰা আঁতৰোৱা হয়। সি ছিংক কৰা বস্তু আপোনাৰ ডিভাইচত থাকে।';
+
+  @override
+  String sync_upload_storage_what(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'iphone': 'iPhone',
+      'ipad': 'iPad',
+      'computer': 'কম্পিউটাৰ',
+      'other': 'ডিভাইচ',
+    });
+    return 'আপোনাৰ আন ডিভাইচে এই $_temp0ৰ লাইব্ৰেৰী লয়';
+  }
+
+  @override
+  String sync_download_storage_what(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'iphone': 'iPhone',
+      'ipad': 'iPad',
+      'computer': 'কম্পিউটাৰ',
+      'other': 'ডিভাইচ',
+    });
+    return 'এই $_temp0টোৱে আপোনাৰ আন ডিভাইচৰ পৰা সকলো পায়';
+  }
+
+  @override
+  String get sync_upload_storage_info =>
+      'আন ডিভাইচতো থকা বস্তুত এই ডিভাইচৰ ডেটা লিখা হ\'ব। তাত একো মচা নহয়।';
+
+  @override
+  String get sync_download_storage_info =>
+      'ষ্ট\'ৰেজৰ পৰা সকলো আনে। এই ডিভাইচত একো মচা নহয়।';
+
+  @override
+  String get storage_forget_unnamed => 'আনটো ডিভাইচ আঁতৰাবনে?';
+
+  @override
+  String get download_video_quality => 'ভিডিঅ\'ৰ মান';
+
+  @override
+  String get download_video_quality_subtitle =>
+      'উৎসই কেইবাটাও দিলে খণ্ড ডাউনলোডে কোনটো ভিডিঅ\' লয়।';
+
+  @override
+  String get download_video_first => 'উৎসৰ প্ৰথমটো';
+
+  @override
+  String get download_video_best => 'সৰ্বোত্তম';
+
+  @override
+  String get download_video_smallest => 'আটাইতকৈ সৰু';
+
+  @override
+  String get keep_screen_on_while_downloading =>
+      'ডাউনলোডৰ সময়ত স্ক্ৰীন অন ৰাখক';
+
+  @override
+  String get keep_screen_on_while_downloading_subtitle =>
+      'iOS 26ৰ পৰা, আপুনি আৰম্ভ কৰা ডাউনলোড স্ক্ৰীন লক থাকিলেও চলি থাকে; বাকীবোৰ অলপ পিছতে ৰৈ যায়';
+
+  @override
+  String get default_category => 'ডিফল্ট শ্ৰেণী';
+
+  @override
+  String get default_category_description =>
+      'পুথিভঁৰালত যোগ কৰিলে শিৰোনাম ক\'লৈ যায়';
+
+  @override
+  String get default_category_ask => 'সদায় সোধক';
+
+  @override
+  String get default_category_none => 'কোনো শ্ৰেণী নহয়';
+
+  @override
+  String added_to_category(String name) {
+    return '$name ত যোগ হ\'ল';
+  }
+
+  @override
+  String get change => 'সলনি';
+
+  @override
+  String get mark_all_as_read => 'সকলো পঢ়া বুলি চিহ্নিত কৰক';
+
+  @override
+  String get marked_as_read => 'পঢ়া বুলি চিহ্নিত হ\'ল';
+
+  @override
+  String import_mode_message_kinds(String kinds) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': 'মাংগা',
+      'anime': 'এনিমে',
+      'other': 'মাংগা আৰু এনিমে',
+    });
+    return 'এই বেকআপটো আপোনাৰ পুথিভঁৰালত মিলাওক, বা ইয়াৰে আপোনাৰ $_temp0 সলনি কৰক।';
+  }
+
+  @override
+  String import_mode_replace_subtitle_kinds(String kinds) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': 'মাংগা',
+      'anime': 'এনিমে',
+      'other': 'মাংগা আৰু এনিমে',
+    });
+    return 'আপোনাৰ $_temp0 মচি তাৰ ঠাইত এই বেকআপৰবোৰ ৰাখে। বাকী সকলো যেনেকৈ আছে তেনেকৈ থাকে।';
+  }
+
+  @override
+  String replace_summary_title_kinds(String kinds) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': 'মাংগা',
+      'anime': 'এনিমে',
+      'other': 'মাংগা আৰু এনিমে',
+    });
+    return 'আপোনাৰ $_temp0 সলনি কৰিবলৈ সাজু';
+  }
+
+  @override
+  String replace_summary_message_kinds(
+    String kinds,
+    int currentCount,
+    int backupCount,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': 'মাংগা',
+      'anime': 'এনিমে',
+      'other': 'মাংগা আৰু এনিমে',
+    });
+    return 'ই আপোনাৰ $_temp0 ($currentCountটা ছিৰিজ) মচি এই বেকআপৰ $backupCountটা ছিৰিজেৰে সলনি কৰে। স্থানীয় কিতাপকে ধৰি বাকী সকলো তেনেকৈ থাকে। কেৱল ৰ\'ল বেক কৰিহে ঘূৰাব পাৰি।';
+  }
+
+  @override
+  String replace_result_message_kinds(String kinds, int count) {
+    String _temp0 = intl.Intl.selectLogic(kinds, {
+      'manga': 'মাংগা',
+      'anime': 'এনিমে',
+      'other': 'মাংগা আৰু এনিমে',
+    });
+    return 'আপোনাৰ $_temp0 বেকআপৰ $countটা ছিৰিজেৰে সলনি কৰা হ\'ল।';
+  }
+
+  @override
+  String get skip_intro_length => 'এৰাৰ দৈৰ্ঘ্য';
+
+  @override
+  String get danmaku_delay => 'মন্তব্যৰ পলম';
+
+  @override
+  String get danmaku_delay_hint =>
+      'অতি আগতে (+) বা অতি পলমকৈ (-) অহা মন্তব্যৰ বাবে। এই ছিৰিজৰ বাবে ৰখা হয়।';
+
+  @override
+  String get fullscreen_phone_info => 'পঢ়াৰ সময়ত ঘড়ী আৰু বেটাৰী লুকুৱায়।';
+
+  @override
+  String get restore_kotatsu_warning =>
+      'ই আপোনাৰ মাংগা আৰু সেইবোৰৰ শ্ৰেণী বেকআপৰবোৰেৰে সলনি কৰে। এনিমে, উপন্যাস আৰু স্থানীয় কিতাপ থাকে। অধ্যায় আৰু পঢ়াৰ অগ্ৰগতি অনা নহয়।';
+
+  @override
+  String restore_missing_extensions(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা উৎস ইনষ্টল কৰা নাই: $names',
+      one: '$countটা উৎস ইনষ্টল কৰা নাই: $names',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ask_ai => 'AI ক সোধক';
+
+  @override
+  String get ask_grammar => 'ব্যাকৰণ';
+
+  @override
+  String get ask_simpler => 'সহজকৈ';
+
+  @override
+  String get ask_background => 'প্ৰসংগ';
+
+  @override
+  String get ask_field_hint => 'নিজৰ প্ৰশ্ন সোধক';
+
+  @override
+  String get ask_send => 'পঠিয়াওক';
+
+  @override
+  String get ask_stop => 'ৰখাওক';
+
+  @override
+  String get ask_thinking => 'ভাবি আছে…';
+
+  @override
+  String ask_asking(String service) {
+    return '$service ক সোধা হৈছে…';
+  }
+
+  @override
+  String get ask_this_iphone => 'এই iPhone';
+
+  @override
+  String get ask_my_computer => 'মোৰ কম্পিউটাৰ';
+
+  @override
+  String get ask_other_address => 'আন ঠিকনা';
+
+  @override
+  String ask_stood_in(String problem) {
+    return '$problem তাৰ সলনি এই iPhone এ উত্তৰ দিলে।';
+  }
+
+  @override
+  String get ask_settings => 'AI ক সোধক ছেটিং';
+
+  @override
+  String ask_fail_no_key(String service) {
+    return '$service ৰ এতিয়াও কী নাই।';
+  }
+
+  @override
+  String ask_fail_incomplete(String service) {
+    return '$service ক ঠিকনা আৰু মডেল লাগে।';
+  }
+
+  @override
+  String ask_fail_key(String service) {
+    return '$service এ কীটো গ্ৰহণ নকৰিলে।';
+  }
+
+  @override
+  String ask_fail_credit(String service) {
+    return '$service একাউণ্টৰ ক্ৰেডিট শেষ হ\'ল।';
+  }
+
+  @override
+  String ask_limit_reached(String service) {
+    return '$serviceৰ সীমা শেষ হৈছে।';
+  }
+
+  @override
+  String ask_limit_of(String service, String what, String count) {
+    String _temp0 = intl.Intl.selectLogic(what, {
+      'tokens_minute': 'প্ৰতি মিনিটত $count টকেন',
+      'tokens_day': 'প্ৰতি দিনে $count টকেন',
+      'requests_day': 'প্ৰতি দিনে $count অনুৰোধ',
+      'other': 'প্ৰতি মিনিটত $count অনুৰোধ',
+    });
+    return '$serviceএ এই মডেলক $_temp0 দিয়ে।';
+  }
+
+  @override
+  String ask_limit_goes_on(int seconds) {
+    return '$seconds ছেকেণ্ডত নিজে নিজে আগবাঢ়িব।';
+  }
+
+  @override
+  String ask_limit_try_in(String time) {
+    return '$time পাছত আকৌ চেষ্টা কৰক।';
+  }
+
+  @override
+  String get ask_limit_try_later => 'পাছত আকৌ চেষ্টা কৰক।';
+
+  @override
+  String get ask_other_model => 'আন মডেল';
+
+  @override
+  String get ask_other_translator => 'আন অনুবাদক';
+
+  @override
+  String ask_fail_network(String service) {
+    return '$service লৈ সংযোগ কৰিব পৰা নাই। সংযোগ পৰীক্ষা কৰক।';
+  }
+
+  @override
+  String ask_fail_timeout(String service) {
+    return '$service এ উত্তৰ দিবলৈ বহুত সময় ল\'লে।';
+  }
+
+  @override
+  String ask_fail_blocked(String service) {
+    return '$service এ এই প্ৰশ্নটো অৱৰোধ কৰিলে।';
+  }
+
+  @override
+  String ask_fail_model(String service, String model) {
+    return '$service এ $model ৰে উত্তৰ দিব নোৱাৰে। আন এটা মডেল বাছনি কৰক।';
+  }
+
+  @override
+  String ask_fail_plan(String service, String model) {
+    return '$model ৰ বাবে $service ৰ পেইড একাউণ্ট লাগে। আন এটা মডেল বাছনি কৰক।';
+  }
+
+  @override
+  String ask_fail_access(String service, String model) {
+    return 'আপোনাৰ $service কীয়ে $model ব্যৱহাৰ কৰিব নোৱাৰে। আন এটা মডেল বাছনি কৰক।';
+  }
+
+  @override
+  String ask_fail_too_long(String service) {
+    return 'ই $service ৰ বাবে অতি দীঘল। চুটি বাছনি এটা চেষ্টা কৰক।';
+  }
+
+  @override
+  String ask_fail_server(String service) {
+    return '$service ৰ নিজৰ এটা সমস্যা হৈছে। পিছত পুনৰ চেষ্টা কৰক।';
+  }
+
+  @override
+  String ask_fail_empty(String service) {
+    return '$service এ কোনো উত্তৰ নপঠিয়ালে।';
+  }
+
+  @override
+  String get ask_fail_cut => 'দৈৰ্ঘ্যৰ সীমাত উত্তৰটো মাজতে কাট খালে।';
+
+  @override
+  String get ask_stopped => 'ৰখোৱা হ\'ল।';
+
+  @override
+  String ask_fail_error(String service, String detail) {
+    return '$service এ উত্তৰ দিব নোৱাৰিলে: $detail';
+  }
+
+  @override
+  String get ask_device_off =>
+      'iPhone ৰ মডেল ব্যৱহাৰ কৰিবলৈ ইয়াৰ ছেটিঙত Apple Intelligence অন কৰক।';
+
+  @override
+  String get ask_device_downloading =>
+      'iPhone এ এতিয়াও ইয়াৰ মডেল ডাউনলোড কৰি আছে।';
+
+  @override
+  String get ask_device_ineligible => 'এই iPhone এ Apple ৰ মডেল চলাব নোৱাৰে।';
+
+  @override
+  String get ask_device_old => 'Apple ৰ মডেলক iOS 26 লাগে।';
+
+  @override
+  String get ask_device_language => 'এই iPhone ৰ মডেলে এই ভাষা নকয়।';
+
+  @override
+  String get ask_device_about =>
+      'বিনামূলীয়া আৰু অফলাইন; iPhone ৰ পৰা একো বাহিৰলৈ নাযায়';
+
+  @override
+  String get ask_keyless_note => 'কী নোহোৱাকৈ বিনামূলীয়া: মিনিটত 2টা প্ৰশ্ন।';
+
+  @override
+  String ask_sent(String service) {
+    return '$service এ বাছনি কৰা অংশ, ইয়াৰ বাক্য আৰু অনুচ্ছেদ, কিতাপৰ শিৰোনাম আৰু লেখক, আৰু আপোনাৰ প্ৰশ্ন পায়।';
+  }
+
+  @override
+  String get ask_sent_device => 'সকলো এই iPhone তে থাকে।';
+
+  @override
+  String get ask_sent_gemini =>
+      'Google এ বাছনি কৰা অংশ, ইয়াৰ বাক্য আৰু অনুচ্ছেদ, কিতাপৰ শিৰোনাম আৰু লেখক, আৰু আপোনাৰ প্ৰশ্ন পায়, আৰু বিনামূলীয়া কীৰে পঠিওৱাখিনি নিজৰ সামগ্ৰী উন্নত কৰিবলৈ ব্যৱহাৰ কৰিব পাৰে।';
+
+  @override
+  String get ask_sent_openrouter =>
+      'OpenRouter এ বাছনি কৰা অংশ, ইয়াৰ বাক্য আৰু অনুচ্ছেদ, কিতাপৰ শিৰোনাম আৰু লেখক, আৰু আপোনাৰ প্ৰশ্ন মডেল চলোৱা কোম্পানীলৈ পঠিয়ায়।';
+
+  @override
+  String get ask_sent_ovh =>
+      'OVHcloud এ বাছনি কৰা অংশ, ইয়াৰ বাক্য আৰু অনুচ্ছেদ, কিতাপৰ শিৰোনাম আৰু লেখক, আৰু আপোনাৰ প্ৰশ্ন পায়। ইয়াৰ মতে ই একো জমা নাৰাখে।';
+
+  @override
+  String get ask_sent_own =>
+      'বাছনি কৰা অংশ, ইয়াৰ বাক্য আৰু অনুচ্ছেদ, কিতাপৰ শিৰোনাম আৰু লেখক, আৰু আপোনাৰ প্ৰশ্ন আপুনি লিখা ঠিকনালৈ যায়।';
+
+  @override
+  String get ask_none => 'কোনো ছেট আপ নাই';
+
+  @override
+  String get ask_group_paid => 'পেইড';
+
+  @override
+  String get ask_group_own => 'আপোনাৰ নিজৰ';
+
+  @override
+  String get ask_key_optional => 'কী (যদি বিচাৰে)';
+
+  @override
+  String get ask_get_key => 'কী লওক';
+
+  @override
+  String get ask_choose_model => 'সেৱাৰ তালিকাৰ পৰা বাছক';
+
+  @override
+  String get ask_no_models => 'কোনো মডেল তালিকাত নাই।';
+
+  @override
+  String get ask_models_works => 'কাম কৰে';
+
+  @override
+  String get ask_models_untried => 'এতিয়াও পৰীক্ষা কৰা হোৱা নাই';
+
+  @override
+  String get ask_models_fail => 'কাম নকৰে';
+
+  @override
+  String get ask_models_check => 'পৰীক্ষা কৰক';
+
+  @override
+  String ask_models_check_all(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'আটাইবোৰ পৰীক্ষা কৰক ($count)',
+      one: 'পৰীক্ষা কৰক',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ask_models_checking(int done, int total) {
+    return 'পৰীক্ষা চলি আছে, $totalৰ ভিতৰত $done';
+  }
+
+  @override
+  String get ask_models_patience => 'প্ৰতিটো উত্তৰৰ বাবে সময়সীমা';
+
+  @override
+  String get ask_models_patience_about =>
+      'তাতকৈ লেহেমীয়া মডেল “কাম নকৰে”ৰ তলত যায়।';
+
+  @override
+  String get ask_models_check_about =>
+      'পৰীক্ষাই প্ৰতিটো মডেলক এটা চুটি প্ৰশ্ন সোধে।';
+
+  @override
+  String get ask_model_credit => 'ক্ৰেডিট লাগে';
+
+  @override
+  String get ask_model_access => 'আপোনাৰ কীৰ বাবে মুকলি নহয়';
+
+  @override
+  String get ask_model_unfit => 'প্ৰশ্নৰ উত্তৰ নিদিয়ে';
+
+  @override
+  String get ask_model_free => 'বিনামূলীয়া';
+
+  @override
+  String ask_model_slow(int seconds) {
+    return '$seconds ছেকেণ্ডতকৈ বেছি লাগিল';
+  }
+
+  @override
+  String ask_model_seconds(String seconds) {
+    return '$seconds ছেকেণ্ড';
+  }
+
+  @override
+  String ask_model_over(int seconds) {
+    return '$seconds ছেকেণ্ডতকৈ বেছি';
+  }
+
+  @override
+  String ask_model_score(int score) {
+    return '100ৰ ভিতৰত $score';
+  }
+
+  @override
+  String ask_model_score_about(int score) {
+    return '100ৰ ভিতৰত ≈$score';
+  }
+
+  @override
+  String get ask_sort_both => 'শ্ৰেষ্ঠ';
+
+  @override
+  String get ask_sort_fast => 'আটাইতকৈ দ্ৰুত';
+
+  @override
+  String get ask_sort_smart => 'আটাইতকৈ চতুৰ';
+
+  @override
+  String get ask_scores_from =>
+      'আটাইতকৈ চতুৰ: Arenaৰ নাম নেদেখুওৱা ভোটত ই ১০০টা মডেলৰ কিমানটাক পিছ পেলায়। ≈ বয়স আৰু মূল্যৰ পৰা হিচাপ কৰা।';
+
+  @override
+  String ask_thinking_for(String model, int seconds) {
+    return '$model এ $seconds ছেকেণ্ড ধৰি ভাবি আছে।';
+  }
+
+  @override
+  String get ask_testing => 'পৰীক্ষা কৰা হৈছে…';
+
+  @override
+  String get ask_answer_in => 'উত্তৰৰ ভাষা';
+
+  @override
+  String get ask_save_note => 'শব্দৰ টোকা হিচাপে সংৰক্ষণ';
+
+  @override
+  String get ask_note_saved => 'শব্দৰ টোকাত সংৰক্ষিত';
+
+  @override
+  String book_lookup_all_senses(int count) {
+    return 'সকলো $countটা অৰ্থ দেখুৱাওক';
+  }
+
+  @override
+  String get book_lookup_examples => 'উদাহৰণ';
+
+  @override
+  String get book_lookup_has_none => 'ভুক্তি নাই';
+
+  @override
+  String get book_lookup_no_reply => 'উত্তৰ নাই';
+
+  @override
+  String get book_lookup_arrange => 'অভিধান সজাওক…';
+
+  @override
+  String get book_lookup_wants_key => 'কী লাগে';
+
+  @override
+  String get book_lookup_keys_languages => 'কী আৰু ভাষা…';
+
+  @override
+  String get ask_meaning => 'ইয়াত অৰ্থ';
+
+  @override
+  String get ask_examples => 'উদাহৰণ';
+
+  @override
+  String ask_about(String text) {
+    return '“$text”ৰ বিষয়ে সোধক';
+  }
+
+  @override
+  String get ask_again => 'আকৌ সোধক';
+
+  @override
+  String get ask_listen => 'শুনক';
+
+  @override
+  String get ask_device_stand_in => 'সেৱাই সঁহাৰি নিদিলে এই iPhone ব্যৱহাৰ কৰক';
+
+  @override
+  String get ask_who => 'কোনে উত্তৰ দিব?';
+
+  @override
+  String get ask_own_key => 'নিজৰ কীৰে';
+
+  @override
+  String get ask_own_key_about =>
+      'Gemini আৰু Groq বিনামূলীয়া, বা ChatGPT, Claude, DeepSeek…';
+
+  @override
+  String get ask_add_or_change => 'যোগ বা সলনি কৰক…';
+
+  @override
+  String get ask_who_answers => 'কোনে উত্তৰ দিয়ে';
+
+  @override
+  String get ask_ready => 'সাজু';
+
+  @override
+  String get ask_not_ready => 'কী লাগে';
+
+  @override
+  String get ask_add_service => 'সেৱা যোগ কৰক';
+
+  @override
+  String get ask_add_service_about =>
+      'বিনামূলীয়া, পেইড, আপোনাৰ নিজৰ কম্পিউটাৰ';
+
+  @override
+  String get ask_answers => 'উত্তৰ';
+
+  @override
+  String get ask_language => 'ভাষা';
+
+  @override
+  String get ask_language_app => 'এপ';
+
+  @override
+  String get ask_language_book => 'কিতাপ';
+
+  @override
+  String get ask_length => 'দৈৰ্ঘ্য';
+
+  @override
+  String get ask_length_short => 'চুটি';
+
+  @override
+  String get ask_length_long => 'দীঘলীয়া';
+
+  @override
+  String get ask_at_once => 'লগে লগে অৰ্থ সোধক';
+
+  @override
+  String get ask_at_once_about => '‘AI ক সোধক’ খোলাৰ লগে লগে';
+
+  @override
+  String get ask_questions_on_card => 'কাৰ্ডত থকা প্ৰশ্ন';
+
+  @override
+  String get ask_own_question => 'আপোনাৰ নিজৰ প্ৰশ্ন';
+
+  @override
+  String get ask_own_question_hint => 'এই শব্দটো ক\'ৰ পৰা আহিছে?';
+
+  @override
+  String ask_use_service(String service) {
+    return '$service ব্যৱহাৰ কৰক';
+  }
+
+  @override
+  String ask_remove_service(String service) {
+    return '$service আঁতৰাওক';
+  }
+
+  @override
+  String get ask_suggested => 'পৰামৰ্শিত';
+
+  @override
+  String ask_works(String service, String seconds) {
+    return 'কাম কৰিছে। $service এ $seconds ছেকেণ্ডত উত্তৰ দিলে।';
+  }
+
+  @override
+  String get ask_get_free_key => 'বিনামূলীয়া কী লওক';
+
+  @override
+  String get ask_with_free_key => 'বিনামূলীয়া কীৰে';
+
+  @override
+  String get ask_no_key_about => 'কী নালাগে, মিনিটত 2টা প্ৰশ্ন';
+
+  @override
+  String get ask_group_free_all => 'বিনামূলীয়া';
+
+  @override
+  String get ask_translator_needs => 'ইয়াৰে অনুবাদ কৰিবলৈ এটা সেৱা বাছক';
+
+  @override
+  String ask_removed(String service) {
+    return '$service আঁতৰোৱা হ\'ল';
+  }
+
+  @override
+  String get manga_reader => 'মাংগা ৰিডাৰ';
+
+  @override
+  String get downloads_and_storage => 'ডাউনলোড আৰু ষ্ট\'ৰেজ';
+
+  @override
+  String get backup_and_sync => 'বেকআপ আৰু সিংক';
+
+  @override
+  String get group_files_sources => 'ফাইল আৰু উৎস';
+
+  @override
+  String get settings_tab_backup => 'বেকআপ';
+
+  @override
+  String get settings_tab_pages => 'পৃষ্ঠা';
+
+  @override
+  String get settings_tab_controls => 'নিয়ন্ত্ৰণ';
+
+  @override
+  String get settings_tab_page => 'পৃষ্ঠা';
+
+  @override
+  String get settings_tab_controls_screen => 'নিয়ন্ত্ৰণ আৰু স্ক্ৰীন';
+
+  @override
+  String get settings_library_summary => 'আপডেট, শ্ৰেণী';
+
+  @override
+  String get settings_backup_summary => 'বেকআপ, ডিভাইচৰ মাজত সিংক';
+
+  @override
+  String get settings_voice_per_language => 'প্ৰতিটো ভাষাৰ বাবে বাছনি কৰা';
+
+  @override
+  String settings_needs_on(String name) {
+    return '“$name” অন থাকিলে দেখায়';
+  }
+
+  @override
+  String settings_needs_off(String name) {
+    return '“$name” অফ থাকিলে দেখায়';
+  }
+
+  @override
+  String settings_needs_value(String name, String value) {
+    return '“$name” “$value” হ\'লে দেখায়';
+  }
+
+  @override
+  String get settings_needs_dark => 'গাঢ় থীমত দেখায়';
+
+  @override
+  String get settings_needs_categories => 'শ্ৰেণী থাকিলে দেখায়';
+
+  @override
+  String get discard_changes => 'সলনি বাতিল কৰিবনে?';
+
+  @override
+  String get discard => 'বাতিল কৰক';
+
+  @override
+  String get settings_needs_change => 'ঘূৰাব পৰা পুথিভঁৰাল সলনিৰ পিছত দেখায়';
+
+  @override
+  String get flash_frequency => 'ফ্লেশ্বৰ কম্পাঙ্ক';
+
+  @override
+  String get flash_length => 'ফ্লেশ্বৰ দৈৰ্ঘ্য';
+
+  @override
+  String every_n_pages(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'প্ৰতি $n পৃষ্ঠাত',
+      one: 'প্ৰতি $n পৃষ্ঠাত',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String n_milliseconds(int n) {
+    return '$n মিছে';
+  }
+
+  @override
+  String get video_decoding => 'ভিডিঅ\' ডিক\'ডিং';
+
+  @override
+  String get group_scripts => 'স্ক্ৰিপ্ট';
+
+  @override
+  String get subtitle_appearance => 'উপশিৰোনামৰ ৰূপ';
+
+  @override
+  String chapter_numbered(int number) {
+    return 'অধ্যায় $number';
+  }
+
+  @override
+  String get add_files => 'ফাইল যোগ কৰক';
+
+  @override
+  String n_files(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nটা ফাইল',
+      one: '$nটা ফাইল',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String audio_time_left(String time) {
+    return '$time বাকী';
+  }
+
+  @override
+  String get downloads_by_title_info =>
+      'প্ৰতিটো শিৰোনামে কিমান ঠাই লয় চাওক, আৰু অধ্যায় বা খণ্ড মচক';
+
+  @override
+  String get free_space => 'ঠাই খালী কৰক';
+
+  @override
+  String get delete_read_downloads => 'পঢ়া আৰু চোৱাবোৰ মচক';
+
+  @override
+  String n_downloads(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা ডাউনলোড',
+      one: '$countটা ডাউনলোড',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String n_downloads_deleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা ডাউনলোড মচা হ\'ল',
+      one: '$countটা ডাউনলোড মচা হ\'ল',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sort_largest_first => 'ডাঙৰ আগতে';
+
+  @override
+  String page_of(int page, int total) {
+    return '$totalৰ ভিতৰত পৃষ্ঠা $page';
+  }
+
+  @override
+  String get unfinished => 'অসমাপ্ত';
+
+  @override
+  String get source_check_title => 'মোৰ উৎস পৰীক্ষা কৰক';
+
+  @override
+  String get source_check_subtitle =>
+      'প্ৰতিটো ইনষ্টল কৰা উৎসৰ পৰা ইয়াৰ প্ৰথম পৃষ্ঠা বিচাৰক';
+
+  @override
+  String get source_check_start => 'পুনৰ পৰীক্ষা';
+
+  @override
+  String get source_check_stop => 'ৰখাওক';
+
+  @override
+  String source_check_progress(int done, int total) {
+    return 'পৰীক্ষা হৈ আছে: $totalৰ ভিতৰত $doneটাই উত্তৰ দিলে';
+  }
+
+  @override
+  String source_check_last(String when) {
+    return 'শেষ পৰীক্ষা: $when';
+  }
+
+  @override
+  String source_check_attention(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা উৎসলৈ মন দিয়া দৰকাৰ',
+      one: '$countটা উৎসলৈ মন দিয়া দৰকাৰ',
+      zero: 'উত্তৰ দিয়া সকলো উৎসই কাম কৰে',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get source_check_waiting => 'অপেক্ষাত';
+
+  @override
+  String get source_check_asking => 'পৰীক্ষা হৈ আছে';
+
+  @override
+  String get source_check_unchecked => 'পৰীক্ষা কৰা নাই';
+
+  @override
+  String get source_check_works => 'কাম কৰে';
+
+  @override
+  String source_check_slow(int seconds) {
+    return 'কাম কৰে, কিন্তু লাহে ($seconds ছে)';
+  }
+
+  @override
+  String get source_problem_empty => 'উত্তৰত কোনো শিৰোনাম নাই';
+
+  @override
+  String get source_problem_browser => 'ব্ৰাউজাৰত পৰীক্ষা দৰকাৰ';
+
+  @override
+  String get source_problem_refused => 'ছাইটে অনুৰোধ প্ৰত্যাখ্যান কৰিলে';
+
+  @override
+  String get source_problem_busy => 'সঘনাই সোধা হৈছে: অলপ অপেক্ষা কৰক';
+
+  @override
+  String get source_problem_page_missing =>
+      'পৃষ্ঠা পোৱা নগ\'ল: হয়তো ছাইটটো স্থানান্তৰ হৈছে';
+
+  @override
+  String get source_problem_site_not_found => 'ছাইটৰ ঠিকনা পোৱা নগ\'ল';
+
+  @override
+  String get source_problem_no_connection => 'সংযোগ কৰিব পৰা নগ\'ল';
+
+  @override
+  String get source_problem_site_down => 'ছাইটত সমস্যা হৈছে';
+
+  @override
+  String get source_problem_timed_out => 'সময়মতে উত্তৰ নাই';
+
+  @override
+  String get source_problem_extension => 'এক্সটেনশনত ত্ৰুটি';
+
+  @override
+  String get source_check_open_web => 'ৱেব ভিউত খোলক';
+
+  @override
+  String get source_check_hide => 'উৎস লুকুৱাওক';
+
+  @override
+  String source_hidden(String name) {
+    return '$name লুকুওৱা হ\'ল। ব্ৰাউজৰ ফিল্টাৰে ইয়াক পুনৰ দেখুৱায়।';
+  }
+
+  @override
+  String get sourceless_title => 'উৎস নোহোৱা শিৰোনাম';
+
+  @override
+  String get sourceless_none => 'আপোনাৰ পুথিভঁৰালৰ প্ৰতিটো শিৰোনামৰ উৎস আছে';
+
+  @override
+  String sourceless_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা শিৰোনাম',
+      one: '$countটা শিৰোনাম',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sourceless_install => 'ইনষ্টল কৰক';
+
+  @override
+  String get sourceless_installing => 'ইনষ্টল হৈ আছে';
+
+  @override
+  String get missing_sources_title => 'আপোনাৰ পুথিভঁৰাল ঘূৰি আহিল';
+
+  @override
+  String n_manga(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা মাংগা',
+      one: '$countটা মাংগা',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String n_anime(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা এনিমে',
+      one: '$countটা এনিমে',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String n_novels(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countখন উপন্যাস',
+      one: '$countখন উপন্যাস',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String need_n_sources(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'সেইবোৰ খুলিবলৈ $countটা উৎস লাগে:',
+      one: 'সেইবোৰ খুলিবলৈ $countটা উৎস লাগে:',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String install_n_sources(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা উৎস ইনষ্টল কৰক',
+      one: '$countটা উৎস ইনষ্টল কৰক',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String installing_n_of(int index, int count) {
+    return '$countটাৰ ভিতৰত $index নম্বৰটো ইনষ্টল হৈ আছে';
+  }
+
+  @override
+  String sources_installed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা উৎস ইনষ্টল হ\'ল',
+      one: '$countটা উৎস ইনষ্টল হ\'ল',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String install_named(String name) {
+    return '$name ইনষ্টল কৰক';
+  }
+
+  @override
+  String extension_installed(String name) {
+    return '$name ইনষ্টল হ\'ল';
+  }
+
+  @override
+  String get open => 'খোলক';
+
+  @override
+  String get later => 'পিছত';
+
+  @override
+  String missing_sources_unoffered(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$countটা শিৰোনামৰ এনে উৎস আছে যিটো আপোনাৰ কোনো ৰিপজিটৰীয়ে আগ নবঢ়ায়। সেইবোৰ “উৎস নোহোৱা শিৰোনাম”ৰ তলত আছে।',
+      one:
+          '$countটা শিৰোনামৰ এনে উৎস আছে যিটো আপোনাৰ কোনো ৰিপজিটৰীয়ে আগ নবঢ়ায়। সেইটো “উৎস নোহোৱা শিৰোনাম”ৰ তলত আছে।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String restored_one(Object first) {
+    return '$first।';
+  }
+
+  @override
+  String restored_two(Object first, Object second) {
+    return '$first আৰু $second।';
+  }
+
+  @override
+  String restored_three(Object first, Object second, Object third) {
+    return '$first, $second আৰু $third।';
+  }
+
+  @override
+  String sources_need_repository(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$countটা শিৰোনামক সিহঁতৰ উৎস লাগে। যিবোৰ ৰিপজিটৰীৰ পৰা সেইবোৰ আহে সেইবোৰ যোগ কৰক।',
+      one:
+          '$countটা শিৰোনামক ইয়াৰ উৎস লাগে। যিটো ৰিপজিটৰীৰ পৰা ই আহে সেইটো যোগ কৰক।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String missing_sources_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা উৎস নাই।',
+      one: '$countটা উৎস নাই।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String missing_sources_waiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা শিৰোনাম এতিয়াও নোখোলে।',
+      one: '$countটা শিৰোনাম এতিয়াও নোখোলে।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get creator_search_all => 'সকলো উৎসত সন্ধান কৰক';
+
+  @override
+  String get discover => 'আৱিষ্কাৰ';
+
+  @override
+  String get filter_languages => 'ভাষা ফিল্টাৰ কৰক';
+
+  @override
+  String get own_files => 'নিজৰ ফাইল';
+
+  @override
+  String sources_on_device(String device) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'iphone': 'iPhone ত',
+      'ipad': 'iPad ত',
+      'computer': 'কম্পিউটাৰত',
+      'other': 'ডিভাইচত',
+    });
+    return 'এই $_temp0';
+  }
+
+  @override
+  String get shelf_this_season => 'এই ছিজন';
+
+  @override
+  String get source_advice_browser =>
+      'ৱেব ভিউত খুলি পৰীক্ষাটো সম্পূৰ্ণ কৰক, তাৰ পিছত পুনৰ চেষ্টা কৰক।';
+
+  @override
+  String site_check_title(String site) {
+    return '$site এ জানিব বিচাৰে যে আপুনি মানুহ';
+  }
+
+  @override
+  String get site_check_advice =>
+      'ইয়াৰ পৰীক্ষা এবাৰ পাৰ কৰক, তাৰ পিছত এই পৃষ্ঠা নিজে নিজে ল\'ড হ\'ব।';
+
+  @override
+  String get site_check_open => 'পৰীক্ষা খোলক';
+
+  @override
+  String site_check_waiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা শীৰ্ষকে ইয়াৰ বাবে অপেক্ষা কৰিছে',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get source_advice_refused =>
+      'ৱেব ভিউত খোলক: হয়তো ইয়াক পৰীক্ষা বা ছাইন-ইন লাগে।';
+
+  @override
+  String get source_advice_busy => 'কেইমিনিটমান অপেক্ষা কৰি পুনৰ চেষ্টা কৰক।';
+
+  @override
+  String get source_advice_page_missing =>
+      'ছেটিঙত উৎসৰ ঠিকনা পৰীক্ষা কৰক, বা এক্সটেনশন আপডেট কৰক।';
+
+  @override
+  String get source_advice_site_not_found =>
+      'আপোনাৰ সংযোগ, আৰু ছেটিঙত উৎসৰ ঠিকনা পৰীক্ষা কৰক।';
+
+  @override
+  String get source_advice_no_connection =>
+      'আপোনাৰ সংযোগ পৰীক্ষা কৰি পুনৰ চেষ্টা কৰক।';
+
+  @override
+  String get source_advice_site_down => 'পিছত পুনৰ চেষ্টা কৰক।';
+
+  @override
+  String get source_advice_timed_out =>
+      'পুনৰ চেষ্টা কৰক, বা ছাইটটো চলি আছেনে চাবলৈ ৱেব ভিউত খোলক।';
+
+  @override
+  String get source_advice_extension => 'এক্সটেনশনৰ আপডেট বিচাৰক।';
+
+  @override
+  String source_scrambles_pages(String name) {
+    return '$name এ নিজৰ পৃষ্ঠাৰ ছবিবোৰ খেলিমেলি কৰে আৰু ইয়াৰ বাবে এনে এটা পদক্ষেপ লাগে যিটো এই এপে নচলায়';
+  }
+
+  @override
+  String source_pages_not_pictures(String name, String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'image': 'ছবিৰ ডেটা',
+      'zip': 'ZIP-ৰ ভিতৰৰ ফাইল',
+      'other': 'পাঠ',
+    });
+    return '$name এ এনে পৃষ্ঠা দিয়ে যিবোৰ এই এপে এতিয়াও দেখুৱাব নোৱাৰে ($_temp0)';
+  }
+
+  @override
+  String extension_server_answered(int status) {
+    return 'এক্সটেনশন চাৰ্ভাৰে HTTP $status উত্তৰ দিলে';
+  }
+
+  @override
+  String extension_server_silent(int status) {
+    return 'এক্সটেনশন চাৰ্ভাৰে একো নপঠালে (HTTP $status)। ছেটিং > ব্ৰাউজ > এক্সটেনশন চাৰ্ভাৰত ই চলি আছে নেকি চাওক।';
+  }
+
+  @override
+  String extension_server_unreadable(int status) {
+    return 'এক্সটেনশন চাৰ্ভাৰৰ উত্তৰ পঢ়িব পৰা নগ’ল (HTTP $status)';
+  }
+
+  @override
+  String get episode_details => 'খণ্ডৰ বিৱৰণ';
+
+  @override
+  String get web_episode_info => 'ৱেবৰ পৰা খণ্ডৰ শিৰোনাম আৰু ছবি';
+
+  @override
+  String get web_episode_info_info =>
+      'লগতে মুক্তিৰ দিন, ফিলাৰ চিহ্ন আৰু স্ক\'ৰ। শিৰোনামৰ নাম AniList আৰু AniZip লৈ, আৰু চীনা নাম Bangumi লৈ পঠিয়ায়।';
+
+  @override
+  String episode_airs(int number, String day, String time) {
+    return 'খণ্ড $number $day, $time ত সম্প্ৰচাৰ হ\'ব';
+  }
+
+  @override
+  String episode_airs_today(int number, String time) {
+    return 'খণ্ড $number আজি $time ত সম্প্ৰচাৰ হ\'ব';
+  }
+
+  @override
+  String episode_airs_tomorrow(int number, String time) {
+    return 'খণ্ড $number কাইলৈ $time ত সম্প্ৰচাৰ হ\'ব';
+  }
+
+  @override
+  String chapter_expected(String day) {
+    return '$day ৰ আশে-পাশে নতুন অধ্যায় আশা কৰা হৈছে';
+  }
+
+  @override
+  String get chapter_expected_today => 'আজি নতুন অধ্যায় আশা কৰা হৈছে';
+
+  @override
+  String get chapter_expected_tomorrow => 'কাইলৈ নতুন অধ্যায় আশা কৰা হৈছে';
+
+  @override
+  String next_release(String day) {
+    return 'পৰৱৰ্তী মুক্তি: $day';
+  }
+
+  @override
+  String get next_release_today => 'পৰৱৰ্তী মুক্তি: আজি';
+
+  @override
+  String get next_release_tomorrow => 'পৰৱৰ্তী মুক্তি: কাইলৈ';
+
+  @override
+  String episode_expected(String day) {
+    return '$day মানত নতুন খণ্ড অহাৰ আশা';
+  }
+
+  @override
+  String get episode_expected_today => 'আজি নতুন খণ্ড অহাৰ আশা';
+
+  @override
+  String get episode_expected_tomorrow => 'কাইলৈ নতুন খণ্ড অহাৰ আশা';
+
+  @override
+  String get blur_unwatched_pictures => 'নোচোৱা খণ্ডৰ ছবি অস্পষ্ট কৰক';
+
+  @override
+  String get blur_unwatched_pictures_info => 'পৰৱৰ্তীটোৰ ছবি স্পষ্ট থাকে';
+
+  @override
+  String get stall_title => 'লোড হ\'বলৈ সময় লাগিছে';
+
+  @override
+  String get no_internet => 'ইণ্টাৰনেট নাই';
+
+  @override
+  String get lock_stream_ended => 'ষ্ট্ৰীম শেষ হ’ল';
+
+  @override
+  String get lock_file_gone => 'ফাইলটো আৰু নাই';
+
+  @override
+  String get lock_sound_taken => 'আন এটা এপে ধ্বনি লৈ ললে';
+
+  @override
+  String try_server(String server) {
+    return '$server চেষ্টা কৰক';
+  }
+
+  @override
+  String get keep_waiting => 'অপেক্ষা কৰক';
+
+  @override
+  String get load_again => 'পুনৰ লোড কৰক';
+
+  @override
+  String get reader_translate_page => 'পৃষ্ঠাটো অনুবাদ কৰক';
+
+  @override
+  String get reader_show_original => 'মূলটো দেখুৱাওক';
+
+  @override
+  String get reader_translating => 'অনুবাদ কৰি থকা হৈছে…';
+
+  @override
+  String get reader_reading_page => 'পৃষ্ঠাটো পঢ়ি থকা হৈছে';
+
+  @override
+  String reader_words_unread(String name) {
+    return '$nameএ পৃষ্ঠাটো পঢ়িব নোৱাৰিলে।';
+  }
+
+  @override
+  String get reader_load_page_again => 'এই পৃষ্ঠাটো পুনৰ ল\'ড কৰক';
+
+  @override
+  String get reader_load_again_failed =>
+      'এই পৃষ্ঠাটো পুনৰ ল\'ড কৰিব পৰা নগ\'ল।';
+
+  @override
+  String get reader_go_to_page => 'পৃষ্ঠালৈ যাওক';
+
+  @override
+  String get torrent_waiting => 'টৰেণ্টৰ বাবে অপেক্ষা';
+
+  @override
+  String torrent_peers(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nটা পীয়েৰ',
+      one: '$nটা পীয়েৰ',
+      zero: 'এতিয়াও কোনো পীয়েৰ নাই',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String torrent_downloaded(int percent) {
+    return '$percent% ডাউনলোড হ\'ল';
+  }
+
+  @override
+  String get torrent_no_peers => 'এই টৰেণ্টৰ বাবে কোনো পীয়েৰে সঁহাৰি নিদিলে';
+
+  @override
+  String get scrub_pictures => 'আগ-পিছ কৰোঁতে ছবি';
+
+  @override
+  String get scrub_pictures_info =>
+      'টাইমলাইনত আপুনি টনা ঠাইৰ ফ্ৰেম দেখুৱায়; ষ্ট্ৰীমৰ অলপ বেছি লোড কৰে';
+
+  @override
+  String get skip_stream_ads => 'ষ্ট্ৰীমৰ বিজ্ঞাপন এৰি যাওক';
+
+  @override
+  String get skip_stream_ads_info =>
+      'ভিডিঅ\'ত সুমুৱাই দিয়া বিজ্ঞাপন চলোৱা আৰু ডাউনল\'ড কৰোঁতে আঁতৰায়';
+
+  @override
+  String subtitle_key_refused(String source) {
+    return '$source: কী প্ৰত্যাখ্যান কৰা হ\'ল';
+  }
+
+  @override
+  String subtitle_limit_reached(String source) {
+    return '$source: সীমা পালে';
+  }
+
+  @override
+  String subtitle_no_answer(String source) {
+    return '$source: কোনো উত্তৰ নাই';
+  }
+
+  @override
+  String subtitle_unreachable(String source) {
+    return '$source: সংযোগ কৰিব পৰা নগ\'ল';
+  }
+
+  @override
+  String subtitle_refused(String source) {
+    return '$source: অনুৰোধ প্ৰত্যাখ্যান';
+  }
+
+  @override
+  String get subtitle_broken => 'খুলিব পৰা নগ\'ল';
+
+  @override
+  String get subtitle_fragment => 'মাত্ৰ কেইটামান শাৰী';
+
+  @override
+  String get subtitle_other_language => 'আন এটা ভাষাত';
+
+  @override
+  String subtitle_loaded(String source) {
+    return 'উপশিৰোনাম ল\'ড হ\'ল: $source';
+  }
+
+  @override
+  String get cast => 'টিভিত কাষ্ট কৰক';
+
+  @override
+  String get cast_searching => 'টিভি বিচাৰি থকা হৈছে…';
+
+  @override
+  String get cast_none_found =>
+      'কোনো Chromecast বা Google TV পোৱা নগ\'ল। টিভিটো একেটা Wi-Fi নেটৱৰ্কত থাকিব লাগিব।';
+
+  @override
+  String get cast_local_network =>
+      'Tabiyomiক ছেটিঙত “স্থানীয় নেটৱৰ্ক”ও অন থকাটো লাগে।';
+
+  @override
+  String get cast_airplay => 'AirPlay';
+
+  @override
+  String get cast_airplay_hint => 'এটা Apple TV বা AirPlay টিভি বাছক';
+
+  @override
+  String cast_airplay_play(String device) {
+    return '$device ত ভিডিঅ\' চলাওক';
+  }
+
+  @override
+  String cast_connecting(String device) {
+    return '$device লৈ সংযোগ হৈ আছে…';
+  }
+
+  @override
+  String cast_reconnecting(String device) {
+    return '$device লৈ পুনৰ সংযোগ হৈ আছে…';
+  }
+
+  @override
+  String cast_loading(String device) {
+    return '$device ত লোড হৈ আছে…';
+  }
+
+  @override
+  String cast_playing_on(String device) {
+    return '$device ত চলি আছে';
+  }
+
+  @override
+  String get cast_stop => 'কাষ্ট কৰা বন্ধ কৰক';
+
+  @override
+  String get cast_volume => 'টিভিৰ ভলিউম';
+
+  @override
+  String get cast_torrent => 'টৰেণ্ট টিভিত চলিব নোৱাৰে।';
+
+  @override
+  String get cast_separate_audio =>
+      'এই শব্দ এটা পৃথক ফাইল, যাক টিভিয়ে লগতে চলাব নোৱাৰে। কাষ্ট কৰিবলৈ ভিডিঅ\'ৰ নিজৰ শব্দ বাছক।';
+
+  @override
+  String cast_format(String device, String format) {
+    return '$device এ $format ভিডিঅ\' চলাব নোৱাৰে।';
+  }
+
+  @override
+  String cast_format_sound(String device, String format) {
+    return '$device এ $format শব্দ চলাব নোৱাৰে।';
+  }
+
+  @override
+  String cast_unreachable(String device) {
+    return '$device লৈ সংযোগ কৰিব পৰা নগ\'ল';
+  }
+
+  @override
+  String cast_unplayable(String device) {
+    return '$device এ এই ভিডিঅ\' চলাব নোৱাৰিলে';
+  }
+
+  @override
+  String cast_lost(String device) {
+    return '$device ৰ সৈতে সংযোগ হেৰাল। ই হয়তো এতিয়াও চলি আছে।';
+  }
+
+  @override
+  String cast_ended(String device) {
+    return '$device লৈ কাষ্টিং শেষ হ\'ল';
+  }
+
+  @override
+  String cast_sound_only(String device) {
+    return '$device এ কেৱল শব্দ বজায়';
+  }
+
+  @override
+  String get cast_no_network => 'কাষ্ট কৰিবলৈ Wi-Fi নেটৱৰ্কত সংযোগ কৰক';
+
+  @override
+  String get backup_copy_to_sync =>
+      'স্বয়ংক্ৰিয় বেকআপ সিংক কম্পিউটাৰলৈ কপি কৰক';
+
+  @override
+  String get backup_copy_never => 'এতিয়াও কোনো বেকআপ কপি হোৱা নাই';
+
+  @override
+  String backup_copy_last(String when, String size) {
+    return 'শেষ কপি: $when · $size';
+  }
+
+  @override
+  String backup_copy_too_large(String size) {
+    return 'শেষ বেকআপটো সিংক কম্পিউটাৰৰ বাবে অতি ডাঙৰ আছিল (সীমা $size)';
+  }
+
+  @override
+  String get backup_copy_update_host =>
+      'তাত বেকআপ ৰাখিবলৈ সিংক কম্পিউটাৰ আপডেট কৰক';
+
+  @override
+  String get backup_copy_needs_auto => 'স্বয়ংক্ৰিয় বেকআপ অফ আছে';
+
+  @override
+  String get settings_needs_sync_computer =>
+      'সিংক কম্পিউটাৰৰ সৈতে পেয়াৰ থাকিলে দেখায়';
+
+  @override
+  String get settings_needs_paired => 'এই ডিভাইচ পেয়াৰ হ’লে দেখা যায়';
+
+  @override
+  String get sync_backups_title => 'আপোনাৰ সিংক কম্পিউটাৰত';
+
+  @override
+  String get sync_backups_loading => 'বেকআপ বিচাৰি থকা হৈছে…';
+
+  @override
+  String get sync_backups_none => 'তাত এতিয়াও কোনো বেকআপ নাই';
+
+  @override
+  String get sync_backups_unreachable =>
+      'সিংক কম্পিউটাৰলৈ সংযোগ কৰিব পৰা নগ\'ল';
+
+  @override
+  String sync_backups_this_device(String name) {
+    return '$name (এই ডিভাইচ)';
+  }
+
+  @override
+  String get sync_backups_downloading => 'বেকআপ ডাউনলোড হৈ আছে';
+
+  @override
+  String sync_backups_download_progress(String done, String total) {
+    return '$totalৰ ভিতৰত $done';
+  }
+
+  @override
+  String sync_backups_download_failed(String error) {
+    return 'বেকআপ ডাউনলোড কৰিব পৰা নগ\'ল: $error';
+  }
+
+  @override
+  String get sync_backups_gone => 'সেই বেকআপটো আৰু সিংক কম্পিউটাৰত নাই';
+
+  @override
+  String get device_sync_backups_section => 'ইয়াত ৰখা বেকআপ';
+
+  @override
+  String get device_sync_backups_info =>
+      'পেয়াৰ কৰা ডিভাইচবোৰে নিজৰ নতুনতম স্বয়ংক্ৰিয় বেকআপ ইয়ালৈ কপি কৰে। প্ৰতিটো ডিভাইচৰ শেষৰ পাঁচটা ৰখা হয়।';
+
+  @override
+  String get device_sync_backup_delete_title => 'এই বেকআপ মচিবনে?';
+
+  @override
+  String device_sync_backup_delete_message(
+    String name,
+    String when,
+    String device,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(device, {
+      'iphone': 'iPhone',
+      'ipad': 'iPad',
+      'computer': 'কম্পিউটাৰ',
+      'other': 'ডিভাইচ',
+    });
+    return '$nameৰ বেকআপৰ কপি ($when) এই $_temp0ৰ পৰা আঁতৰোৱা হয়।';
+  }
+
+  @override
+  String get notify_new_chapters => 'নতুন অধ্যায়ৰ জাননী দিয়ক';
+
+  @override
+  String notify_new_chapters_subtitle(String system) {
+    return '$system এ অনুমতি দিলে দিনটোত কেইবাবাৰ পৰীক্ষা কৰে, আৰু নতুন অধ্যায় আৰু খণ্ডৰ বাবে এটা নীৰৱ জাননী পঠিয়ায়।';
+  }
+
+  @override
+  String notify_new_chapters_refused(String system) {
+    return 'Tabiyomi ৰ জাননী অফ আছে। $system ছেটিঙত Tabiyomi ৰ অধীনত অনুমতি দিয়ক।';
+  }
+
+  @override
+  String get notify_new_chapters_no_refresh =>
+      'iOS ছেটিঙত বেকগ্ৰাউণ্ড এপ ৰিফ্ৰেছ অফ আছে, সেয়ে এপ বন্ধ থকা অৱস্থাত একো বিচৰা নহয়।';
+
+  @override
+  String get notify_new_chapters_restricted =>
+      'Android এ Tabiyomi ৰ বেটাৰী ব্যৱহাৰ সীমিত কৰিছে, সেয়ে এপ বন্ধ থকা অৱস্থাত একো বিচৰা নহয়।';
+
+  @override
+  String get open_settings => 'ছেটিং খোলক';
+
+  @override
+  String get turn_on => 'অন কৰক';
+
+  @override
+  String get not_now => 'এতিয়া নহয়';
+
+  @override
+  String get new_chapters_title => 'নতুন অধ্যায়';
+
+  @override
+  String get new_episodes_title => 'নতুন খণ্ড';
+
+  @override
+  String get new_chapters_and_episodes_title => 'নতুন অধ্যায় আৰু খণ্ড';
+
+  @override
+  String new_in_n_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা শিৰোনামত',
+      one: '$countটা শিৰোনামত',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mute_title_notifications => 'এই শিৰোনামৰ জাননী অফ কৰক';
+
+  @override
+  String get unmute_title_notifications => 'এই শিৰোনামৰ জাননী অন কৰক';
+
+  @override
+  String tv_hidden_categories(String all) {
+    return 'প্ৰতিটো শিৰোনাম লুকুওৱা শ্ৰেণীত আছে।\nএটা দেখুৱাবলৈ “$all”ত OK টিপি ধৰক।';
+  }
+
+  @override
+  String get tv_no_match => 'মিল থকা কোনো এনিমে নাই';
+
+  @override
+  String tv_no_match_in(String category) {
+    return '“$category”ত মিল থকা কোনো এনিমে নাই';
+  }
+
+  @override
+  String get tv_filters_match_none =>
+      'বৰ্তমানৰ ফিল্টাৰৰ সৈতে কোনো এনিমে নিমিলে।\nসন্ধানৰ কাষৰ বুটামটোৰ পৰা সেইবোৰ সলনি কৰক।';
+
+  @override
+  String get recently_added => 'শেহতীয়াকৈ যোগ কৰা';
+
+  @override
+  String get tv_category_empty =>
+      'এই শ্ৰেণীত এতিয়াও কোনো এনিমে নাই।\nকোনো শিৰোনামৰ বিৱৰণ পৃষ্ঠাৰ পৰা ইয়াত যোগ কৰক।';
+
+  @override
+  String tv_resume_at(String time) {
+    return '$timeৰ পৰা';
+  }
+
+  @override
+  String tv_new_count(int count) {
+    return '$countটা নতুন';
+  }
+
+  @override
+  String get decoder_auto_hardware => 'স্বয়ংক্ৰিয় (হাৰ্ডৱেৰ)';
+
+  @override
+  String get decoder_software => 'ছফ্টৱেৰ (হাৰ্ডৱেৰ নোহোৱাকৈ)';
+
+  @override
+  String source_has_episode(String number) {
+    return '$number নং খণ্ড আছে';
+  }
+
+  @override
+  String get source_not_there => 'তাত নাই';
+
+  @override
+  String get source_no_answer => 'উত্তৰ নিদিলে';
+
+  @override
+  String get source_playing_now => 'এতিয়া চলি আছে';
+
+  @override
+  String back_to_source(String source) {
+    return '$sourceলৈ উভতি যাওক';
+  }
+
+  @override
+  String get no_other_source_installed => 'আন কোনো উৎস ইনষ্টল কৰা নাই';
+
+  @override
+  String get auto_server => 'নিজে নিজে আন ছাৰ্ভাৰ';
+
+  @override
+  String get auto_server_info => 'বিফল হ’লে বা ২০ ছেকেণ্ড ছবি নাথাকিলে';
+
+  @override
+  String player_trying_server(String server) {
+    return '$server চেষ্টা কৰি আছে';
+  }
+
+  @override
+  String get stream_stats => 'ষ্ট্ৰীমৰ তথ্য';
+
+  @override
+  String get stream_stats_info =>
+      'ভিডিঅ’ৰ ওপৰত আকাৰ, কোডেক, গতি আৰু হেৰোৱা ফ্ৰেম';
+
+  @override
+  String stats_ahead(int seconds) {
+    return '$seconds ছে আগতীয়া';
+  }
+
+  @override
+  String stats_dropped(int count) {
+    return '$count টা হেৰাল';
+  }
+
+  @override
+  String get mobile_data_quality => 'ম’বাইল ডাটাত সৰ্বোচ্চ মান';
+
+  @override
+  String get mobile_data_as_given => 'উৎসই দিয়া মতে';
+
+  @override
+  String get frame_back => 'আগৰ ফ্ৰেম';
+
+  @override
+  String get frame_forward => 'পিছৰ ফ্ৰেম';
+
+  @override
+  String get skip_mark_start => 'ইয়াত আৰম্ভ';
+
+  @override
+  String get skip_mark_end => 'ইয়াত শেষ';
+
+  @override
+  String skip_mark_at(String time) {
+    return 'ছবি $timeত';
+  }
+
+  @override
+  String get skip_left_after => 'এণ্ডিঙৰ পিছত থকা ভিডিঅ’';
+
+  @override
+  String get frame => 'ফ্ৰেম';
+
+  @override
+  String get unread_only => 'কেৱল নপঢ়া';
+
+  @override
+  String updates_removed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'আপডেটৰ পৰা $countটা আঁতৰোৱা হ’ল',
+      one: 'আপডেটৰ পৰা আঁতৰোৱা হ’ল',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get not_checked_yet => 'এতিয়াও পৰীক্ষা কৰা হোৱা নাই';
+
+  @override
+  String get checked_just_now => 'এইমাত্ৰ পৰীক্ষা কৰা হ’ল';
+
+  @override
+  String checked_when(String when) {
+    return 'পৰীক্ষা: $when';
+  }
+
+  @override
+  String get checked_yesterday => 'কালি পৰীক্ষা কৰা হ’ল';
+
+  @override
+  String n_failed(int count) {
+    return '$countটা বিফল';
+  }
+
+  @override
+  String get check_now => 'এতিয়া পৰীক্ষা কৰক';
+
+  @override
+  String new_chapters_offer_line(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'anime': 'খণ্ডৰ',
+      'other': 'অধ্যায়ৰ',
+    });
+    return 'নতুন $_temp0 জাননী লওক';
+  }
+
+  @override
+  String get install_the_source => 'উৎসটো ইনষ্টল কৰক';
+
+  @override
+  String get change_source => 'উৎস সলনি কৰক';
+
+  @override
+  String get source_not_installed => 'উৎসটো ইনষ্টল কৰা নাই';
+
+  @override
+  String get show_original => 'মূল দেখুৱাওক';
+
+  @override
+  String shown_of_all(int shown, int count) {
+    return '$countৰ ভিতৰত $shown';
+  }
+
+  @override
+  String get description_not_loaded => 'বিৱৰণ ল’ড কৰিব পৰা নগ’ল';
+
+  @override
+  String retry_n_sources(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা উৎস পুনৰ চেষ্টা কৰক',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String source_not_installed_named(String source) {
+    return '$source ইনষ্টল কৰা নাই';
+  }
+
+  @override
+  String get no_downloads_hint =>
+      'অফলাইনত পঢ়িবলৈ বা চাবলৈ ডাউনলোড কৰা বস্তু ইয়াত দেখা যায়।';
+
+  @override
+  String get delete_watched_downloads => 'চোৱা খিনি মচক';
+
+  @override
+  String get delete_read_only_downloads => 'পঢ়া খিনি মচক';
+
+  @override
+  String done_of_total(String done, String total) {
+    return '$totalৰ $done';
+  }
+
+  @override
+  String per_second(String size) {
+    return '$size/ছে';
+  }
+
+  @override
+  String get not_set_up => 'ছেট কৰা নাই';
+
+  @override
+  String get not_synced_yet => 'এতিয়াও ছিংক হোৱা নাই';
+
+  @override
+  String synced_with(String time, String host) {
+    return '$time, $hostৰ সৈতে';
+  }
+
+  @override
+  String n_left(int count) {
+    return '$countটা বাকী';
+  }
+
+  @override
+  String n_today(int count) {
+    return 'আজি $countটা';
+  }
+
+  @override
+  String get titles_tile => 'শিৰোনাম';
+
+  @override
+  String get remove_from_continue => 'অব্যাহত ৰাখকৰ পৰা আঁতৰাওক';
+
+  @override
+  String get removed_from_continue => 'অব্যাহত ৰাখকৰ পৰা আঁতৰোৱা হ’ল';
+
+  @override
+  String get title_page => 'শিৰোনাম পৃষ্ঠা';
+
+  @override
+  String remove_n_titles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countটা শিৰোনাম আঁতৰাওক',
+      one: '$countটা শিৰোনাম আঁতৰাওক',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String search_all_kind_sources(String kind) {
+    return 'সকলো $kind উৎসত সন্ধান কৰক';
+  }
+
+  @override
+  String get search_extensions => 'এক্সটেনচন বিচাৰক';
+
+  @override
+  String get reset_filters => 'ফিল্টাৰ ৰিছেট কৰক';
+
+  @override
+  String pages_left_short(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count পৃষ্ঠা বাকী',
+      one: '$count পৃষ্ঠা বাকী',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get book_bilingual => 'দ্বিভাষিক';
+
+  @override
+  String get speech_rules_none => 'এতিয়ালৈকে কোনো নিয়ম নাই';
+
+  @override
+  String get not_on_this_device => 'এই ডিভাইচত নাই';
+
+  @override
+  String folder_not_set_up_advice(String folder) {
+    return '“$folder” ফ\'ল্ডাৰটো ইয়াত ছেট কৰা হোৱা নাই। ই থকা ফ\'ল্ডাৰটো যোগ কৰক, তেতিয়া খুলিব।';
+  }
+
+  @override
+  String get cannot_open_title => 'খুলিব নোৱাৰি';
+
+  @override
+  String get book_cannot_open_title => 'এই কিতাপখন খুলিব নোৱাৰি';
+
+  @override
+  String get book_tab_look => 'ৰূপ';
+
+  @override
+  String get book_tab_words => 'শব্দ';
+
+  @override
+  String get book_by_day => 'দিনত';
+
+  @override
+  String get book_at_night => 'ৰাতি';
+
+  @override
+  String get book_all_books => 'সকলো কিতাপ';
+
+  @override
+  String get book_this_book => 'এই কিতাপ';
+
+  @override
+  String get book_own_look => 'এই কিতাপৰ নিজা ৰূপ আছে';
+
+  @override
+  String get book_use_all_books => 'সকলো কিতাপৰ ৰূপ ব্যৱহাৰ কৰক';
+
+  @override
+  String get book_font_add => 'ফণ্ট যোগ কৰক';
+
+  @override
+  String get book_font_not_one => 'সেই ফাইলটো ফণ্ট নহয়';
+
+  @override
+  String get book_font_remove_msg =>
+      'এপৰ পৰা এই ফণ্টটো আঁতৰাবনে? মূল ফাইলটো থাকিব।';
+
+  @override
+  String get book_is_finished => 'পঢ়ি শেষ';
+
+  @override
+  String get books_finished => 'পঢ়ি শেষ কৰা কিতাপ';
+
+  @override
+  String get book_mark_finished => 'শেষ বুলি চিহ্নিত কৰক';
+
+  @override
+  String get book_mark_not_finished => 'শেষ নোহোৱা বুলি চিহ্নিত কৰক';
+
+  @override
+  String get book_marked_finished => 'শেষ বুলি চিহ্নিত কৰা হ\'ল';
+
+  @override
+  String get book_marked_not_finished => 'শেষ নোহোৱা বুলি চিহ্নিত কৰা হ\'ল';
+
+  @override
+  String get book_search_again => 'আকৌ বিচাৰক';
+
+  @override
+  String book_search_not_downloaded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count টা অধ্যায় ডাউনল\'ড কৰা নাই',
+      one: '$count টা অধ্যায় ডাউনল\'ড কৰা নাই',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String book_chapters_not_loaded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count টা অধ্যায় লোড নহ\'ল',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get books_too => 'কিতাপো';
+
+  @override
+  String get books_wifi_only => 'কিতাপ কেৱল Wi-Fiত';
+
+  @override
+  String get books_too_summary => 'আপোনাৰ স্থানীয় কিতাপৰ ফাইল (EPUB আৰু পাঠ)';
+
+  @override
+  String books_in_storage(int count, String size) {
+    return '$countটা ফাইল · $size; আন ডিভাইচে খুলিলেহে আনে';
+  }
+
+  @override
+  String get books_title => 'সংৰক্ষণত থকা কিতাপ';
+
+  @override
+  String get books_none => 'আপোনাৰ সংৰক্ষণত কোনো কিতাপ নাই';
+
+  @override
+  String books_fetch_all(int count) {
+    return 'সকলো আনক ($count)';
+  }
+
+  @override
+  String get books_fetch => 'আনক';
+
+  @override
+  String books_fetching(int done, int total) {
+    return '$totalৰ ভিতৰত $done অনা হৈছে';
+  }
+
+  @override
+  String get books_remove => 'সংৰক্ষণৰ পৰা আঁতৰাওক';
+
+  @override
+  String get books_remove_message =>
+      'ই আপোনাৰ সংৰক্ষণৰ পৰা আঁতৰোৱা হ\'ব। ডিভাইচৰ ফাইলবোৰ থাকিব।';
+
+  @override
+  String get books_keep_title => 'সংৰক্ষণতো আছে';
+
+  @override
+  String books_keep_message(String name) {
+    return '“$name” আপোনাৰ সংৰক্ষণত থাকিব। তাৰ পৰাও আঁতৰাবনে?';
+  }
+
+  @override
+  String get books_keep => 'তাতেই ৰাখক';
+
+  @override
+  String get books_not_in_library => 'আপোনাৰ লাইব্ৰেৰীত নাই';
+
+  @override
+  String get book_in_storage_badge => 'সংৰক্ষণত আছে';
+
+  @override
+  String get book_in_storage => 'এই ডিভাইচত নাই। খুলিলে সংৰক্ষণৰ পৰা অনা হ\'ব।';
+
+  @override
+  String get drive_summary => 'Google-ৰে চাইন ইন কৰক';
+
+  @override
+  String get drive_sign_in_again => 'আকৌ চাইন ইন কৰক';
+
+  @override
+  String get drive_signed_out =>
+      'Google-এ এই চাইন-ইন আৰু গ্ৰহণ নকৰে। আকৌ চাইন ইন কৰক।';
+
+  @override
+  String get drive_busy => 'Google-এ লাহে কৰিবলৈ কৈছে। অলপ পিছত চেষ্টা কৰক।';
+
+  @override
+  String get drive_not_signed_in => 'চাইন-ইন সম্পূৰ্ণ নহ\'ল';
+
+  @override
+  String get drive_waiting => 'ব্ৰাউজাৰত চাইন-ইন শেষ কৰি উভতি আহক।';
+
+  @override
+  String get drive_done_page => 'চাইন ইন হ\'ল। এই পৃষ্ঠা বন্ধ কৰিব পাৰে।';
+
+  @override
+  String place_on_device(String place, String device) {
+    return 'আপোনাৰ $deviceত $place';
+  }
+
+  @override
+  String place_on_other(String place) {
+    return 'আপোনাৰ আনটো ডিভাইচত $place';
+  }
+
+  @override
+  String get place_go => 'তালৈ যাওক';
+
+  @override
+  String place_back(String place) {
+    return '$placeলৈ উভতক';
+  }
+
+  @override
+  String books_count(int count, String size) {
+    return '$countটা ফাইল · $size';
+  }
+
+  @override
+  String get book_dictionary_ja => 'জাপানীৰ অভিধান';
+
+  @override
+  String get dictionary_other_languages => 'অন্যান্য';
+
+  @override
+  String dictionary_own_about(String size) {
+    return 'আপোনাৰ নিজৰ · অফলাইন · $size';
+  }
+
+  @override
+  String dictionary_own_ranks(String size) {
+    return 'আপোনাৰ নিজৰ · শব্দ কিমান প্ৰচলিত · $size';
+  }
+
+  @override
+  String get dictionary_add => 'অভিধান যোগ কৰক';
+
+  @override
+  String get dictionary_add_about => 'এটা Yomitan ফাইল (.zip)';
+
+  @override
+  String dictionary_adding(int percent) {
+    return 'যোগ কৰা হৈছে… $percent%';
+  }
+
+  @override
+  String dictionary_added(String name) {
+    return '$name যোগ কৰা হ’ল';
+  }
+
+  @override
+  String dictionary_removed(String name) {
+    return '$name আঁতৰোৱা হ’ল';
+  }
+
+  @override
+  String get dictionary_not_zip => 'সেইটো .zip ফাইল নহয়।';
+
+  @override
+  String get dictionary_no_index =>
+      'Yomitan অভিধান নহয়: ইয়াত index.json নাই।';
+
+  @override
+  String get dictionary_format => 'এই Yomitan ফৰ্মেট সমৰ্থিত নহয়।';
+
+  @override
+  String get dictionary_empty => 'এই অভিধানত কোনো শব্দ বা কম্পাঙ্ক নাই।';
+
+  @override
+  String get dictionary_broken => 'ফাইলটো ক্ষতিগ্ৰস্ত।';
+
+  @override
+  String get dictionary_not_added => 'অভিধানখন যোগ কৰিব পৰা নগ’ল।';
+
+  @override
+  String get dictionary_anki_deck => 'Anki ডেক';
+
+  @override
+  String get dictionary_ranks => 'শব্দ এটা কিমান প্ৰচলিত';
+
+  @override
+  String lookup_top_words(String count) {
+    return 'শীৰ্ষ $count';
+  }
+
+  @override
+  String get dictionary_look_up => 'এটা শব্দ বিচাৰক';
+
+  @override
+  String get dictionary_recent => 'শেহতীয়াকৈ বিচৰা';
+
+  @override
+  String get dictionary_recent_none => 'আপুনি বিচৰা শব্দবোৰ ইয়াত দেখা যাব';
+
+  @override
+  String get dictionary_cleared => 'তালিকা খালী কৰা হ’ল';
+
+  @override
+  String get download_limits => 'সীমা';
+
+  @override
+  String get download_room => 'ডাউনল’ডৰ বাবে ঠাই';
+
+  @override
+  String get download_room_desc => 'আগতীয়া আৰু নিজে হোৱা ডাউনল’ড ইয়াত ৰয়';
+
+  @override
+  String get download_hours_only => 'কেৱল নিৰ্দিষ্ট সময়ত';
+
+  @override
+  String get download_hours_only_desc =>
+      'নিজে শাৰীত লগাবোৰে সেই সময়লৈ ৰয়; আপুনি আৰম্ভ কৰাটো লগে লগে চলে';
+
+  @override
+  String get download_hours_from => 'পৰা';
+
+  @override
+  String get download_hours_to => 'লৈ';
+
+  @override
+  String get waiting_for_room => 'ঠাইলৈ অপেক্ষা';
+
+  @override
+  String waiting_until(String time) {
+    return '$time লৈ অপেক্ষা';
+  }
+
+  @override
+  String get download_room_full => 'ডাউনল’ড সীমাত আছে';
+
+  @override
+  String download_room_full_ask(String size) {
+    return 'এইবোৰে $size বা অধিক লৈছে। তথাপি ডাউনল’ড কৰিবনে?';
+  }
+
+  @override
+  String download_room_reached(String size, int count) {
+    return 'ডাউনল’ড $size পালেগৈ। ঠাইলৈ অপেক্ষাত: $count।';
+  }
+
+  @override
+  String download_hours_waiting(String from, String to, int count) {
+    return 'নিজে শাৰীত লগাবোৰ $fromৰ পৰা $toলৈ আৰম্ভ হয়। অপেক্ষাত: $count।';
+  }
+
+  @override
+  String get download_room_raise => 'সীমা বঢ়াওক';
+
+  @override
+  String get download_now => 'এতিয়াই ডাউনল’ড কৰক';
+
+  @override
+  String get tracker_volumes => 'খণ্ড';
+
+  @override
+  String get bangumi_token => 'এক্সেছ ট’কেন';
+
+  @override
+  String get bangumi_token_how =>
+      'Bangumiৰ পৃষ্ঠাত এটা এক্সেছ ট’কেন বনাই কপি কৰি ইয়াত পেষ্ট কৰক। ই সৰ্বাধিক এবছৰ চলে।';
+
+  @override
+  String get bangumi_token_open => 'Bangumiৰ ট’কেন পৃষ্ঠা খোলক';
+
+  @override
+  String get bangumi_token_refused => 'Bangumiয়ে এই ট’কেন গ্ৰহণ নকৰিলে';
+
+  @override
+  String bangumi_token_runs_out(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Bangumi ট’কেনৰ ম্যাদ শেষ হ’বলৈ বাকী দিন: $days',
+      zero: 'আপোনাৰ Bangumi ট’কেনৰ ম্যাদ আজি শেষ হ’ব',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bangumi_new_token => 'নতুন ট’কেন';
+
+  @override
+  String tracker_dropped_at(int number) {
+    return '$numberত এৰা হ’ল';
+  }
+
+  @override
+  String tracker_counted_episode(int number) {
+    return 'খণ্ড $number গণা হ’ল';
+  }
+
+  @override
+  String tracker_counted_chapter(int number) {
+    return 'অধ্যায় $number গণা হ’ল';
+  }
+
+  @override
+  String get tracker_nothing_to_count => 'শেষলৈ গণা হৈ গৈছে';
+
+  @override
+  String get danmaku_find => 'ডানমাকু বিচাৰক';
+
+  @override
+  String get danmaku_other_sites => 'অন্য ছাইট';
+
+  @override
+  String danmaku_comments_count(String count) {
+    return '$countটা মন্তব্য';
+  }
+
+  @override
+  String get danmaku_from_source => 'উৎসৰ পৰা';
+
+  @override
+  String get danmaku_from_other_sites => 'অন্য ছাইটৰ ডানমাকু';
+
+  @override
+  String get danmaku_searching => 'বিচাৰি থকা হৈছে';
+
+  @override
+  String get danmaku_not_there => 'তাত নাই';
+
+  @override
+  String get danmaku_choose => 'বাছনি কৰক';
+
+  @override
+  String get danmaku_use_it => 'ব্যৱহাৰ কৰক';
+
+  @override
+  String danmaku_no_answer(String site) {
+    return '$site-এ উত্তৰ নিদিলে';
+  }
+
+  @override
+  String danmaku_unsure_length(String theirs, String ours) {
+    return 'নিশ্চিত নহয়: ই $theirs দীঘল, এই ভিডিঅ\' $ours';
+  }
+
+  @override
+  String get danmaku_unsure_season => 'নিশ্চিত নহয়: অন্য ছিজন হ\'ব পাৰে';
+
+  @override
+  String danmaku_unsure_name(String name) {
+    return 'নিশ্চিত নহয়: $name নামেৰে পোৱা গৈছে';
+  }
+
+  @override
+  String get danmaku_choose_show => 'অনুষ্ঠান বাছক';
+
+  @override
+  String get danmaku_choose_episode => 'খণ্ড বাছক';
+
+  @override
+  String get danmaku_choice_stays =>
+      'আপোনাৰ পচন্দ এই অনুষ্ঠানৰ বাবে থাকিব, পিছৰ খণ্ডবোৰ নিজে নিজে আহিব।';
+
+  @override
+  String get danmaku_search_again => 'আকৌ নিজে বিচাৰক';
+
+  @override
+  String next_in(int seconds) {
+    return '$seconds ছেকেণ্ডত পৰৱৰ্তী';
+  }
 }

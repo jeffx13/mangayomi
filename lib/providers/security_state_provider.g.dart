@@ -42,7 +42,7 @@ final class AppLockEnabledStateProvider
 }
 
 String _$appLockEnabledStateHash() =>
-    r'bd5057b8e5d36c35c13e61c69d6b5f4b1bbd6af3';
+    r'5cadfcd5b756e8beedda973f6805850997ef61e4';
 
 abstract class _$AppLockEnabledState extends $Notifier<bool> {
   bool build();
@@ -124,6 +124,51 @@ abstract class _$AppUnlockedState extends $Notifier<bool> {
   }
 }
 
+/// Whether the lock screen covers the app.
+
+@ProviderFor(appLocked)
+final appLockedProvider = AppLockedProvider._();
+
+/// Whether the lock screen covers the app.
+
+final class AppLockedProvider extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Whether the lock screen covers the app.
+  AppLockedProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'appLockedProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$appLockedHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return appLocked(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$appLockedHash() => r'dd8082bd4877f58bc0870d1707051f5d3d76bc6a';
+
 @ProviderFor(AppLockDelayState)
 final appLockDelayStateProvider = AppLockDelayStateProvider._();
 
@@ -156,7 +201,7 @@ final class AppLockDelayStateProvider
   }
 }
 
-String _$appLockDelayStateHash() => r'25599b7e0e2e3f81430c0f0db2b9d19de21793ea';
+String _$appLockDelayStateHash() => r'29735a7b7e0379a7ef4ed903cf94458ed33c1207';
 
 abstract class _$AppLockDelayState extends $Notifier<int> {
   int build();
@@ -208,7 +253,7 @@ final class SecureScreenStateProvider
   }
 }
 
-String _$secureScreenStateHash() => r'10409e3bf968b124117f2901b498d07664acd36a';
+String _$secureScreenStateHash() => r'c6ae5bd48a0a1426094d6dc77174fea153bbc143';
 
 abstract class _$SecureScreenState extends $Notifier<SecureScreenMode> {
   SecureScreenMode build();
@@ -307,7 +352,7 @@ final class HideNotificationContentStateProvider
 }
 
 String _$hideNotificationContentStateHash() =>
-    r'e71d14ffcff4b0f971730bd0eb0879ef995474c0';
+    r'2d91fe5346f73709cd320b29b8b8b726f722d44c';
 
 abstract class _$HideNotificationContentState extends $Notifier<bool> {
   bool build();

@@ -8,12 +8,15 @@ part of 'reader_state_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// What manga opens in when no mode was picked for the title.
 
 @ProviderFor(DefaultReadingModeState)
 final defaultReadingModeStateProvider = DefaultReadingModeStateProvider._();
 
+/// What manga opens in when no mode was picked for the title.
 final class DefaultReadingModeStateProvider
     extends $NotifierProvider<DefaultReadingModeState, ReaderMode> {
+  /// What manga opens in when no mode was picked for the title.
   DefaultReadingModeStateProvider._()
     : super(
         from: null,
@@ -42,9 +45,70 @@ final class DefaultReadingModeStateProvider
 }
 
 String _$defaultReadingModeStateHash() =>
-    r'e450969aaf4ca328bf835cc75a48fcd6eb025a5b';
+    r'7be8a41ef8b014f881e90386076b20ae7cebedd5';
+
+/// What manga opens in when no mode was picked for the title.
 
 abstract class _$DefaultReadingModeState extends $Notifier<ReaderMode> {
+  ReaderMode build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<ReaderMode, ReaderMode>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<ReaderMode, ReaderMode>,
+              ReaderMode,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// What long strips open in when no mode was picked for the title.
+
+@ProviderFor(StripReadingModeState)
+final stripReadingModeStateProvider = StripReadingModeStateProvider._();
+
+/// What long strips open in when no mode was picked for the title.
+final class StripReadingModeStateProvider
+    extends $NotifierProvider<StripReadingModeState, ReaderMode> {
+  /// What long strips open in when no mode was picked for the title.
+  StripReadingModeStateProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'stripReadingModeStateProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$stripReadingModeStateHash();
+
+  @$internal
+  @override
+  StripReadingModeState create() => StripReadingModeState();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ReaderMode value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ReaderMode>(value),
+    );
+  }
+}
+
+String _$stripReadingModeStateHash() =>
+    r'eff8003663886eae4866c17a17ff66baec73b9f4';
+
+/// What long strips open in when no mode was picked for the title.
+
+abstract class _$StripReadingModeState extends $Notifier<ReaderMode> {
   ReaderMode build();
   @$mustCallSuper
   @override
@@ -96,7 +160,7 @@ final class AnimatePageTransitionsStateProvider
 }
 
 String _$animatePageTransitionsStateHash() =>
-    r'2306d7ca1e417a1148ec4a5550e69fdc76bf6987';
+    r'405986cd675ed56e2b87aca856daa52348494a8c';
 
 abstract class _$AnimatePageTransitionsState extends $Notifier<bool> {
   bool build();
@@ -109,6 +173,123 @@ abstract class _$AnimatePageTransitionsState extends $Notifier<bool> {
             as $ClassProviderElement<
               AnyNotifier<bool, bool>,
               bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// Whether a double tap on a page reads it panel by panel instead of zooming.
+
+@ProviderFor(DoubleTapPanelsState)
+final doubleTapPanelsStateProvider = DoubleTapPanelsStateProvider._();
+
+/// Whether a double tap on a page reads it panel by panel instead of zooming.
+final class DoubleTapPanelsStateProvider
+    extends $NotifierProvider<DoubleTapPanelsState, bool> {
+  /// Whether a double tap on a page reads it panel by panel instead of zooming.
+  DoubleTapPanelsStateProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'doubleTapPanelsStateProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$doubleTapPanelsStateHash();
+
+  @$internal
+  @override
+  DoubleTapPanelsState create() => DoubleTapPanelsState();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$doubleTapPanelsStateHash() =>
+    r'156424e02187769592ec2be3d3bdef4c283bf584';
+
+/// Whether a double tap on a page reads it panel by panel instead of zooming.
+
+abstract class _$DoubleTapPanelsState extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// When soft pages are drawn sharper.
+
+@ProviderFor(SharpenPagesState)
+final sharpenPagesStateProvider = SharpenPagesStateProvider._();
+
+/// When soft pages are drawn sharper.
+final class SharpenPagesStateProvider
+    extends $NotifierProvider<SharpenPagesState, SharpenPages> {
+  /// When soft pages are drawn sharper.
+  SharpenPagesStateProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'sharpenPagesStateProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$sharpenPagesStateHash();
+
+  @$internal
+  @override
+  SharpenPagesState create() => SharpenPagesState();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SharpenPages value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SharpenPages>(value),
+    );
+  }
+}
+
+String _$sharpenPagesStateHash() => r'6688d60026da8ab4d2ad2d19661c3be1e1a25679';
+
+/// When soft pages are drawn sharper.
+
+abstract class _$SharpenPagesState extends $Notifier<SharpenPages> {
+  SharpenPages build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<SharpenPages, SharpenPages>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<SharpenPages, SharpenPages>,
+              SharpenPages,
               Object?,
               Object?
             >;
@@ -150,7 +331,7 @@ final class DoubleTapAnimationSpeedStateProvider
 }
 
 String _$doubleTapAnimationSpeedStateHash() =>
-    r'6e1a8f3c19f40f854a93edc10800ca5b07fff1a9';
+    r'ea0708691a98792f4551295d8731d66fb0f03842';
 
 abstract class _$DoubleTapAnimationSpeedState extends $Notifier<int> {
   int build();
@@ -202,7 +383,7 @@ final class CropBordersStateProvider
   }
 }
 
-String _$cropBordersStateHash() => r'f71dc6c6cc1004d5b13c4ee12772d25052f3eb62';
+String _$cropBordersStateHash() => r'fab4adb893bdfcf4574f6a52ad18d9b9353c3aa8';
 
 abstract class _$CropBordersState extends $Notifier<bool> {
   bool build();
@@ -254,7 +435,7 @@ final class ScaleTypeStateProvider
   }
 }
 
-String _$scaleTypeStateHash() => r'aed1ea0a2fb9b2a8214dda8ba782a4670a266be9';
+String _$scaleTypeStateHash() => r'6cca87af49cde64de9e87c8b388fbbd78695de76';
 
 abstract class _$ScaleTypeState extends $Notifier<ScaleType> {
   ScaleType build();
@@ -307,7 +488,7 @@ final class PagePreloadAmountStateProvider
 }
 
 String _$pagePreloadAmountStateHash() =>
-    r'd6d99a681ea3e499ea911040321ebd39bbf117a2';
+    r'd9d1e35f19df36eef9e4be124623a663ec56c827';
 
 abstract class _$PagePreloadAmountState extends $Notifier<int> {
   int build();
@@ -360,7 +541,7 @@ final class BackgroundColorStateProvider
 }
 
 String _$backgroundColorStateHash() =>
-    r'47d170fccf6c6ac6abfd9c954cfde34fedfc8082';
+    r'55dbb0686966437ed99d8d7c1e20c967000bac1b';
 
 abstract class _$BackgroundColorState extends $Notifier<BackgroundColor> {
   BackgroundColor build();
@@ -421,7 +602,7 @@ final class ReaderScreenBrightnessStateProvider
 }
 
 String _$readerScreenBrightnessStateHash() =>
-    r'f9447aa65f3fadbe03ccdceb4c9bd547909c0b72';
+    r'd38853bc1e9f4fc19e8ab313895763f9ce26836b';
 
 /// The screen's brightness while a reader is open, 1 to 100, or -1 to
 /// leave it to the system.
@@ -484,7 +665,7 @@ final class ReaderOrientationStateProvider
 }
 
 String _$readerOrientationStateHash() =>
-    r'656e212b6d32b2840c0797c36cfcf6cec61e9d46';
+    r'64f8ecf8a442fb7d390643113e71969829d776e5';
 
 /// How the readers hold the screen: 0 follows the device, 1 portrait,
 /// 2 landscape.
@@ -544,7 +725,7 @@ final class VolumeKeysPagingStateProvider
 }
 
 String _$volumeKeysPagingStateHash() =>
-    r'e4f94ebf2781ed82b54b928838bec4097a70efd5';
+    r'18bb663430fca0750a7718b69b06df1702fe801e';
 
 /// Whether the volume buttons turn the reader's pages.
 
@@ -603,7 +784,7 @@ final class VolumeKeysInvertedStateProvider
 }
 
 String _$volumeKeysInvertedStateHash() =>
-    r'392b9bbfd8dfb4532f8300b267a43876f439ab27';
+    r'23f6dbb069a62d7dfcb27b90e729587540602a0f';
 
 /// Whether volume up turns forward rather than back.
 
@@ -658,7 +839,7 @@ final class UsePageTapZonesStateProvider
 }
 
 String _$usePageTapZonesStateHash() =>
-    r'819291e54970fbe0093c62407609a0b037a2a1bf';
+    r'da3f3d1494663a64cc8f9ac0e072f826e47f003b';
 
 abstract class _$UsePageTapZonesState extends $Notifier<bool> {
   bool build();
@@ -711,7 +892,7 @@ final class FullScreenReaderStateProvider
 }
 
 String _$fullScreenReaderStateHash() =>
-    r'2357c5e29f054b477bd508a9e293b3d4d4e52883';
+    r'cb44f9d966529b69fa59571ae3dffaf9473c8e37';
 
 abstract class _$FullScreenReaderState extends $Notifier<bool> {
   bool build();
@@ -764,7 +945,7 @@ final class NavigationOrderStateProvider
 }
 
 String _$navigationOrderStateHash() =>
-    r'7d18e3b34cad79446220ed47138d59892896b479';
+    r'7ea2abe32fd285ad8e2cff8866e2007f1b583906';
 
 abstract class _$NavigationOrderState extends $Notifier<List<String>> {
   List<String> build();
@@ -816,7 +997,7 @@ final class HideItemsStateProvider
   }
 }
 
-String _$hideItemsStateHash() => r'53a68542706afd8da39af6a574e1a6548f627ef2';
+String _$hideItemsStateHash() => r'38b325efa52a0267affc872ff4e534e7ae119e3d';
 
 abstract class _$HideItemsState extends $Notifier<List<String>> {
   List<String> build();
@@ -829,60 +1010,6 @@ abstract class _$HideItemsState extends $Notifier<List<String>> {
             as $ClassProviderElement<
               AnyNotifier<List<String>, List<String>>,
               List<String>,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
-@ProviderFor(MergeLibraryNavMobileState)
-final mergeLibraryNavMobileStateProvider =
-    MergeLibraryNavMobileStateProvider._();
-
-final class MergeLibraryNavMobileStateProvider
-    extends $NotifierProvider<MergeLibraryNavMobileState, bool> {
-  MergeLibraryNavMobileStateProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'mergeLibraryNavMobileStateProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$mergeLibraryNavMobileStateHash();
-
-  @$internal
-  @override
-  MergeLibraryNavMobileState create() => MergeLibraryNavMobileState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(bool value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
-    );
-  }
-}
-
-String _$mergeLibraryNavMobileStateHash() =>
-    r'4db6036c59cb984fce4564a8134a8390122ed112';
-
-abstract class _$MergeLibraryNavMobileState extends $Notifier<bool> {
-  bool build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<bool, bool>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<bool, bool>,
-              bool,
               Object?,
               Object?
             >;
@@ -923,7 +1050,7 @@ final class NovelFontSizeStateProvider
 }
 
 String _$novelFontSizeStateHash() =>
-    r'936d26f6f6d4f5db39d5f5b7618ed4de42353432';
+    r'c22c07c128e4b5d301098a624bad8ee8fae54fb5';
 
 abstract class _$NovelFontSizeState extends $Notifier<int> {
   int build();
@@ -976,7 +1103,7 @@ final class NovelTextAlignStateProvider
 }
 
 String _$novelTextAlignStateHash() =>
-    r'2e903073dae3dfdce09ab7c4f7b682c5d1ad01d4';
+    r'897e0d03d23cad66d070ebfc59ec4af0c673f3b2';
 
 abstract class _$NovelTextAlignState extends $Notifier<NovelTextAlign> {
   NovelTextAlign build();
@@ -1029,7 +1156,7 @@ final class NovelReaderThemeStateProvider
 }
 
 String _$novelReaderThemeStateHash() =>
-    r'0b9af2ab3115fc1ce64b90c6e8edfd7bb1a9ef5d';
+    r'5ea0c790e98f99252b99c21b87e7fbb0dbca0dea';
 
 abstract class _$NovelReaderThemeState extends $Notifier<String> {
   String build();
@@ -1082,7 +1209,7 @@ final class NovelReaderTextColorStateProvider
 }
 
 String _$novelReaderTextColorStateHash() =>
-    r'836dc0e2c49b431b35156ae51ae207c8ea7dc0c6';
+    r'a31341bdea87e61d81ebbb194129efd5e43f4518';
 
 abstract class _$NovelReaderTextColorState extends $Notifier<String> {
   String build();
@@ -1135,7 +1262,7 @@ final class NovelReaderPaddingStateProvider
 }
 
 String _$novelReaderPaddingStateHash() =>
-    r'b9017b6741fb725e05a414f3e528f514923538f0';
+    r'7d61cc5359b6b466041e8f1d3a839251e63bb11f';
 
 abstract class _$NovelReaderPaddingState extends $Notifier<int> {
   int build();
@@ -1189,7 +1316,7 @@ final class NovelReaderLineHeightStateProvider
 }
 
 String _$novelReaderLineHeightStateHash() =>
-    r'8614713b5407d697d200d3d8e14b7653fe5424bf';
+    r'8b406ab2b893d4fb6e14b45963a692834f56c2e4';
 
 abstract class _$NovelReaderLineHeightState extends $Notifier<double> {
   double build();
@@ -1242,7 +1369,7 @@ final class NovelFontFamilyStateProvider
 }
 
 String _$novelFontFamilyStateHash() =>
-    r'153e6631fecfee6ca5b9d72de00e4aa020a3f78d';
+    r'2a87ff980dc62ddeb0639fb4752faf71d7af7d1e';
 
 abstract class _$NovelFontFamilyState extends $Notifier<String?> {
   String? build();
@@ -1296,7 +1423,7 @@ final class NovelShowScrollPercentageStateProvider
 }
 
 String _$novelShowScrollPercentageStateHash() =>
-    r'5e3a9ce6d113832f0aba70b743ab1822b6d1afda';
+    r'0bd1191fc51e428b67012fb92455ae01826de116';
 
 abstract class _$NovelShowScrollPercentageState extends $Notifier<bool> {
   bool build();
@@ -1352,7 +1479,7 @@ final class NovelRemoveExtraParagraphSpacingStateProvider
 }
 
 String _$novelRemoveExtraParagraphSpacingStateHash() =>
-    r'ba3b09ecbf0d85907fbf23f88469b27aef2d4826';
+    r'1b0996cd264cfcaf401be29a6e2852bfe28bde79';
 
 abstract class _$NovelRemoveExtraParagraphSpacingState extends $Notifier<bool> {
   bool build();
@@ -1405,7 +1532,7 @@ final class NovelTapToScrollStateProvider
 }
 
 String _$novelTapToScrollStateHash() =>
-    r'01d62665dca6bb284d877b20c53c2034773c8764';
+    r'2b08476f6dc2d6a68c921de566b5072ec4b06ea2';
 
 abstract class _$NovelTapToScrollState extends $Notifier<bool> {
   bool build();
@@ -1458,7 +1585,7 @@ final class ShowPagesNumberStateProvider
 }
 
 String _$showPagesNumberStateHash() =>
-    r'2f0da463ab4d00ba519fd662813106aaaa0a4fb8';
+    r'ccba397fcb4901479974ff95b886ee66f1ec4d3a';
 
 abstract class _$ShowPagesNumberState extends $Notifier<bool> {
   bool build();
@@ -1511,7 +1638,7 @@ final class KeepScreenOnReaderStateProvider
 }
 
 String _$keepScreenOnReaderStateHash() =>
-    r'd37c237f230f873588375066a6061897f939cc12';
+    r'ab811a44e162b8f765ba00b8871bbf60f7d7b345';
 
 abstract class _$KeepScreenOnReaderState extends $Notifier<bool> {
   bool build();
@@ -1564,7 +1691,7 @@ final class WebtoonSidePaddingStateProvider
 }
 
 String _$webtoonSidePaddingStateHash() =>
-    r'2e3551345e1b6b7ba37bc1050a9831e89e6e1781';
+    r'58adadf33a178cb55ce95b0fd65fc4bfbedacfe3';
 
 abstract class _$WebtoonSidePaddingState extends $Notifier<int> {
   int build();
@@ -1616,7 +1743,7 @@ final class ShowPageGapsStateProvider
   }
 }
 
-String _$showPageGapsStateHash() => r'44f93a1aaaa538cae95ccd8ffbe84148e3ae7792';
+String _$showPageGapsStateHash() => r'68fc000596020aeee26269e3ee0bea7efd66eb69';
 
 abstract class _$ShowPageGapsState extends $Notifier<bool> {
   bool build();
@@ -1670,7 +1797,7 @@ final class AutoReadDuplicateChaptersStateProvider
 }
 
 String _$autoReadDuplicateChaptersStateHash() =>
-    r'556a6f81990bcd0d042edc364933a9f7250dc1cd';
+    r'3b807900b8db42dd166629bb8852135d3d2ac079';
 
 abstract class _$AutoReadDuplicateChaptersState extends $Notifier<bool> {
   bool build();
@@ -1722,7 +1849,7 @@ final class InvertColorsStateProvider
   }
 }
 
-String _$invertColorsStateHash() => r'ee39d6f4e403a0add0b7e7907076e13ce9af7f1a';
+String _$invertColorsStateHash() => r'1cda4f3a07dd363f2dfe5999a899a6df092d4ff4';
 
 abstract class _$InvertColorsState extends $Notifier<bool> {
   bool build();
@@ -1774,7 +1901,7 @@ final class GrayscaleStateProvider
   }
 }
 
-String _$grayscaleStateHash() => r'71b4ad9f296fe22cb7cfcb625784e2bd692b8072';
+String _$grayscaleStateHash() => r'7955e53fc09b9ae1ac1f1d786a7c68c8466c61b0';
 
 abstract class _$GrayscaleState extends $Notifier<bool> {
   bool build();
@@ -1827,7 +1954,7 @@ final class ReaderBrightnessStateProvider
 }
 
 String _$readerBrightnessStateHash() =>
-    r'9a5e298363f4ec6b96f9cf9777fb808fb0052217';
+    r'f8b4d8ce9611c882602dc61afd2bc7f930106a66';
 
 abstract class _$ReaderBrightnessState extends $Notifier<double> {
   double build();
@@ -1880,7 +2007,7 @@ final class ReaderContrastStateProvider
 }
 
 String _$readerContrastStateHash() =>
-    r'8af00e6759e8a0c8db63d9e09b7cdcde21abeab9';
+    r'b7ead7c892785d99c52d0ec66948b9bc3508f95e';
 
 abstract class _$ReaderContrastState extends $Notifier<double> {
   double build();
@@ -1933,7 +2060,7 @@ final class ReaderSaturationStateProvider
 }
 
 String _$readerSaturationStateHash() =>
-    r'83cc480f8a84dea239902954fb35b133b5b8c20b';
+    r'ca3d3840e6bb267c150b6bbcd216d002c086a8b3';
 
 abstract class _$ReaderSaturationState extends $Notifier<double> {
   double build();
@@ -1987,7 +2114,7 @@ final class ReaderNavigationLayoutStateProvider
 }
 
 String _$readerNavigationLayoutStateHash() =>
-    r'b021ad7bc7e0593149dc0482c88a3fe95bc54319';
+    r'04f535aba6101ae6afb924a3ab6f798780676e6d';
 
 abstract class _$ReaderNavigationLayoutState extends $Notifier<int> {
   int build();
@@ -2007,11 +2134,18 @@ abstract class _$ReaderNavigationLayoutState extends $Notifier<int> {
   }
 }
 
+/// Read aloud's speed, in times a voice's normal pace, 0.5 to 3. Stored as
+/// flutter_tts counts it, with 0.5 as normal.
+
 @ProviderFor(TtsSpeechRateState)
 final ttsSpeechRateStateProvider = TtsSpeechRateStateProvider._();
 
+/// Read aloud's speed, in times a voice's normal pace, 0.5 to 3. Stored as
+/// flutter_tts counts it, with 0.5 as normal.
 final class TtsSpeechRateStateProvider
     extends $NotifierProvider<TtsSpeechRateState, double> {
+  /// Read aloud's speed, in times a voice's normal pace, 0.5 to 3. Stored as
+  /// flutter_tts counts it, with 0.5 as normal.
   TtsSpeechRateStateProvider._()
     : super(
         from: null,
@@ -2040,7 +2174,10 @@ final class TtsSpeechRateStateProvider
 }
 
 String _$ttsSpeechRateStateHash() =>
-    r'a6a202fe0e2e43d95704d0df9567043124cb25f4';
+    r'b3ed83ed64d619db9ff40afe404a1d2270e092aa';
+
+/// Read aloud's speed, in times a voice's normal pace, 0.5 to 3. Stored as
+/// flutter_tts counts it, with 0.5 as normal.
 
 abstract class _$TtsSpeechRateState extends $Notifier<double> {
   double build();
@@ -2053,6 +2190,58 @@ abstract class _$TtsSpeechRateState extends $Notifier<double> {
             as $ClassProviderElement<
               AnyNotifier<double, double>,
               double,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+@ProviderFor(TtsReadOnState)
+final ttsReadOnStateProvider = TtsReadOnStateProvider._();
+
+final class TtsReadOnStateProvider
+    extends $NotifierProvider<TtsReadOnState, bool> {
+  TtsReadOnStateProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'ttsReadOnStateProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$ttsReadOnStateHash();
+
+  @$internal
+  @override
+  TtsReadOnState create() => TtsReadOnState();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$ttsReadOnStateHash() => r'e9b816063871868ed85f5b4efb472638d5736cf0';
+
+abstract class _$TtsReadOnState extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
               Object?,
               Object?
             >;
@@ -2092,7 +2281,7 @@ final class TtsPitchStateProvider
   }
 }
 
-String _$ttsPitchStateHash() => r'b2d21c6a0a6f082bf217a1cc367e344cdb132017';
+String _$ttsPitchStateHash() => r'64318775e73a306ae432e3dcadb1deaa367b3086';
 
 abstract class _$TtsPitchState extends $Notifier<double> {
   double build();
@@ -2144,61 +2333,9 @@ final class TtsLanguageStateProvider
   }
 }
 
-String _$ttsLanguageStateHash() => r'b5b9a9919fdef04f1f1c8f8c5dd568739bacb5a0';
+String _$ttsLanguageStateHash() => r'df39363313eaada47fc0045f388c47b9e464da6e';
 
 abstract class _$TtsLanguageState extends $Notifier<String?> {
-  String? build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<String?, String?>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<String?, String?>,
-              String?,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
-@ProviderFor(TtsVoiceState)
-final ttsVoiceStateProvider = TtsVoiceStateProvider._();
-
-final class TtsVoiceStateProvider
-    extends $NotifierProvider<TtsVoiceState, String?> {
-  TtsVoiceStateProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'ttsVoiceStateProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$ttsVoiceStateHash();
-
-  @$internal
-  @override
-  TtsVoiceState create() => TtsVoiceState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(String? value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<String?>(value),
-    );
-  }
-}
-
-String _$ttsVoiceStateHash() => r'199b43c16e823e0b1197038e25b8b131e1fcd221';
-
-abstract class _$TtsVoiceState extends $Notifier<String?> {
   String? build();
   @$mustCallSuper
   @override
@@ -2249,7 +2386,7 @@ final class SplitWidePagesStateProvider
 }
 
 String _$splitWidePagesStateHash() =>
-    r'd36cde97af3dd9df15a65ddffce38a81ee2058ef';
+    r'f8ada82ebc1796d1ea63b12e0e870c2c865d28ba';
 
 abstract class _$SplitWidePagesState extends $Notifier<bool> {
   bool build();
@@ -2302,7 +2439,7 @@ final class DualPageInvertStateProvider
 }
 
 String _$dualPageInvertStateHash() =>
-    r'966a2d3d38e05852f433c942eb542c6ad5de5edd';
+    r'076b086d3b65b4568624040ec80e33208a673b47';
 
 abstract class _$DualPageInvertState extends $Notifier<bool> {
   bool build();
@@ -2355,7 +2492,7 @@ final class DualPageRotateToFitStateProvider
 }
 
 String _$dualPageRotateToFitStateHash() =>
-    r'4058d8217c9c81b2fc0714545ba5407f53dcda48';
+    r'd304e3b4a256f12132617e32698a21c43d0ae0b4';
 
 abstract class _$DualPageRotateToFitState extends $Notifier<bool> {
   bool build();
@@ -2409,7 +2546,7 @@ final class DualPageRotateToFitInvertStateProvider
 }
 
 String _$dualPageRotateToFitInvertStateHash() =>
-    r'd4001f41ff78e32f67dd3ba4976d4d465cc63304';
+    r'c7f3d522c27ed0c19870ad8f3d41985af3818e4b';
 
 abstract class _$DualPageRotateToFitInvertState extends $Notifier<bool> {
   bool build();
@@ -2463,7 +2600,7 @@ final class DoublePageSingleFirstPageStateProvider
 }
 
 String _$doublePageSingleFirstPageStateHash() =>
-    r'a5dd791ed8050e465b7f30130c42ce059c2fccf6';
+    r'86feef00ac1353a1a73ce015c6c131d40bd4fb81';
 
 abstract class _$DoublePageSingleFirstPageState extends $Notifier<bool> {
   bool build();
@@ -2516,9 +2653,115 @@ final class DoublePageAutoStateProvider
 }
 
 String _$doublePageAutoStateHash() =>
-    r'74c5e1fe37a11529b640356cb1899efa3c89c5f4';
+    r'832a4fa19a5493c4f2ef8e0116a1d0aed94498bd';
 
 abstract class _$DoublePageAutoState extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+@ProviderFor(NovelDoublePageAutoState)
+final novelDoublePageAutoStateProvider = NovelDoublePageAutoStateProvider._();
+
+final class NovelDoublePageAutoStateProvider
+    extends $NotifierProvider<NovelDoublePageAutoState, bool> {
+  NovelDoublePageAutoStateProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'novelDoublePageAutoStateProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$novelDoublePageAutoStateHash();
+
+  @$internal
+  @override
+  NovelDoublePageAutoState create() => NovelDoublePageAutoState();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$novelDoublePageAutoStateHash() =>
+    r'74f08ca568c92e07e9eb6fb5680a10d9a8523d69';
+
+abstract class _$NovelDoublePageAutoState extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+@ProviderFor(NovelPagedByDefaultState)
+final novelPagedByDefaultStateProvider = NovelPagedByDefaultStateProvider._();
+
+final class NovelPagedByDefaultStateProvider
+    extends $NotifierProvider<NovelPagedByDefaultState, bool> {
+  NovelPagedByDefaultStateProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'novelPagedByDefaultStateProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$novelPagedByDefaultStateHash();
+
+  @$internal
+  @override
+  NovelPagedByDefaultState create() => NovelPagedByDefaultState();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$novelPagedByDefaultStateHash() =>
+    r'1047797b228bbae1e5835034c0cbc03093cf9c99';
+
+abstract class _$NovelPagedByDefaultState extends $Notifier<bool> {
   bool build();
   @$mustCallSuper
   @override
@@ -2569,7 +2812,7 @@ final class LandscapeZoomStateProvider
 }
 
 String _$landscapeZoomStateHash() =>
-    r'3967dc50c83c782194d1dc6fe53a57b46b90088b';
+    r'e663f56d03d63cec8af48b2a17407ce8bee315ea';
 
 abstract class _$LandscapeZoomState extends $Notifier<bool> {
   bool build();
@@ -2622,7 +2865,7 @@ final class ZoomStartPositionStateProvider
 }
 
 String _$zoomStartPositionStateHash() =>
-    r'b1b08fce23f83049c314371812b30722593308e8';
+    r'973d064370e5c6d3016f2c33326f141d82bd36cf';
 
 abstract class _$ZoomStartPositionState extends $Notifier<int> {
   int build();
@@ -2675,7 +2918,7 @@ final class NavigateToPanStateProvider
 }
 
 String _$navigateToPanStateHash() =>
-    r'978651685d000c9875e4fc728a64cfd0f2039bda';
+    r'82a9788c70f5cd0def009a4bc7113129c28e11c4';
 
 abstract class _$NavigateToPanState extends $Notifier<bool> {
   bool build();
@@ -2728,7 +2971,7 @@ final class TappingInversionStateProvider
 }
 
 String _$tappingInversionStateHash() =>
-    r'd1ad4959b0e9c3af38d0d4ad48d80aaef9ce3060';
+    r'c14efcc8b08729a75e29e1bdff03ce6ba137faf3';
 
 abstract class _$TappingInversionState extends $Notifier<int> {
   int build();
@@ -2781,7 +3024,7 @@ final class FlashOnPageChangeStateProvider
 }
 
 String _$flashOnPageChangeStateHash() =>
-    r'f56332586210e902821cf4c4dd4b1fdc200f9073';
+    r'e1b7fbcfba6d46a94f3f275b40e1ec6653ed3e85';
 
 abstract class _$FlashOnPageChangeState extends $Notifier<bool> {
   bool build();
@@ -2834,7 +3077,7 @@ final class FlashDurationStateProvider
 }
 
 String _$flashDurationStateHash() =>
-    r'dfb8cc81ac37ccf821e7fff309e6b798a5413135';
+    r'8251d9c46e6de4ea1b6b07405f6960626a44a5f6';
 
 abstract class _$FlashDurationState extends $Notifier<int> {
   int build();
@@ -2887,7 +3130,7 @@ final class FlashIntervalStateProvider
 }
 
 String _$flashIntervalStateHash() =>
-    r'2bee7e673f9a2f3dad62c6450e9dbe71d342eaa0';
+    r'488733f3145c08fb1186c8429d82aa1322009517';
 
 abstract class _$FlashIntervalState extends $Notifier<int> {
   int build();
@@ -2939,7 +3182,7 @@ final class FlashColorStateProvider
   }
 }
 
-String _$flashColorStateHash() => r'a04a6604f5fbd72ccb6a82eac0eeacc1c7f9ded5';
+String _$flashColorStateHash() => r'c5928ee3d4521e8af0ad63edd0e8c640b8fb66c6';
 
 abstract class _$FlashColorState extends $Notifier<int> {
   int build();
@@ -2995,7 +3238,7 @@ final class ShowNavigationOverlayOnStartStateProvider
 }
 
 String _$showNavigationOverlayOnStartStateHash() =>
-    r'bf6fde876bb3bf0afa71b4793eaffbdeec6b3137';
+    r'c07ef7fadd73fcef668f04e4cf7daf5d50407d47';
 
 abstract class _$ShowNavigationOverlayOnStartState extends $Notifier<bool> {
   bool build();
@@ -3049,7 +3292,7 @@ final class WebtoonDisableZoomOutStateProvider
 }
 
 String _$webtoonDisableZoomOutStateHash() =>
-    r'663d9a9db77475093a63d9916e7d3d36acf0a29c';
+    r'd283e4305e41e5678e0640c4406dcb890df40474';
 
 abstract class _$WebtoonDisableZoomOutState extends $Notifier<bool> {
   bool build();
@@ -3104,7 +3347,7 @@ final class WebtoonDoubleTapZoomEnabledStateProvider
 }
 
 String _$webtoonDoubleTapZoomEnabledStateHash() =>
-    r'56bc112f67520acadcb035bd31d8749bd757f54f';
+    r'937f2cd0d56b5b3da1b01016f16fd2376afdaffa';
 
 abstract class _$WebtoonDoubleTapZoomEnabledState extends $Notifier<bool> {
   bool build();
@@ -3157,7 +3400,7 @@ final class ReaderHideThresholdStateProvider
 }
 
 String _$readerHideThresholdStateHash() =>
-    r'7bce8198f707777de00cdba98372f3310cf9b862';
+    r'5b0d2fe01f37d57f8302ea3af71b957da1ecf051';
 
 abstract class _$ReaderHideThresholdState extends $Notifier<int> {
   int build();
@@ -3212,7 +3455,7 @@ final class ChapterSwipeStartActionStateProvider
 }
 
 String _$chapterSwipeStartActionStateHash() =>
-    r'cdfdfa8c5a41cbfcca7c4b0168ac059ba61f27ad';
+    r'51b98921640e95f66ae3e654d6ad5fcd13e50491';
 
 abstract class _$ChapterSwipeStartActionState
     extends $Notifier<ChapterSwipeAction> {
@@ -3267,7 +3510,7 @@ final class ChapterSwipeEndActionStateProvider
 }
 
 String _$chapterSwipeEndActionStateHash() =>
-    r'43addead95db6cd05d4384ea7bad72bc9fa72c31';
+    r'0a7db7a6004718bd865f0bd498e234df735fab43';
 
 abstract class _$ChapterSwipeEndActionState
     extends $Notifier<ChapterSwipeAction> {
@@ -3321,7 +3564,7 @@ final class SkipReadChaptersStateProvider
 }
 
 String _$skipReadChaptersStateHash() =>
-    r'2fece38f2de23bf341a7585b527a175dfc23312d';
+    r'03952260cda1573101d7d7302b3ae57425feb3e8';
 
 abstract class _$SkipReadChaptersState extends $Notifier<bool> {
   bool build();
@@ -3374,7 +3617,7 @@ final class SkipFilteredChaptersStateProvider
 }
 
 String _$skipFilteredChaptersStateHash() =>
-    r'60004971d034d5529f9d927fb87d4e2cd533118c';
+    r'282e90027d3caa5ffe0ce632734e136d01e7b268';
 
 abstract class _$SkipFilteredChaptersState extends $Notifier<bool> {
   bool build();
@@ -3428,7 +3671,7 @@ final class SkipDuplicateChaptersStateProvider
 }
 
 String _$skipDuplicateChaptersStateHash() =>
-    r'3583256397596cee0fcc1722ed47a5ebab0501df';
+    r'081c2725b70f50c66082e635175e1c4e669f464d';
 
 abstract class _$SkipDuplicateChaptersState extends $Notifier<bool> {
   bool build();
@@ -3481,62 +3724,9 @@ final class WarnMissingChaptersStateProvider
 }
 
 String _$warnMissingChaptersStateHash() =>
-    r'a842174aaa6532e3069309e61ebe63da8c5da496';
+    r'cd2a78865854f848eb9b1b89aa7266f17fbc7c2c';
 
 abstract class _$WarnMissingChaptersState extends $Notifier<bool> {
-  bool build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<bool, bool>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<bool, bool>,
-              bool,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
-@ProviderFor(SplitTallImagesState)
-final splitTallImagesStateProvider = SplitTallImagesStateProvider._();
-
-final class SplitTallImagesStateProvider
-    extends $NotifierProvider<SplitTallImagesState, bool> {
-  SplitTallImagesStateProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'splitTallImagesStateProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$splitTallImagesStateHash();
-
-  @$internal
-  @override
-  SplitTallImagesState create() => SplitTallImagesState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(bool value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
-    );
-  }
-}
-
-String _$splitTallImagesStateHash() =>
-    r'ccc683e2a656b5b7f69e189f52e2bcd2b9bc9c1c';
-
-abstract class _$SplitTallImagesState extends $Notifier<bool> {
   bool build();
   @$mustCallSuper
   @override

@@ -5,9 +5,6 @@ const appLockDelays = <int>[0, 1, 2, 5, 10, appLockOnLaunchOnly];
 /// The lock delay meaning: only lock when the app starts.
 const appLockOnLaunchOnly = -1;
 
-/// Whether coming back to the app locks it, after it left the screen at
-/// [backgroundedAt], given the lock delay [delayMinutes].
-///
 /// A delay of 0 locks as the app leaves, not here.
 bool shouldLockOnResume({
   required int delayMinutes,

@@ -1,9 +1,4 @@
-/// Decides when the floating bar should step back, from the scroll deltas of
-/// the page underneath it.
-///
-/// Kept apart from the widget so the thresholds can be exercised directly:
-/// getting them wrong is the difference between a bar that breathes with the
-/// list and one that flickers on every stray pixel.
+/// Decides from the page's scroll when the floating bar steps back.
 class NavShrink {
   /// Downward run needed before the bar gives way. Long enough that nudging a
   /// list, or the overscroll settling after a fling, leaves it alone.

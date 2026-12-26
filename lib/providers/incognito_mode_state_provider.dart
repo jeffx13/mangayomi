@@ -1,3 +1,4 @@
+import 'package:mangayomi/providers/settings_invalidation.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'incognito_mode_state_provider.g.dart';
@@ -6,6 +7,7 @@ part 'incognito_mode_state_provider.g.dart';
 class IncognitoModeState extends _$IncognitoModeState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.incognitoMode ?? false;
   }
 

@@ -3,13 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../tokens.dart';
 import 'button.dart';
 import 'dialog.dart';
+import 'paste.dart';
 
-/// Asks for a line of text: a name, a URL, a password. Resolves to the text
-/// confirmed, or null when the dialog is cancelled.
-///
-/// [validator] returns an error to show under the field, or null when the
-/// text is acceptable; the confirm button stays off while the text is
-/// empty unless [allowEmpty]. Enter confirms.
+/// Null when cancelled. [validator] returns the error to show; empty text is
+/// refused unless [allowEmpty].
 Future<String?> showShioriPrompt(
   BuildContext context, {
   required String title,
@@ -20,6 +17,7 @@ Future<String?> showShioriPrompt(
   String? hint,
   bool obscure = false,
   bool allowEmpty = false,
+  bool paste = false,
   int maxLines = 1,
   TextInputType? keyboardType,
   String? Function(String text)? validator,
@@ -35,6 +33,7 @@ Future<String?> showShioriPrompt(
       hint: hint,
       obscure: obscure,
       allowEmpty: allowEmpty,
+      paste: paste,
       maxLines: maxLines,
       keyboardType: keyboardType,
       validator: validator,
@@ -52,6 +51,7 @@ class _Prompt extends StatefulWidget {
     required this.hint,
     required this.obscure,
     required this.allowEmpty,
+    required this.paste,
     required this.maxLines,
     required this.keyboardType,
     required this.validator,
@@ -65,6 +65,7 @@ class _Prompt extends StatefulWidget {
   final String? hint;
   final bool obscure;
   final bool allowEmpty;
+  final bool paste;
   final int maxLines;
   final TextInputType? keyboardType;
   final String? Function(String text)? validator;
@@ -105,6 +106,17 @@ class _PromptState extends State<_Prompt> {
     Navigator.pop(context, _controller.text);
   }
 
+  InputDecoration _decoration() {
+    final plain = InputDecoration(
+      labelText: widget.label,
+      hintText: widget.hint,
+      errorText: _error,
+    );
+    return widget.paste
+        ? pasteDecoration(plain, _controller, onPasted: _onChanged)
+        : plain;
+  }
+
   @override
   Widget build(BuildContext context) {
     return ShioriDialog(
@@ -124,11 +136,7 @@ class _PromptState extends State<_Prompt> {
             textInputAction: widget.maxLines == 1
                 ? TextInputAction.done
                 : TextInputAction.newline,
-            decoration: InputDecoration(
-              labelText: widget.label,
-              hintText: widget.hint,
-              errorText: _error,
-            ),
+            decoration: _decoration(),
             onChanged: _onChanged,
             onSubmitted: (_) => _confirm(),
           ),

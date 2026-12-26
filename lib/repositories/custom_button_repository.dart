@@ -7,29 +7,26 @@ class CustomButtonRepository {
   List<CustomButton> getAllSortedByPos() =>
       isar.customButtons.where().sortByPos().findAllSync();
 
-  Stream<List<CustomButton>> watchAllSortedByPos() => isar.customButtons
-      .filter()
-      .idIsNotNull()
-      .sortByPos()
-      .watch(fireImmediately: true);
+  Stream<List<CustomButton>> watchAllSortedByPos() =>
+      isar.customButtons.filter().idIsNotNull().sortByPos().live();
 
   List<CustomButton> getAll() =>
       isar.customButtons.filter().idIsNotNull().findAllSync();
 
-  Future<CustomButton?> findFirst() =>
-      isar.customButtons.filter().idIsNotNull().findFirst();
-
   Future<int> count() => isar.customButtons.count();
+
+  /// A deleted button leaves a gap, so the count would collide.
+  Future<int> nextPos() async {
+    final last = await isar.customButtons.where().sortByPosDesc().findFirst();
+    return last == null ? 0 : (last.pos ?? 0) + 1;
+  }
 
   Future<CustomButton?> findById(int? id) =>
       isar.customButtons.filter().idEqualTo(id).findFirst();
 
-  // Stamps updatedAt for callers that just want to persist a mutated
-  // CustomButton they already hold, without setting the timestamp themselves.
-  Future<void> save(CustomButton button) => dbWriteQueue.run(() {
-    button.updatedAt = DateTime.now().millisecondsSinceEpoch;
-    return isar.writeTxn(() => isar.customButtons.put(button));
-  });
+  Future<void> save(CustomButton button) => dbWriteQueue.run(
+    () => isar.writeTxn(() => isar.customButtons.put(button)),
+  );
 
   Future<void> putAll(List<CustomButton> buttons) => dbWriteQueue.run(
     () => isar.writeTxn(() => isar.customButtons.putAll(buttons)),
@@ -39,9 +36,7 @@ class CustomButtonRepository {
     () => isar.writeTxn(() => isar.customButtons.delete(id)),
   );
 
-  // Sync primitives below are for callers already inside a write transaction
-  // opened by another repository's transaction()/writeTransaction() (e.g.
-  // restoreRepository) — they don't queue on their own.
+  // For callers already inside a write transaction: these don't queue.
   void putAllSync(List<CustomButton> buttons) =>
       isar.customButtons.putAllSync(buttons);
 

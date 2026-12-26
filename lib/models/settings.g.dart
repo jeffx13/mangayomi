@@ -17,12 +17,10 @@ const SettingsSchema = CollectionSchema(
   name: r'Settings',
   id: -8656046621518759136,
   properties: {
-    r'algorithmWeights': PropertySchema(
+    r'accentFromCovers': PropertySchema(
       id: 0,
-      name: r'algorithmWeights',
-      type: IsarType.object,
-
-      target: r'AlgorithmWeights',
+      name: r'accentFromCovers',
+      type: IsarType.bool,
     ),
     r'allowConcurrentDownloads': PropertySchema(
       id: 1,
@@ -112,36 +110,36 @@ const SettingsSchema = CollectionSchema(
       name: r'appUiScale',
       type: IsarType.double,
     ),
-    r'askDownloadDestination': PropertySchema(
-      id: 18,
-      name: r'askDownloadDestination',
-      type: IsarType.bool,
-    ),
     r'audioChannels': PropertySchema(
-      id: 19,
+      id: 18,
       name: r'audioChannels',
       type: IsarType.byte,
       enumMap: _SettingsaudioChannelsEnumValueMap,
     ),
     r'audioDelayMs': PropertySchema(
-      id: 20,
+      id: 19,
       name: r'audioDelayMs',
       type: IsarType.long,
     ),
     r'audioPreferredLanguages': PropertySchema(
-      id: 21,
+      id: 20,
       name: r'audioPreferredLanguages',
       type: IsarType.string,
     ),
     r'autoBackupLocation': PropertySchema(
-      id: 22,
+      id: 21,
       name: r'autoBackupLocation',
       type: IsarType.string,
     ),
     r'autoExtensionsUpdates': PropertySchema(
-      id: 23,
+      id: 22,
       name: r'autoExtensionsUpdates',
       type: IsarType.bool,
+    ),
+    r'autoLibraryUpdateCursor': PropertySchema(
+      id: 23,
+      name: r'autoLibraryUpdateCursor',
+      type: IsarType.long,
     ),
     r'autoLibraryUpdateInterval': PropertySchema(
       id: 24,
@@ -158,26 +156,26 @@ const SettingsSchema = CollectionSchema(
       name: r'autoPlayNextEpisode',
       type: IsarType.bool,
     ),
-    r'autoReadDuplicateChapters': PropertySchema(
+    r'autoPlayNextFile': PropertySchema(
       id: 27,
+      name: r'autoPlayNextFile',
+      type: IsarType.bool,
+    ),
+    r'autoReadDuplicateChapters': PropertySchema(
+      id: 28,
       name: r'autoReadDuplicateChapters',
       type: IsarType.bool,
     ),
     r'autoScrollPages': PropertySchema(
-      id: 28,
+      id: 29,
       name: r'autoScrollPages',
       type: IsarType.objectList,
 
       target: r'AutoScrollPages',
     ),
-    r'autoStartExtensionServerOnLaunch': PropertySchema(
-      id: 29,
-      name: r'autoStartExtensionServerOnLaunch',
-      type: IsarType.bool,
-    ),
-    r'automaticBackground': PropertySchema(
+    r'autoServer': PropertySchema(
       id: 30,
-      name: r'automaticBackground',
+      name: r'autoServer',
       type: IsarType.bool,
     ),
     r'backgroundColor': PropertySchema(
@@ -201,1189 +199,1460 @@ const SettingsSchema = CollectionSchema(
       name: r'backupFrequency',
       type: IsarType.long,
     ),
-    r'backupListOptions': PropertySchema(
+    r'backupSignIns': PropertySchema(
       id: 35,
-      name: r'backupListOptions',
-      type: IsarType.longList,
+      name: r'backupSignIns',
+      type: IsarType.bool,
     ),
-    r'btServerAddress': PropertySchema(
+    r'barButtons': PropertySchema(
       id: 36,
-      name: r'btServerAddress',
+      name: r'barButtons',
+      type: IsarType.string,
+    ),
+    r'barNames': PropertySchema(id: 37, name: r'barNames', type: IsarType.bool),
+    r'blurUnwatchedPictures': PropertySchema(
+      id: 38,
+      name: r'blurUnwatchedPictures',
+      type: IsarType.bool,
+    ),
+    r'bookReaderOptions': PropertySchema(
+      id: 39,
+      name: r'bookReaderOptions',
+      type: IsarType.string,
+    ),
+    r'booksFolderName': PropertySchema(
+      id: 40,
+      name: r'booksFolderName',
       type: IsarType.string,
     ),
     r'btServerPort': PropertySchema(
-      id: 37,
+      id: 41,
       name: r'btServerPort',
       type: IsarType.long,
     ),
     r'cfProxyUrl': PropertySchema(
-      id: 38,
+      id: 42,
       name: r'cfProxyUrl',
       type: IsarType.string,
     ),
+    r'changedSettings': PropertySchema(
+      id: 43,
+      name: r'changedSettings',
+      type: IsarType.stringList,
+    ),
     r'chapterFilterBookmarkedList': PropertySchema(
-      id: 39,
+      id: 44,
       name: r'chapterFilterBookmarkedList',
       type: IsarType.objectList,
 
       target: r'ChapterFilterBookmarked',
     ),
     r'chapterFilterDownloadedList': PropertySchema(
-      id: 40,
+      id: 45,
       name: r'chapterFilterDownloadedList',
       type: IsarType.objectList,
 
       target: r'ChapterFilterDownloaded',
     ),
     r'chapterFilterUnreadList': PropertySchema(
-      id: 41,
+      id: 46,
       name: r'chapterFilterUnreadList',
       type: IsarType.objectList,
 
       target: r'ChapterFilterUnread',
     ),
     r'chapterNumberDisplayMangaIds': PropertySchema(
-      id: 42,
+      id: 47,
       name: r'chapterNumberDisplayMangaIds',
       type: IsarType.longList,
     ),
-    r'chapterPageIndexList': PropertySchema(
-      id: 43,
-      name: r'chapterPageIndexList',
-      type: IsarType.objectList,
-
-      target: r'ChapterPageIndex',
-    ),
     r'chapterSwipeEndAction': PropertySchema(
-      id: 44,
+      id: 48,
       name: r'chapterSwipeEndAction',
       type: IsarType.long,
     ),
     r'chapterSwipeStartAction': PropertySchema(
-      id: 45,
+      id: 49,
       name: r'chapterSwipeStartAction',
       type: IsarType.long,
     ),
     r'checkForAppUpdates': PropertySchema(
-      id: 46,
+      id: 50,
       name: r'checkForAppUpdates',
       type: IsarType.bool,
     ),
     r'checkForExtensionUpdates': PropertySchema(
-      id: 47,
+      id: 51,
       name: r'checkForExtensionUpdates',
       type: IsarType.bool,
     ),
     r'clearChapterCacheOnAppLaunch': PropertySchema(
-      id: 48,
+      id: 52,
       name: r'clearChapterCacheOnAppLaunch',
       type: IsarType.bool,
     ),
     r'colorFilterBlendMode': PropertySchema(
-      id: 49,
+      id: 53,
       name: r'colorFilterBlendMode',
       type: IsarType.byte,
       enumMap: _SettingscolorFilterBlendModeEnumValueMap,
     ),
     r'concurrentDownloads': PropertySchema(
-      id: 50,
+      id: 54,
       name: r'concurrentDownloads',
       type: IsarType.long,
     ),
     r'cookiesList': PropertySchema(
-      id: 51,
+      id: 55,
       name: r'cookiesList',
       type: IsarType.objectList,
 
       target: r'MCookie',
     ),
     r'cropBorders': PropertySchema(
-      id: 52,
+      id: 56,
       name: r'cropBorders',
       type: IsarType.bool,
     ),
     r'customColorFilter': PropertySchema(
-      id: 53,
+      id: 57,
       name: r'customColorFilter',
       type: IsarType.object,
 
       target: r'CustomColorFilter',
     ),
-    r'customDns': PropertySchema(
-      id: 54,
-      name: r'customDns',
-      type: IsarType.string,
-    ),
     r'customDohUrl': PropertySchema(
-      id: 55,
+      id: 58,
       name: r'customDohUrl',
       type: IsarType.string,
     ),
+    r'danmakuOptions': PropertySchema(
+      id: 59,
+      name: r'danmakuOptions',
+      type: IsarType.string,
+    ),
     r'dateFormat': PropertySchema(
-      id: 56,
+      id: 60,
       name: r'dateFormat',
       type: IsarType.string,
     ),
     r'debandingType': PropertySchema(
-      id: 57,
+      id: 61,
       name: r'debandingType',
       type: IsarType.byte,
       enumMap: _SettingsdebandingTypeEnumValueMap,
     ),
+    r'defaultAnimeCategory': PropertySchema(
+      id: 62,
+      name: r'defaultAnimeCategory',
+      type: IsarType.long,
+    ),
+    r'defaultAnimeChapterSort': PropertySchema(
+      id: 63,
+      name: r'defaultAnimeChapterSort',
+      type: IsarType.object,
+
+      target: r'SortChapter',
+    ),
     r'defaultDoubleTapToSkipLength': PropertySchema(
-      id: 58,
+      id: 64,
       name: r'defaultDoubleTapToSkipLength',
       type: IsarType.long,
     ),
+    r'defaultMangaCategory': PropertySchema(
+      id: 65,
+      name: r'defaultMangaCategory',
+      type: IsarType.long,
+    ),
+    r'defaultMangaChapterSort': PropertySchema(
+      id: 66,
+      name: r'defaultMangaChapterSort',
+      type: IsarType.object,
+
+      target: r'SortChapter',
+    ),
+    r'defaultMangaReaderMode': PropertySchema(
+      id: 67,
+      name: r'defaultMangaReaderMode',
+      type: IsarType.int,
+      enumMap: _SettingsdefaultMangaReaderModeEnumValueMap,
+    ),
+    r'defaultNovelCategory': PropertySchema(
+      id: 68,
+      name: r'defaultNovelCategory',
+      type: IsarType.long,
+    ),
+    r'defaultNovelChapterSort': PropertySchema(
+      id: 69,
+      name: r'defaultNovelChapterSort',
+      type: IsarType.object,
+
+      target: r'SortChapter',
+    ),
     r'defaultPlayBackSpeed': PropertySchema(
-      id: 59,
+      id: 70,
       name: r'defaultPlayBackSpeed',
       type: IsarType.double,
     ),
     r'defaultReaderMode': PropertySchema(
-      id: 60,
+      id: 71,
       name: r'defaultReaderMode',
       type: IsarType.byte,
       enumMap: _SettingsdefaultReaderModeEnumValueMap,
     ),
     r'defaultSkipIntroLength': PropertySchema(
-      id: 61,
+      id: 72,
       name: r'defaultSkipIntroLength',
       type: IsarType.long,
     ),
+    r'defaultStripReaderMode': PropertySchema(
+      id: 73,
+      name: r'defaultStripReaderMode',
+      type: IsarType.int,
+      enumMap: _SettingsdefaultStripReaderModeEnumValueMap,
+    ),
     r'defaultSubtitleLang': PropertySchema(
-      id: 62,
+      id: 74,
       name: r'defaultSubtitleLang',
       type: IsarType.object,
 
       target: r'L10nLocale',
     ),
     r'deleteAfterReadingSlot': PropertySchema(
-      id: 63,
+      id: 75,
       name: r'deleteAfterReadingSlot',
       type: IsarType.long,
     ),
     r'deleteBookmarkedAfterReading': PropertySchema(
-      id: 64,
+      id: 76,
       name: r'deleteBookmarkedAfterReading',
       type: IsarType.bool,
     ),
     r'deleteDownloadAfterReading': PropertySchema(
-      id: 65,
+      id: 77,
       name: r'deleteDownloadAfterReading',
       type: IsarType.bool,
     ),
     r'developerMode': PropertySchema(
-      id: 66,
+      id: 78,
       name: r'developerMode',
       type: IsarType.bool,
     ),
-    r'disableSectionType': PropertySchema(
-      id: 67,
-      name: r'disableSectionType',
-      type: IsarType.byte,
-      enumMap: _SettingsdisableSectionTypeEnumValueMap,
-    ),
     r'displayType': PropertySchema(
-      id: 68,
+      id: 79,
       name: r'displayType',
       type: IsarType.byte,
       enumMap: _SettingsdisplayTypeEnumValueMap,
     ),
     r'doHEnabled': PropertySchema(
-      id: 69,
+      id: 80,
       name: r'doHEnabled',
       type: IsarType.bool,
     ),
     r'doHProviderId': PropertySchema(
-      id: 70,
+      id: 81,
       name: r'doHProviderId',
       type: IsarType.long,
     ),
     r'doublePageAuto': PropertySchema(
-      id: 71,
+      id: 82,
       name: r'doublePageAuto',
       type: IsarType.bool,
     ),
     r'doublePageSingleFirstPage': PropertySchema(
-      id: 72,
+      id: 83,
       name: r'doublePageSingleFirstPage',
       type: IsarType.bool,
     ),
     r'doubleTapAnimationSpeed': PropertySchema(
-      id: 73,
+      id: 84,
       name: r'doubleTapAnimationSpeed',
       type: IsarType.long,
     ),
+    r'doubleTapPanels': PropertySchema(
+      id: 85,
+      name: r'doubleTapPanels',
+      type: IsarType.bool,
+    ),
     r'downloadAheadWhileReading': PropertySchema(
-      id: 74,
+      id: 86,
       name: r'downloadAheadWhileReading',
       type: IsarType.long,
     ),
+    r'downloadAheadWhileWatching': PropertySchema(
+      id: 87,
+      name: r'downloadAheadWhileWatching',
+      type: IsarType.long,
+    ),
+    r'downloadAtHoursOnly': PropertySchema(
+      id: 88,
+      name: r'downloadAtHoursOnly',
+      type: IsarType.bool,
+    ),
     r'downloadDelaySeconds': PropertySchema(
-      id: 75,
+      id: 89,
       name: r'downloadDelaySeconds',
       type: IsarType.long,
     ),
-    r'downloadLocalFolderName': PropertySchema(
-      id: 76,
-      name: r'downloadLocalFolderName',
-      type: IsarType.string,
+    r'downloadHoursFrom': PropertySchema(
+      id: 90,
+      name: r'downloadHoursFrom',
+      type: IsarType.long,
+    ),
+    r'downloadHoursTo': PropertySchema(
+      id: 91,
+      name: r'downloadHoursTo',
+      type: IsarType.long,
     ),
     r'downloadLocation': PropertySchema(
-      id: 77,
+      id: 92,
       name: r'downloadLocation',
       type: IsarType.string,
     ),
     r'downloadNewChapters': PropertySchema(
-      id: 78,
+      id: 93,
       name: r'downloadNewChapters',
       type: IsarType.bool,
     ),
     r'downloadNewChaptersCategories': PropertySchema(
-      id: 79,
+      id: 94,
       name: r'downloadNewChaptersCategories',
       type: IsarType.longList,
     ),
     r'downloadNewChaptersExcludedCategories': PropertySchema(
-      id: 80,
+      id: 95,
       name: r'downloadNewChaptersExcludedCategories',
       type: IsarType.longList,
     ),
     r'downloadOnlyOnWifi': PropertySchema(
-      id: 81,
+      id: 96,
       name: r'downloadOnlyOnWifi',
       type: IsarType.bool,
     ),
     r'downloadQueueOrder': PropertySchema(
-      id: 82,
+      id: 97,
       name: r'downloadQueueOrder',
       type: IsarType.longList,
     ),
+    r'downloadQueuePaused': PropertySchema(
+      id: 98,
+      name: r'downloadQueuePaused',
+      type: IsarType.bool,
+    ),
+    r'downloadRoomGb': PropertySchema(
+      id: 99,
+      name: r'downloadRoomGb',
+      type: IsarType.long,
+    ),
+    r'downloadVideoQuality': PropertySchema(
+      id: 100,
+      name: r'downloadVideoQuality',
+      type: IsarType.long,
+    ),
     r'downloadedOnlyMode': PropertySchema(
-      id: 83,
+      id: 101,
       name: r'downloadedOnlyMode',
       type: IsarType.bool,
     ),
     r'dualPageInvert': PropertySchema(
-      id: 84,
+      id: 102,
       name: r'dualPageInvert',
       type: IsarType.bool,
     ),
     r'dualPageRotateToFit': PropertySchema(
-      id: 85,
+      id: 103,
       name: r'dualPageRotateToFit',
       type: IsarType.bool,
     ),
     r'dualPageRotateToFitInvert': PropertySchema(
-      id: 86,
+      id: 104,
       name: r'dualPageRotateToFitInvert',
       type: IsarType.bool,
     ),
+    r'earlierDownloadLocations': PropertySchema(
+      id: 105,
+      name: r'earlierDownloadLocations',
+      type: IsarType.stringList,
+    ),
     r'enableAniSkip': PropertySchema(
-      id: 87,
+      id: 106,
       name: r'enableAniSkip',
       type: IsarType.bool,
     ),
     r'enableAudioPitchCorrection': PropertySchema(
-      id: 88,
+      id: 107,
       name: r'enableAudioPitchCorrection',
       type: IsarType.bool,
     ),
     r'enableAutoSkip': PropertySchema(
-      id: 89,
+      id: 108,
       name: r'enableAutoSkip',
       type: IsarType.bool,
     ),
     r'enableCustomColorFilter': PropertySchema(
-      id: 90,
+      id: 109,
       name: r'enableCustomColorFilter',
       type: IsarType.bool,
     ),
     r'enableDiscordRpc': PropertySchema(
-      id: 91,
+      id: 110,
       name: r'enableDiscordRpc',
       type: IsarType.bool,
     ),
     r'enableGpuNext': PropertySchema(
-      id: 92,
+      id: 111,
       name: r'enableGpuNext',
       type: IsarType.bool,
     ),
     r'enableHardwareAcceleration': PropertySchema(
-      id: 93,
+      id: 112,
       name: r'enableHardwareAcceleration',
       type: IsarType.bool,
     ),
     r'enableLogs': PropertySchema(
-      id: 94,
+      id: 113,
       name: r'enableLogs',
       type: IsarType.bool,
     ),
     r'extensionServerPath': PropertySchema(
-      id: 95,
+      id: 114,
       name: r'extensionServerPath',
       type: IsarType.string,
     ),
     r'externalBrowser': PropertySchema(
-      id: 96,
+      id: 115,
       name: r'externalBrowser',
       type: IsarType.string,
     ),
     r'filterScanlatorList': PropertySchema(
-      id: 97,
+      id: 116,
       name: r'filterScanlatorList',
       type: IsarType.objectList,
 
       target: r'FilterScanlator',
     ),
     r'flashColor': PropertySchema(
-      id: 98,
+      id: 117,
       name: r'flashColor',
       type: IsarType.long,
     ),
     r'flashDuration': PropertySchema(
-      id: 99,
+      id: 118,
       name: r'flashDuration',
       type: IsarType.long,
     ),
     r'flashInterval': PropertySchema(
-      id: 100,
+      id: 119,
       name: r'flashInterval',
       type: IsarType.long,
     ),
     r'flashOnPageChange': PropertySchema(
-      id: 101,
+      id: 120,
       name: r'flashOnPageChange',
       type: IsarType.bool,
     ),
     r'flexColorSchemeBlendLevel': PropertySchema(
-      id: 102,
+      id: 121,
       name: r'flexColorSchemeBlendLevel',
       type: IsarType.double,
     ),
     r'flexSchemeColorIndex': PropertySchema(
-      id: 103,
+      id: 122,
       name: r'flexSchemeColorIndex',
       type: IsarType.long,
     ),
     r'followSystemTheme': PropertySchema(
-      id: 104,
+      id: 123,
       name: r'followSystemTheme',
       type: IsarType.bool,
     ),
     r'forceLandscapePlayer': PropertySchema(
-      id: 105,
+      id: 124,
       name: r'forceLandscapePlayer',
       type: IsarType.bool,
     ),
     r'fullScreenPlayer': PropertySchema(
-      id: 106,
+      id: 125,
       name: r'fullScreenPlayer',
       type: IsarType.bool,
     ),
     r'fullScreenReader': PropertySchema(
-      id: 107,
+      id: 126,
       name: r'fullScreenReader',
       type: IsarType.bool,
     ),
     r'grayscale': PropertySchema(
-      id: 108,
+      id: 127,
       name: r'grayscale',
       type: IsarType.bool,
     ),
-    r'groupNavDestinations': PropertySchema(
-      id: 109,
-      name: r'groupNavDestinations',
-      type: IsarType.bool,
-    ),
     r'hideDiscordRpcInIncognito': PropertySchema(
-      id: 110,
+      id: 128,
       name: r'hideDiscordRpcInIncognito',
       type: IsarType.bool,
     ),
     r'hideItems': PropertySchema(
-      id: 111,
+      id: 129,
       name: r'hideItems',
       type: IsarType.stringList,
     ),
     r'hideNotificationContent': PropertySchema(
-      id: 112,
+      id: 130,
       name: r'hideNotificationContent',
       type: IsarType.bool,
     ),
+    r'historyFilters': PropertySchema(
+      id: 131,
+      name: r'historyFilters',
+      type: IsarType.string,
+    ),
     r'hwdecMode': PropertySchema(
-      id: 113,
+      id: 132,
       name: r'hwdecMode',
       type: IsarType.string,
     ),
     r'incognitoMode': PropertySchema(
-      id: 114,
+      id: 133,
       name: r'incognitoMode',
       type: IsarType.bool,
     ),
     r'invertColors': PropertySchema(
-      id: 115,
+      id: 134,
       name: r'invertColors',
       type: IsarType.bool,
     ),
     r'jrePath': PropertySchema(
-      id: 116,
+      id: 135,
       name: r'jrePath',
       type: IsarType.string,
     ),
+    r'keepAudioInBackground': PropertySchema(
+      id: 136,
+      name: r'keepAudioInBackground',
+      type: IsarType.bool,
+    ),
     r'keepScreenOnReader': PropertySchema(
-      id: 117,
+      id: 137,
       name: r'keepScreenOnReader',
       type: IsarType.bool,
     ),
+    r'keepScreenOnWhileDownloading': PropertySchema(
+      id: 138,
+      name: r'keepScreenOnWhileDownloading',
+      type: IsarType.bool,
+    ),
     r'keyboardShortcuts': PropertySchema(
-      id: 118,
+      id: 139,
       name: r'keyboardShortcuts',
       type: IsarType.stringList,
     ),
     r'landscapeZoom': PropertySchema(
-      id: 119,
+      id: 140,
       name: r'landscapeZoom',
       type: IsarType.bool,
     ),
     r'lastAutoLibraryUpdate': PropertySchema(
-      id: 120,
+      id: 141,
       name: r'lastAutoLibraryUpdate',
       type: IsarType.long,
     ),
     r'lastTrackerLibraryLocation': PropertySchema(
-      id: 121,
+      id: 142,
       name: r'lastTrackerLibraryLocation',
       type: IsarType.string,
     ),
+    r'learningOptions': PropertySchema(
+      id: 143,
+      name: r'learningOptions',
+      type: IsarType.string,
+    ),
+    r'libraryCheckedAt': PropertySchema(
+      id: 144,
+      name: r'libraryCheckedAt',
+      type: IsarType.longList,
+    ),
     r'libraryDownloadedChapters': PropertySchema(
-      id: 122,
+      id: 145,
       name: r'libraryDownloadedChapters',
       type: IsarType.bool,
     ),
     r'libraryFilterAnimeBookMarkedType': PropertySchema(
-      id: 123,
+      id: 146,
       name: r'libraryFilterAnimeBookMarkedType',
       type: IsarType.long,
     ),
     r'libraryFilterAnimeCompletedType': PropertySchema(
-      id: 124,
+      id: 147,
       name: r'libraryFilterAnimeCompletedType',
       type: IsarType.long,
     ),
     r'libraryFilterAnimeDownloadType': PropertySchema(
-      id: 125,
+      id: 148,
       name: r'libraryFilterAnimeDownloadType',
       type: IsarType.long,
     ),
     r'libraryFilterAnimeSourceIds': PropertySchema(
-      id: 126,
+      id: 149,
       name: r'libraryFilterAnimeSourceIds',
       type: IsarType.stringList,
     ),
     r'libraryFilterAnimeStartedType': PropertySchema(
-      id: 127,
+      id: 150,
       name: r'libraryFilterAnimeStartedType',
       type: IsarType.long,
     ),
     r'libraryFilterAnimeTrackingType': PropertySchema(
-      id: 128,
+      id: 151,
       name: r'libraryFilterAnimeTrackingType',
       type: IsarType.long,
     ),
     r'libraryFilterAnimeUnreadType': PropertySchema(
-      id: 129,
+      id: 152,
       name: r'libraryFilterAnimeUnreadType',
       type: IsarType.long,
     ),
     r'libraryFilterMangasBookMarkedType': PropertySchema(
-      id: 130,
+      id: 153,
       name: r'libraryFilterMangasBookMarkedType',
       type: IsarType.long,
     ),
     r'libraryFilterMangasCompletedType': PropertySchema(
-      id: 131,
+      id: 154,
       name: r'libraryFilterMangasCompletedType',
       type: IsarType.long,
     ),
     r'libraryFilterMangasDownloadType': PropertySchema(
-      id: 132,
+      id: 155,
       name: r'libraryFilterMangasDownloadType',
       type: IsarType.long,
     ),
     r'libraryFilterMangasSourceIds': PropertySchema(
-      id: 133,
+      id: 156,
       name: r'libraryFilterMangasSourceIds',
       type: IsarType.stringList,
     ),
     r'libraryFilterMangasStartedType': PropertySchema(
-      id: 134,
+      id: 157,
       name: r'libraryFilterMangasStartedType',
       type: IsarType.long,
     ),
     r'libraryFilterMangasTrackingType': PropertySchema(
-      id: 135,
+      id: 158,
       name: r'libraryFilterMangasTrackingType',
       type: IsarType.long,
     ),
     r'libraryFilterMangasUnreadType': PropertySchema(
-      id: 136,
+      id: 159,
       name: r'libraryFilterMangasUnreadType',
       type: IsarType.long,
     ),
     r'libraryFilterNovelBookMarkedType': PropertySchema(
-      id: 137,
+      id: 160,
       name: r'libraryFilterNovelBookMarkedType',
       type: IsarType.long,
     ),
     r'libraryFilterNovelCompletedType': PropertySchema(
-      id: 138,
+      id: 161,
       name: r'libraryFilterNovelCompletedType',
       type: IsarType.long,
     ),
     r'libraryFilterNovelDownloadType': PropertySchema(
-      id: 139,
+      id: 162,
       name: r'libraryFilterNovelDownloadType',
       type: IsarType.long,
     ),
+    r'libraryFilterNovelFinishedType': PropertySchema(
+      id: 163,
+      name: r'libraryFilterNovelFinishedType',
+      type: IsarType.long,
+    ),
     r'libraryFilterNovelSourceIds': PropertySchema(
-      id: 140,
+      id: 164,
       name: r'libraryFilterNovelSourceIds',
       type: IsarType.stringList,
     ),
     r'libraryFilterNovelStartedType': PropertySchema(
-      id: 141,
+      id: 165,
       name: r'libraryFilterNovelStartedType',
       type: IsarType.long,
     ),
     r'libraryFilterNovelTrackingType': PropertySchema(
-      id: 142,
+      id: 166,
       name: r'libraryFilterNovelTrackingType',
       type: IsarType.long,
     ),
     r'libraryFilterNovelUnreadType': PropertySchema(
-      id: 143,
+      id: 167,
       name: r'libraryFilterNovelUnreadType',
       type: IsarType.long,
     ),
     r'libraryLastCategoryIdAnime': PropertySchema(
-      id: 144,
+      id: 168,
       name: r'libraryLastCategoryIdAnime',
       type: IsarType.long,
     ),
     r'libraryLastCategoryIdMangas': PropertySchema(
-      id: 145,
+      id: 169,
       name: r'libraryLastCategoryIdMangas',
       type: IsarType.long,
     ),
     r'libraryLastCategoryIdNovel': PropertySchema(
-      id: 146,
+      id: 170,
       name: r'libraryLastCategoryIdNovel',
       type: IsarType.long,
     ),
     r'libraryLocalSource': PropertySchema(
-      id: 147,
+      id: 171,
       name: r'libraryLocalSource',
       type: IsarType.bool,
     ),
     r'libraryShowCategoryTabs': PropertySchema(
-      id: 148,
+      id: 172,
       name: r'libraryShowCategoryTabs',
       type: IsarType.bool,
     ),
     r'libraryShowContinueReadingButton': PropertySchema(
-      id: 149,
+      id: 173,
       name: r'libraryShowContinueReadingButton',
       type: IsarType.bool,
     ),
     r'libraryShowLanguage': PropertySchema(
-      id: 150,
+      id: 174,
       name: r'libraryShowLanguage',
       type: IsarType.bool,
     ),
     r'libraryShowNumbersOfItems': PropertySchema(
-      id: 151,
+      id: 175,
       name: r'libraryShowNumbersOfItems',
       type: IsarType.bool,
     ),
-    r'libraryUpdateSkipCompleted': PropertySchema(
-      id: 152,
-      name: r'libraryUpdateSkipCompleted',
+    r'libraryUpdateSkipEnded': PropertySchema(
+      id: 176,
+      name: r'libraryUpdateSkipEnded',
       type: IsarType.bool,
     ),
     r'libraryUpdateSkipNotStarted': PropertySchema(
-      id: 153,
+      id: 177,
       name: r'libraryUpdateSkipNotStarted',
       type: IsarType.bool,
     ),
     r'libraryUpdateSkipUnread': PropertySchema(
-      id: 154,
+      id: 178,
       name: r'libraryUpdateSkipUnread',
       type: IsarType.bool,
     ),
-    r'localFolders': PropertySchema(
-      id: 155,
-      name: r'localFolders',
-      type: IsarType.stringList,
-    ),
     r'locale': PropertySchema(
-      id: 156,
+      id: 179,
       name: r'locale',
       type: IsarType.object,
 
       target: r'L10nLocale',
     ),
+    r'longStripTitles': PropertySchema(
+      id: 180,
+      name: r'longStripTitles',
+      type: IsarType.longList,
+    ),
+    r'lookupOptions': PropertySchema(
+      id: 181,
+      name: r'lookupOptions',
+      type: IsarType.string,
+    ),
     r'mangaExtensionsRepo': PropertySchema(
-      id: 157,
+      id: 182,
       name: r'mangaExtensionsRepo',
       type: IsarType.objectList,
 
       target: r'Repo',
     ),
     r'mangaGridSize': PropertySchema(
-      id: 158,
+      id: 183,
       name: r'mangaGridSize',
       type: IsarType.long,
     ),
     r'mangaHomeDisplayType': PropertySchema(
-      id: 159,
+      id: 184,
       name: r'mangaHomeDisplayType',
       type: IsarType.byte,
       enumMap: _SettingsmangaHomeDisplayTypeEnumValueMap,
     ),
+    r'markCopiesRead': PropertySchema(
+      id: 185,
+      name: r'markCopiesRead',
+      type: IsarType.bool,
+    ),
     r'markEpisodeAsSeenType': PropertySchema(
-      id: 160,
+      id: 186,
       name: r'markEpisodeAsSeenType',
       type: IsarType.long,
     ),
-    r'mergeLibraryNavMobile': PropertySchema(
-      id: 161,
-      name: r'mergeLibraryNavMobile',
+    r'missingSourcesPutOff': PropertySchema(
+      id: 187,
+      name: r'missingSourcesPutOff',
       type: IsarType.bool,
     ),
+    r'mobileDataHeight': PropertySchema(
+      id: 188,
+      name: r'mobileDataHeight',
+      type: IsarType.long,
+    ),
+    r'mutedNotificationTitles': PropertySchema(
+      id: 189,
+      name: r'mutedNotificationTitles',
+      type: IsarType.longList,
+    ),
     r'namedLocalFolders': PropertySchema(
-      id: 162,
+      id: 190,
       name: r'namedLocalFolders',
       type: IsarType.objectList,
 
       target: r'LocalFolder',
     ),
     r'navigateToPan': PropertySchema(
-      id: 163,
+      id: 191,
       name: r'navigateToPan',
       type: IsarType.bool,
     ),
     r'navigationOrder': PropertySchema(
-      id: 164,
+      id: 192,
       name: r'navigationOrder',
       type: IsarType.stringList,
     ),
+    r'newChapterNotificationsOffered': PropertySchema(
+      id: 193,
+      name: r'newChapterNotificationsOffered',
+      type: IsarType.bool,
+    ),
+    r'notifyNewChapters': PropertySchema(
+      id: 194,
+      name: r'notifyNewChapters',
+      type: IsarType.bool,
+    ),
+    r'novelDisplayChosen': PropertySchema(
+      id: 195,
+      name: r'novelDisplayChosen',
+      type: IsarType.bool,
+    ),
     r'novelDisplayType': PropertySchema(
-      id: 165,
+      id: 196,
       name: r'novelDisplayType',
       type: IsarType.byte,
       enumMap: _SettingsnovelDisplayTypeEnumValueMap,
     ),
+    r'novelDoublePageAuto': PropertySchema(
+      id: 197,
+      name: r'novelDoublePageAuto',
+      type: IsarType.bool,
+    ),
     r'novelExtensionsRepo': PropertySchema(
-      id: 166,
+      id: 198,
       name: r'novelExtensionsRepo',
       type: IsarType.objectList,
 
       target: r'Repo',
     ),
     r'novelFontFamily': PropertySchema(
-      id: 167,
+      id: 199,
       name: r'novelFontFamily',
       type: IsarType.string,
     ),
     r'novelFontSize': PropertySchema(
-      id: 168,
+      id: 200,
       name: r'novelFontSize',
       type: IsarType.long,
     ),
     r'novelGridSize': PropertySchema(
-      id: 169,
+      id: 201,
       name: r'novelGridSize',
       type: IsarType.long,
     ),
     r'novelLibraryDownloadedChapters': PropertySchema(
-      id: 170,
+      id: 202,
       name: r'novelLibraryDownloadedChapters',
       type: IsarType.bool,
     ),
     r'novelLibraryLocalSource': PropertySchema(
-      id: 171,
+      id: 203,
       name: r'novelLibraryLocalSource',
       type: IsarType.bool,
     ),
     r'novelLibraryShowCategoryTabs': PropertySchema(
-      id: 172,
+      id: 204,
       name: r'novelLibraryShowCategoryTabs',
       type: IsarType.bool,
     ),
     r'novelLibraryShowContinueReadingButton': PropertySchema(
-      id: 173,
+      id: 205,
       name: r'novelLibraryShowContinueReadingButton',
       type: IsarType.bool,
     ),
     r'novelLibraryShowLanguage': PropertySchema(
-      id: 174,
+      id: 206,
       name: r'novelLibraryShowLanguage',
       type: IsarType.bool,
     ),
     r'novelLibraryShowNumbersOfItems': PropertySchema(
-      id: 175,
+      id: 207,
       name: r'novelLibraryShowNumbersOfItems',
       type: IsarType.bool,
     ),
+    r'novelPagedByDefault': PropertySchema(
+      id: 208,
+      name: r'novelPagedByDefault',
+      type: IsarType.bool,
+    ),
     r'novelReaderLineHeight': PropertySchema(
-      id: 176,
+      id: 209,
       name: r'novelReaderLineHeight',
       type: IsarType.double,
     ),
     r'novelReaderPadding': PropertySchema(
-      id: 177,
+      id: 210,
       name: r'novelReaderPadding',
       type: IsarType.long,
     ),
     r'novelReaderTextColor': PropertySchema(
-      id: 178,
+      id: 211,
       name: r'novelReaderTextColor',
       type: IsarType.string,
     ),
     r'novelReaderTheme': PropertySchema(
-      id: 179,
+      id: 212,
       name: r'novelReaderTheme',
       type: IsarType.string,
     ),
     r'novelRemoveExtraParagraphSpacing': PropertySchema(
-      id: 180,
+      id: 213,
       name: r'novelRemoveExtraParagraphSpacing',
       type: IsarType.bool,
     ),
     r'novelShowScrollPercentage': PropertySchema(
-      id: 181,
+      id: 214,
       name: r'novelShowScrollPercentage',
       type: IsarType.bool,
     ),
     r'novelTapToScroll': PropertySchema(
-      id: 182,
+      id: 215,
       name: r'novelTapToScroll',
       type: IsarType.bool,
     ),
     r'novelTextAlign': PropertySchema(
-      id: 183,
+      id: 216,
       name: r'novelTextAlign',
       type: IsarType.byte,
       enumMap: _SettingsnovelTextAlignEnumValueMap,
     ),
     r'onboardingCompleted': PropertySchema(
-      id: 184,
+      id: 217,
       name: r'onboardingCompleted',
       type: IsarType.bool,
     ),
     r'onlyIncludePinnedSources': PropertySchema(
-      id: 185,
+      id: 218,
       name: r'onlyIncludePinnedSources',
       type: IsarType.bool,
     ),
     r'pagePreloadAmount': PropertySchema(
-      id: 186,
+      id: 219,
       name: r'pagePreloadAmount',
       type: IsarType.long,
     ),
     r'personalPageModeList': PropertySchema(
-      id: 187,
+      id: 220,
       name: r'personalPageModeList',
       type: IsarType.objectList,
 
       target: r'PersonalPageMode',
     ),
     r'personalReaderModeList': PropertySchema(
-      id: 188,
+      id: 221,
       name: r'personalReaderModeList',
       type: IsarType.objectList,
 
       target: r'PersonalReaderMode',
     ),
+    r'pipOnLeave': PropertySchema(
+      id: 222,
+      name: r'pipOnLeave',
+      type: IsarType.bool,
+    ),
     r'playerBrightness': PropertySchema(
-      id: 189,
+      id: 223,
       name: r'playerBrightness',
       type: IsarType.double,
     ),
     r'playerGestureHintSeen': PropertySchema(
-      id: 190,
+      id: 224,
       name: r'playerGestureHintSeen',
       type: IsarType.bool,
     ),
     r'playerSubtitleSettings': PropertySchema(
-      id: 191,
+      id: 225,
       name: r'playerSubtitleSettings',
       type: IsarType.object,
 
       target: r'PlayerSubtitleSettings',
     ),
     r'playerVideoFilters': PropertySchema(
-      id: 192,
+      id: 226,
       name: r'playerVideoFilters',
       type: IsarType.longList,
     ),
     r'playerVideoFit': PropertySchema(
-      id: 193,
+      id: 227,
       name: r'playerVideoFit',
       type: IsarType.string,
     ),
     r'playerVolume': PropertySchema(
-      id: 194,
+      id: 228,
       name: r'playerVolume',
       type: IsarType.double,
     ),
     r'pureBlackDarkMode': PropertySchema(
-      id: 195,
+      id: 229,
       name: r'pureBlackDarkMode',
       type: IsarType.bool,
     ),
     r'readerBrightness': PropertySchema(
-      id: 196,
+      id: 230,
       name: r'readerBrightness',
       type: IsarType.double,
     ),
     r'readerContrast': PropertySchema(
-      id: 197,
+      id: 231,
       name: r'readerContrast',
       type: IsarType.double,
     ),
     r'readerHideThreshold': PropertySchema(
-      id: 198,
+      id: 232,
       name: r'readerHideThreshold',
       type: IsarType.long,
     ),
+    r'readerLockExplained': PropertySchema(
+      id: 233,
+      name: r'readerLockExplained',
+      type: IsarType.bool,
+    ),
     r'readerNavigationLayout': PropertySchema(
-      id: 199,
+      id: 234,
       name: r'readerNavigationLayout',
       type: IsarType.long,
     ),
     r'readerOrientation': PropertySchema(
-      id: 200,
+      id: 235,
       name: r'readerOrientation',
       type: IsarType.long,
     ),
     r'readerSaturation': PropertySchema(
-      id: 201,
+      id: 236,
       name: r'readerSaturation',
       type: IsarType.double,
     ),
     r'readerScreenBrightness': PropertySchema(
-      id: 202,
+      id: 237,
       name: r'readerScreenBrightness',
       type: IsarType.long,
     ),
     r'relativeTimesTamps': PropertySchema(
-      id: 203,
+      id: 238,
       name: r'relativeTimesTamps',
       type: IsarType.long,
     ),
     r'rememberPlayerBrightness': PropertySchema(
-      id: 204,
+      id: 239,
       name: r'rememberPlayerBrightness',
       type: IsarType.bool,
     ),
     r'rememberPlayerVolume': PropertySchema(
-      id: 205,
+      id: 240,
       name: r'rememberPlayerVolume',
       type: IsarType.bool,
     ),
+    r'removedLocalFolders': PropertySchema(
+      id: 241,
+      name: r'removedLocalFolders',
+      type: IsarType.stringList,
+    ),
     r'rpcShowCoverImage': PropertySchema(
-      id: 206,
+      id: 242,
       name: r'rpcShowCoverImage',
       type: IsarType.bool,
     ),
     r'rpcShowReadingWatchingProgress': PropertySchema(
-      id: 207,
+      id: 243,
       name: r'rpcShowReadingWatchingProgress',
       type: IsarType.bool,
     ),
     r'rpcShowTitle': PropertySchema(
-      id: 208,
+      id: 244,
       name: r'rpcShowTitle',
       type: IsarType.bool,
     ),
     r'saveAsCBZArchive': PropertySchema(
-      id: 209,
+      id: 245,
       name: r'saveAsCBZArchive',
       type: IsarType.bool,
     ),
     r'savedSearchesList': PropertySchema(
-      id: 210,
+      id: 246,
       name: r'savedSearchesList',
       type: IsarType.objectList,
 
       target: r'SavedSearch',
     ),
     r'scaleType': PropertySchema(
-      id: 211,
+      id: 247,
       name: r'scaleType',
       type: IsarType.byte,
       enumMap: _SettingsscaleTypeEnumValueMap,
     ),
+    r'scrubPictures': PropertySchema(
+      id: 248,
+      name: r'scrubPictures',
+      type: IsarType.bool,
+    ),
     r'secureScreen': PropertySchema(
-      id: 212,
+      id: 249,
       name: r'secureScreen',
       type: IsarType.long,
     ),
+    r'sharpenPages': PropertySchema(
+      id: 250,
+      name: r'sharpenPages',
+      type: IsarType.long,
+    ),
+    r'sheetTabs': PropertySchema(
+      id: 251,
+      name: r'sheetTabs',
+      type: IsarType.longList,
+    ),
     r'showActiveFilterChips': PropertySchema(
-      id: 213,
+      id: 252,
       name: r'showActiveFilterChips',
       type: IsarType.bool,
     ),
     r'showContinueShelf': PropertySchema(
-      id: 214,
+      id: 253,
       name: r'showContinueShelf',
       type: IsarType.bool,
     ),
     r'showNSFW': PropertySchema(
-      id: 215,
+      id: 254,
       name: r'showNSFW',
       type: IsarType.bool,
     ),
     r'showNavDoubleTapTooltip': PropertySchema(
-      id: 216,
+      id: 255,
       name: r'showNavDoubleTapTooltip',
       type: IsarType.bool,
     ),
     r'showNavigationOverlayOnStart': PropertySchema(
-      id: 217,
+      id: 256,
       name: r'showNavigationOverlayOnStart',
       type: IsarType.bool,
     ),
     r'showPageGaps': PropertySchema(
-      id: 218,
+      id: 257,
       name: r'showPageGaps',
       type: IsarType.bool,
     ),
     r'showPagesNumber': PropertySchema(
-      id: 219,
+      id: 258,
       name: r'showPagesNumber',
       type: IsarType.bool,
     ),
     r'showSourceBadge': PropertySchema(
-      id: 220,
+      id: 259,
       name: r'showSourceBadge',
       type: IsarType.bool,
     ),
     r'showUpdatesBadge': PropertySchema(
-      id: 221,
+      id: 260,
       name: r'showUpdatesBadge',
       type: IsarType.bool,
     ),
     r'skipDuplicateChapters': PropertySchema(
-      id: 222,
+      id: 261,
       name: r'skipDuplicateChapters',
       type: IsarType.bool,
     ),
     r'skipFilteredChapters': PropertySchema(
-      id: 223,
+      id: 262,
       name: r'skipFilteredChapters',
       type: IsarType.bool,
     ),
     r'skipReadChapters': PropertySchema(
-      id: 224,
+      id: 263,
       name: r'skipReadChapters',
       type: IsarType.bool,
     ),
+    r'skipStreamAds': PropertySchema(
+      id: 264,
+      name: r'skipStreamAds',
+      type: IsarType.bool,
+    ),
+    r'skippedAppVersion': PropertySchema(
+      id: 265,
+      name: r'skippedAppVersion',
+      type: IsarType.string,
+    ),
+    r'skippedAppVersionAt': PropertySchema(
+      id: 266,
+      name: r'skippedAppVersionAt',
+      type: IsarType.long,
+    ),
+    r'sleepMinutes': PropertySchema(
+      id: 267,
+      name: r'sleepMinutes',
+      type: IsarType.long,
+    ),
     r'sortChapterList': PropertySchema(
-      id: 225,
+      id: 268,
       name: r'sortChapterList',
       type: IsarType.objectList,
 
       target: r'SortChapter',
     ),
     r'sortLibraryAnime': PropertySchema(
-      id: 226,
+      id: 269,
       name: r'sortLibraryAnime',
       type: IsarType.object,
 
       target: r'SortLibraryManga',
     ),
     r'sortLibraryManga': PropertySchema(
-      id: 227,
+      id: 270,
       name: r'sortLibraryManga',
       type: IsarType.object,
 
       target: r'SortLibraryManga',
     ),
     r'sortLibraryNovel': PropertySchema(
-      id: 228,
+      id: 271,
       name: r'sortLibraryNovel',
       type: IsarType.object,
 
       target: r'SortLibraryManga',
     ),
+    r'sourceCheckReport': PropertySchema(
+      id: 272,
+      name: r'sourceCheckReport',
+      type: IsarType.string,
+    ),
+    r'speedFastest': PropertySchema(
+      id: 273,
+      name: r'speedFastest',
+      type: IsarType.double,
+    ),
+    r'speedSlowest': PropertySchema(
+      id: 274,
+      name: r'speedSlowest',
+      type: IsarType.double,
+    ),
+    r'speedStep': PropertySchema(
+      id: 275,
+      name: r'speedStep',
+      type: IsarType.double,
+    ),
     r'splitTallImages': PropertySchema(
-      id: 229,
+      id: 276,
       name: r'splitTallImages',
       type: IsarType.bool,
     ),
     r'splitWidePages': PropertySchema(
-      id: 230,
+      id: 277,
       name: r'splitWidePages',
       type: IsarType.bool,
     ),
     r'startDatebackup': PropertySchema(
-      id: 231,
+      id: 278,
       name: r'startDatebackup',
       type: IsarType.long,
     ),
+    r'streamStats': PropertySchema(
+      id: 279,
+      name: r'streamStats',
+      type: IsarType.bool,
+    ),
+    r'subtitleSearch': PropertySchema(
+      id: 280,
+      name: r'subtitleSearch',
+      type: IsarType.string,
+    ),
     r'subtitlesOnByDefault': PropertySchema(
-      id: 232,
+      id: 281,
       name: r'subtitlesOnByDefault',
       type: IsarType.bool,
     ),
+    r'tabBarStyle': PropertySchema(
+      id: 282,
+      name: r'tabBarStyle',
+      type: IsarType.string,
+    ),
     r'tappingInversion': PropertySchema(
-      id: 233,
+      id: 283,
       name: r'tappingInversion',
       type: IsarType.long,
     ),
     r'themeIsDark': PropertySchema(
-      id: 234,
+      id: 284,
       name: r'themeIsDark',
       type: IsarType.bool,
     ),
+    r'themeSeedColor': PropertySchema(
+      id: 285,
+      name: r'themeSeedColor',
+      type: IsarType.long,
+    ),
     r'tintSurfacesWithPalette': PropertySchema(
-      id: 235,
+      id: 286,
       name: r'tintSurfacesWithPalette',
       type: IsarType.bool,
     ),
     r'ttsLanguage': PropertySchema(
-      id: 236,
+      id: 287,
       name: r'ttsLanguage',
       type: IsarType.string,
     ),
     r'ttsPitch': PropertySchema(
-      id: 237,
+      id: 288,
       name: r'ttsPitch',
       type: IsarType.double,
     ),
+    r'ttsReadOn': PropertySchema(
+      id: 289,
+      name: r'ttsReadOn',
+      type: IsarType.bool,
+    ),
     r'ttsSpeechRate': PropertySchema(
-      id: 238,
+      id: 290,
       name: r'ttsSpeechRate',
       type: IsarType.double,
     ),
-    r'ttsVoice': PropertySchema(
-      id: 239,
-      name: r'ttsVoice',
-      type: IsarType.string,
-    ),
     r'tvAnimeOnlyOverride': PropertySchema(
-      id: 240,
+      id: 291,
       name: r'tvAnimeOnlyOverride',
       type: IsarType.bool,
     ),
     r'tvHomeGenreRows': PropertySchema(
-      id: 241,
+      id: 292,
       name: r'tvHomeGenreRows',
       type: IsarType.bool,
     ),
     r'tvHomeStyle': PropertySchema(
-      id: 242,
+      id: 293,
       name: r'tvHomeStyle',
       type: IsarType.bool,
     ),
     r'tvPlayerStyle': PropertySchema(
-      id: 243,
+      id: 294,
       name: r'tvPlayerStyle',
       type: IsarType.bool,
     ),
     r'updateErrorsList': PropertySchema(
-      id: 244,
+      id: 295,
       name: r'updateErrorsList',
       type: IsarType.objectList,
 
       target: r'UpdateError',
     ),
     r'updateProgressAfterReading': PropertySchema(
-      id: 245,
+      id: 296,
       name: r'updateProgressAfterReading',
       type: IsarType.bool,
     ),
     r'updatedAt': PropertySchema(
-      id: 246,
+      id: 297,
       name: r'updatedAt',
       type: IsarType.long,
     ),
+    r'updatesFilters': PropertySchema(
+      id: 298,
+      name: r'updatesFilters',
+      type: IsarType.string,
+    ),
     r'updatesLastSeenAt': PropertySchema(
-      id: 247,
+      id: 299,
       name: r'updatesLastSeenAt',
       type: IsarType.long,
     ),
     r'useFloatingNavigationBar': PropertySchema(
-      id: 248,
+      id: 300,
       name: r'useFloatingNavigationBar',
       type: IsarType.bool,
     ),
     r'useLibass': PropertySchema(
-      id: 249,
+      id: 301,
       name: r'useLibass',
       type: IsarType.bool,
     ),
     r'useMpvConfig': PropertySchema(
-      id: 250,
+      id: 302,
       name: r'useMpvConfig',
       type: IsarType.bool,
     ),
     r'usePageTapZones': PropertySchema(
-      id: 251,
+      id: 303,
       name: r'usePageTapZones',
       type: IsarType.bool,
     ),
+    r'useThemeSeedColor': PropertySchema(
+      id: 304,
+      name: r'useThemeSeedColor',
+      type: IsarType.bool,
+    ),
     r'useYUV420P': PropertySchema(
-      id: 252,
+      id: 305,
       name: r'useYUV420P',
       type: IsarType.bool,
     ),
     r'userAgent': PropertySchema(
-      id: 253,
+      id: 306,
       name: r'userAgent',
       type: IsarType.string,
     ),
     r'volumeBoostCap': PropertySchema(
-      id: 254,
+      id: 307,
       name: r'volumeBoostCap',
       type: IsarType.long,
     ),
     r'volumeKeysInverted': PropertySchema(
-      id: 255,
+      id: 308,
       name: r'volumeKeysInverted',
       type: IsarType.bool,
     ),
     r'volumeKeysPaging': PropertySchema(
-      id: 256,
+      id: 309,
       name: r'volumeKeysPaging',
       type: IsarType.bool,
     ),
     r'warnMissingChapters': PropertySchema(
-      id: 257,
+      id: 310,
       name: r'warnMissingChapters',
       type: IsarType.bool,
     ),
+    r'webEpisodeInfo': PropertySchema(
+      id: 311,
+      name: r'webEpisodeInfo',
+      type: IsarType.bool,
+    ),
     r'webtoonDisableZoomOut': PropertySchema(
-      id: 258,
+      id: 312,
       name: r'webtoonDisableZoomOut',
       type: IsarType.bool,
     ),
     r'webtoonDoubleTapZoomEnabled': PropertySchema(
-      id: 259,
+      id: 313,
       name: r'webtoonDoubleTapZoomEnabled',
       type: IsarType.bool,
     ),
     r'webtoonSidePadding': PropertySchema(
-      id: 260,
+      id: 314,
       name: r'webtoonSidePadding',
       type: IsarType.long,
     ),
     r'zoomStartPosition': PropertySchema(
-      id: 261,
+      id: 315,
       name: r'zoomStartPosition',
       type: IsarType.long,
     ),
@@ -1395,21 +1664,13 @@ const SettingsSchema = CollectionSchema(
   deserializeProp: _settingsDeserializeProp,
   idName: r'id',
   indexes: {},
-  links: {
-    r'sources': LinkSchema(
-      id: 4350160784948077250,
-      name: r'sources',
-      target: r'Sources',
-      single: false,
-    ),
-  },
+  links: {},
   embeddedSchemas: {
     r'SortLibraryManga': SortLibraryMangaSchema,
     r'SortChapter': SortChapterSchema,
     r'ChapterFilterDownloaded': ChapterFilterDownloadedSchema,
     r'ChapterFilterUnread': ChapterFilterUnreadSchema,
     r'ChapterFilterBookmarked': ChapterFilterBookmarkedSchema,
-    r'ChapterPageIndex': ChapterPageIndexSchema,
     r'MCookie': MCookieSchema,
     r'UpdateError': UpdateErrorSchema,
     r'SavedSearch': SavedSearchSchema,
@@ -1421,7 +1682,6 @@ const SettingsSchema = CollectionSchema(
     r'CustomColorFilter': CustomColorFilterSchema,
     r'PlayerSubtitleSettings': PlayerSubtitleSettingsSchema,
     r'Repo': RepoSchema,
-    r'AlgorithmWeights': AlgorithmWeightsSchema,
     r'LocalFolder': LocalFolderSchema,
   },
 
@@ -1437,18 +1697,6 @@ int _settingsEstimateSize(
   Map<Type, List<int>> allOffsets,
 ) {
   var bytesCount = offsets.last;
-  {
-    final value = object.algorithmWeights;
-    if (value != null) {
-      bytesCount +=
-          3 +
-          AlgorithmWeightsSchema.estimateSize(
-            value,
-            allOffsets[AlgorithmWeights]!,
-            allOffsets,
-          );
-    }
-  }
   {
     final value = object.androidProxyServer;
     if (value != null) {
@@ -1504,13 +1752,19 @@ int _settingsEstimateSize(
     }
   }
   {
-    final value = object.backupListOptions;
+    final value = object.barButtons;
     if (value != null) {
-      bytesCount += 3 + value.length * 8;
+      bytesCount += 3 + value.length * 3;
     }
   }
   {
-    final value = object.btServerAddress;
+    final value = object.bookReaderOptions;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.booksFolderName;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
     }
@@ -1519,6 +1773,18 @@ int _settingsEstimateSize(
     final value = object.cfProxyUrl;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final list = object.changedSettings;
+    if (list != null) {
+      bytesCount += 3 + list.length * 3;
+      {
+        for (var i = 0; i < list.length; i++) {
+          final value = list[i];
+          bytesCount += value.length * 3;
+        }
+      }
     }
   }
   {
@@ -1579,23 +1845,6 @@ int _settingsEstimateSize(
     }
   }
   {
-    final list = object.chapterPageIndexList;
-    if (list != null) {
-      bytesCount += 3 + list.length * 3;
-      {
-        final offsets = allOffsets[ChapterPageIndex]!;
-        for (var i = 0; i < list.length; i++) {
-          final value = list[i];
-          bytesCount += ChapterPageIndexSchema.estimateSize(
-            value,
-            offsets,
-            allOffsets,
-          );
-        }
-      }
-    }
-  }
-  {
     final list = object.cookiesList;
     if (list != null) {
       bytesCount += 3 + list.length * 3;
@@ -1621,13 +1870,13 @@ int _settingsEstimateSize(
     }
   }
   {
-    final value = object.customDns;
+    final value = object.customDohUrl;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
     }
   }
   {
-    final value = object.customDohUrl;
+    final value = object.danmakuOptions;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
     }
@@ -1636,6 +1885,42 @@ int _settingsEstimateSize(
     final value = object.dateFormat;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.defaultAnimeChapterSort;
+    if (value != null) {
+      bytesCount +=
+          3 +
+          SortChapterSchema.estimateSize(
+            value,
+            allOffsets[SortChapter]!,
+            allOffsets,
+          );
+    }
+  }
+  {
+    final value = object.defaultMangaChapterSort;
+    if (value != null) {
+      bytesCount +=
+          3 +
+          SortChapterSchema.estimateSize(
+            value,
+            allOffsets[SortChapter]!,
+            allOffsets,
+          );
+    }
+  }
+  {
+    final value = object.defaultNovelChapterSort;
+    if (value != null) {
+      bytesCount +=
+          3 +
+          SortChapterSchema.estimateSize(
+            value,
+            allOffsets[SortChapter]!,
+            allOffsets,
+          );
     }
   }
   {
@@ -1648,12 +1933,6 @@ int _settingsEstimateSize(
             allOffsets[L10nLocale]!,
             allOffsets,
           );
-    }
-  }
-  {
-    final value = object.downloadLocalFolderName;
-    if (value != null) {
-      bytesCount += 3 + value.length * 3;
     }
   }
   {
@@ -1678,6 +1957,18 @@ int _settingsEstimateSize(
     final value = object.downloadQueueOrder;
     if (value != null) {
       bytesCount += 3 + value.length * 8;
+    }
+  }
+  {
+    final list = object.earlierDownloadLocations;
+    if (list != null) {
+      bytesCount += 3 + list.length * 3;
+      {
+        for (var i = 0; i < list.length; i++) {
+          final value = list[i];
+          bytesCount += value.length * 3;
+        }
+      }
     }
   }
   {
@@ -1722,6 +2013,12 @@ int _settingsEstimateSize(
     }
   }
   {
+    final value = object.historyFilters;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
     final value = object.hwdecMode;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
@@ -1749,6 +2046,18 @@ int _settingsEstimateSize(
     final value = object.lastTrackerLibraryLocation;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.learningOptions;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.libraryCheckedAt;
+    if (value != null) {
+      bytesCount += 3 + value.length * 8;
     }
   }
   {
@@ -1788,18 +2097,6 @@ int _settingsEstimateSize(
     }
   }
   {
-    final list = object.localFolders;
-    if (list != null) {
-      bytesCount += 3 + list.length * 3;
-      {
-        for (var i = 0; i < list.length; i++) {
-          final value = list[i];
-          bytesCount += value.length * 3;
-        }
-      }
-    }
-  }
-  {
     final value = object.locale;
     if (value != null) {
       bytesCount +=
@@ -1809,6 +2106,18 @@ int _settingsEstimateSize(
             allOffsets[L10nLocale]!,
             allOffsets,
           );
+    }
+  }
+  {
+    final value = object.longStripTitles;
+    if (value != null) {
+      bytesCount += 3 + value.length * 8;
+    }
+  }
+  {
+    final value = object.lookupOptions;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
     }
   }
   {
@@ -1822,6 +2131,12 @@ int _settingsEstimateSize(
           bytesCount += RepoSchema.estimateSize(value, offsets, allOffsets);
         }
       }
+    }
+  }
+  {
+    final value = object.mutedNotificationTitles;
+    if (value != null) {
+      bytesCount += 3 + value.length * 8;
     }
   }
   {
@@ -1943,6 +2258,18 @@ int _settingsEstimateSize(
     }
   }
   {
+    final list = object.removedLocalFolders;
+    if (list != null) {
+      bytesCount += 3 + list.length * 3;
+      {
+        for (var i = 0; i < list.length; i++) {
+          final value = list[i];
+          bytesCount += value.length * 3;
+        }
+      }
+    }
+  }
+  {
     final list = object.savedSearchesList;
     if (list != null) {
       bytesCount += 3 + list.length * 3;
@@ -1957,6 +2284,18 @@ int _settingsEstimateSize(
           );
         }
       }
+    }
+  }
+  {
+    final value = object.sheetTabs;
+    if (value != null) {
+      bytesCount += 3 + value.length * 8;
+    }
+  }
+  {
+    final value = object.skippedAppVersion;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
     }
   }
   {
@@ -2013,13 +2352,25 @@ int _settingsEstimateSize(
     }
   }
   {
-    final value = object.ttsLanguage;
+    final value = object.sourceCheckReport;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
     }
   }
   {
-    final value = object.ttsVoice;
+    final value = object.subtitleSearch;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.tabBarStyle;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.ttsLanguage;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
     }
@@ -2042,6 +2393,12 @@ int _settingsEstimateSize(
     }
   }
   {
+    final value = object.updatesFilters;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
     final value = object.userAgent;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
@@ -2056,12 +2413,7 @@ void _settingsSerialize(
   List<int> offsets,
   Map<Type, List<int>> allOffsets,
 ) {
-  writer.writeObject<AlgorithmWeights>(
-    offsets[0],
-    allOffsets,
-    AlgorithmWeightsSchema.serialize,
-    object.algorithmWeights,
-  );
+  writer.writeBool(offsets[0], object.accentFromCovers);
   writer.writeBool(offsets[1], object.allowConcurrentDownloads);
   writer.writeString(offsets[2], object.androidProxyServer);
   writer.writeLong(offsets[3], object.aniSkipTimeoutLength);
@@ -2084,363 +2436,427 @@ void _settingsSerialize(
   writer.writeLong(offsets[15], object.appLockDelayMinutes);
   writer.writeBool(offsets[16], object.appLockEnabled);
   writer.writeDouble(offsets[17], object.appUiScale);
-  writer.writeBool(offsets[18], object.askDownloadDestination);
-  writer.writeByte(offsets[19], object.audioChannels.index);
-  writer.writeLong(offsets[20], object.audioDelayMs);
-  writer.writeString(offsets[21], object.audioPreferredLanguages);
-  writer.writeString(offsets[22], object.autoBackupLocation);
-  writer.writeBool(offsets[23], object.autoExtensionsUpdates);
+  writer.writeByte(offsets[18], object.audioChannels.index);
+  writer.writeLong(offsets[19], object.audioDelayMs);
+  writer.writeString(offsets[20], object.audioPreferredLanguages);
+  writer.writeString(offsets[21], object.autoBackupLocation);
+  writer.writeBool(offsets[22], object.autoExtensionsUpdates);
+  writer.writeLong(offsets[23], object.autoLibraryUpdateCursor);
   writer.writeLong(offsets[24], object.autoLibraryUpdateInterval);
   writer.writeBool(offsets[25], object.autoLibraryUpdateWifiOnly);
   writer.writeBool(offsets[26], object.autoPlayNextEpisode);
-  writer.writeBool(offsets[27], object.autoReadDuplicateChapters);
+  writer.writeBool(offsets[27], object.autoPlayNextFile);
+  writer.writeBool(offsets[28], object.autoReadDuplicateChapters);
   writer.writeObjectList<AutoScrollPages>(
-    offsets[28],
+    offsets[29],
     allOffsets,
     AutoScrollPagesSchema.serialize,
     object.autoScrollPages,
   );
-  writer.writeBool(offsets[29], object.autoStartExtensionServerOnLaunch);
-  writer.writeBool(offsets[30], object.automaticBackground);
+  writer.writeBool(offsets[30], object.autoServer);
   writer.writeByte(offsets[31], object.backgroundColor.index);
   writer.writeLong(offsets[32], object.backupCompressionLevel);
   writer.writeBool(offsets[33], object.backupEncryptionEnabled);
   writer.writeLong(offsets[34], object.backupFrequency);
-  writer.writeLongList(offsets[35], object.backupListOptions);
-  writer.writeString(offsets[36], object.btServerAddress);
-  writer.writeLong(offsets[37], object.btServerPort);
-  writer.writeString(offsets[38], object.cfProxyUrl);
+  writer.writeBool(offsets[35], object.backupSignIns);
+  writer.writeString(offsets[36], object.barButtons);
+  writer.writeBool(offsets[37], object.barNames);
+  writer.writeBool(offsets[38], object.blurUnwatchedPictures);
+  writer.writeString(offsets[39], object.bookReaderOptions);
+  writer.writeString(offsets[40], object.booksFolderName);
+  writer.writeLong(offsets[41], object.btServerPort);
+  writer.writeString(offsets[42], object.cfProxyUrl);
+  writer.writeStringList(offsets[43], object.changedSettings);
   writer.writeObjectList<ChapterFilterBookmarked>(
-    offsets[39],
+    offsets[44],
     allOffsets,
     ChapterFilterBookmarkedSchema.serialize,
     object.chapterFilterBookmarkedList,
   );
   writer.writeObjectList<ChapterFilterDownloaded>(
-    offsets[40],
+    offsets[45],
     allOffsets,
     ChapterFilterDownloadedSchema.serialize,
     object.chapterFilterDownloadedList,
   );
   writer.writeObjectList<ChapterFilterUnread>(
-    offsets[41],
+    offsets[46],
     allOffsets,
     ChapterFilterUnreadSchema.serialize,
     object.chapterFilterUnreadList,
   );
-  writer.writeLongList(offsets[42], object.chapterNumberDisplayMangaIds);
-  writer.writeObjectList<ChapterPageIndex>(
-    offsets[43],
-    allOffsets,
-    ChapterPageIndexSchema.serialize,
-    object.chapterPageIndexList,
-  );
-  writer.writeLong(offsets[44], object.chapterSwipeEndAction);
-  writer.writeLong(offsets[45], object.chapterSwipeStartAction);
-  writer.writeBool(offsets[46], object.checkForAppUpdates);
-  writer.writeBool(offsets[47], object.checkForExtensionUpdates);
-  writer.writeBool(offsets[48], object.clearChapterCacheOnAppLaunch);
-  writer.writeByte(offsets[49], object.colorFilterBlendMode.index);
-  writer.writeLong(offsets[50], object.concurrentDownloads);
+  writer.writeLongList(offsets[47], object.chapterNumberDisplayMangaIds);
+  writer.writeLong(offsets[48], object.chapterSwipeEndAction);
+  writer.writeLong(offsets[49], object.chapterSwipeStartAction);
+  writer.writeBool(offsets[50], object.checkForAppUpdates);
+  writer.writeBool(offsets[51], object.checkForExtensionUpdates);
+  writer.writeBool(offsets[52], object.clearChapterCacheOnAppLaunch);
+  writer.writeByte(offsets[53], object.colorFilterBlendMode.index);
+  writer.writeLong(offsets[54], object.concurrentDownloads);
   writer.writeObjectList<MCookie>(
-    offsets[51],
+    offsets[55],
     allOffsets,
     MCookieSchema.serialize,
     object.cookiesList,
   );
-  writer.writeBool(offsets[52], object.cropBorders);
+  writer.writeBool(offsets[56], object.cropBorders);
   writer.writeObject<CustomColorFilter>(
-    offsets[53],
+    offsets[57],
     allOffsets,
     CustomColorFilterSchema.serialize,
     object.customColorFilter,
   );
-  writer.writeString(offsets[54], object.customDns);
-  writer.writeString(offsets[55], object.customDohUrl);
-  writer.writeString(offsets[56], object.dateFormat);
-  writer.writeByte(offsets[57], object.debandingType.index);
-  writer.writeLong(offsets[58], object.defaultDoubleTapToSkipLength);
-  writer.writeDouble(offsets[59], object.defaultPlayBackSpeed);
-  writer.writeByte(offsets[60], object.defaultReaderMode.index);
-  writer.writeLong(offsets[61], object.defaultSkipIntroLength);
+  writer.writeString(offsets[58], object.customDohUrl);
+  writer.writeString(offsets[59], object.danmakuOptions);
+  writer.writeString(offsets[60], object.dateFormat);
+  writer.writeByte(offsets[61], object.debandingType.index);
+  writer.writeLong(offsets[62], object.defaultAnimeCategory);
+  writer.writeObject<SortChapter>(
+    offsets[63],
+    allOffsets,
+    SortChapterSchema.serialize,
+    object.defaultAnimeChapterSort,
+  );
+  writer.writeLong(offsets[64], object.defaultDoubleTapToSkipLength);
+  writer.writeLong(offsets[65], object.defaultMangaCategory);
+  writer.writeObject<SortChapter>(
+    offsets[66],
+    allOffsets,
+    SortChapterSchema.serialize,
+    object.defaultMangaChapterSort,
+  );
+  writer.writeInt(offsets[67], object.defaultMangaReaderMode?.index);
+  writer.writeLong(offsets[68], object.defaultNovelCategory);
+  writer.writeObject<SortChapter>(
+    offsets[69],
+    allOffsets,
+    SortChapterSchema.serialize,
+    object.defaultNovelChapterSort,
+  );
+  writer.writeDouble(offsets[70], object.defaultPlayBackSpeed);
+  writer.writeByte(offsets[71], object.defaultReaderMode.index);
+  writer.writeLong(offsets[72], object.defaultSkipIntroLength);
+  writer.writeInt(offsets[73], object.defaultStripReaderMode?.index);
   writer.writeObject<L10nLocale>(
-    offsets[62],
+    offsets[74],
     allOffsets,
     L10nLocaleSchema.serialize,
     object.defaultSubtitleLang,
   );
-  writer.writeLong(offsets[63], object.deleteAfterReadingSlot);
-  writer.writeBool(offsets[64], object.deleteBookmarkedAfterReading);
-  writer.writeBool(offsets[65], object.deleteDownloadAfterReading);
-  writer.writeBool(offsets[66], object.developerMode);
-  writer.writeByte(offsets[67], object.disableSectionType.index);
-  writer.writeByte(offsets[68], object.displayType.index);
-  writer.writeBool(offsets[69], object.doHEnabled);
-  writer.writeLong(offsets[70], object.doHProviderId);
-  writer.writeBool(offsets[71], object.doublePageAuto);
-  writer.writeBool(offsets[72], object.doublePageSingleFirstPage);
-  writer.writeLong(offsets[73], object.doubleTapAnimationSpeed);
-  writer.writeLong(offsets[74], object.downloadAheadWhileReading);
-  writer.writeLong(offsets[75], object.downloadDelaySeconds);
-  writer.writeString(offsets[76], object.downloadLocalFolderName);
-  writer.writeString(offsets[77], object.downloadLocation);
-  writer.writeBool(offsets[78], object.downloadNewChapters);
-  writer.writeLongList(offsets[79], object.downloadNewChaptersCategories);
+  writer.writeLong(offsets[75], object.deleteAfterReadingSlot);
+  writer.writeBool(offsets[76], object.deleteBookmarkedAfterReading);
+  writer.writeBool(offsets[77], object.deleteDownloadAfterReading);
+  writer.writeBool(offsets[78], object.developerMode);
+  writer.writeByte(offsets[79], object.displayType.index);
+  writer.writeBool(offsets[80], object.doHEnabled);
+  writer.writeLong(offsets[81], object.doHProviderId);
+  writer.writeBool(offsets[82], object.doublePageAuto);
+  writer.writeBool(offsets[83], object.doublePageSingleFirstPage);
+  writer.writeLong(offsets[84], object.doubleTapAnimationSpeed);
+  writer.writeBool(offsets[85], object.doubleTapPanels);
+  writer.writeLong(offsets[86], object.downloadAheadWhileReading);
+  writer.writeLong(offsets[87], object.downloadAheadWhileWatching);
+  writer.writeBool(offsets[88], object.downloadAtHoursOnly);
+  writer.writeLong(offsets[89], object.downloadDelaySeconds);
+  writer.writeLong(offsets[90], object.downloadHoursFrom);
+  writer.writeLong(offsets[91], object.downloadHoursTo);
+  writer.writeString(offsets[92], object.downloadLocation);
+  writer.writeBool(offsets[93], object.downloadNewChapters);
+  writer.writeLongList(offsets[94], object.downloadNewChaptersCategories);
   writer.writeLongList(
-    offsets[80],
+    offsets[95],
     object.downloadNewChaptersExcludedCategories,
   );
-  writer.writeBool(offsets[81], object.downloadOnlyOnWifi);
-  writer.writeLongList(offsets[82], object.downloadQueueOrder);
-  writer.writeBool(offsets[83], object.downloadedOnlyMode);
-  writer.writeBool(offsets[84], object.dualPageInvert);
-  writer.writeBool(offsets[85], object.dualPageRotateToFit);
-  writer.writeBool(offsets[86], object.dualPageRotateToFitInvert);
-  writer.writeBool(offsets[87], object.enableAniSkip);
-  writer.writeBool(offsets[88], object.enableAudioPitchCorrection);
-  writer.writeBool(offsets[89], object.enableAutoSkip);
-  writer.writeBool(offsets[90], object.enableCustomColorFilter);
-  writer.writeBool(offsets[91], object.enableDiscordRpc);
-  writer.writeBool(offsets[92], object.enableGpuNext);
-  writer.writeBool(offsets[93], object.enableHardwareAcceleration);
-  writer.writeBool(offsets[94], object.enableLogs);
-  writer.writeString(offsets[95], object.extensionServerPath);
-  writer.writeString(offsets[96], object.externalBrowser);
+  writer.writeBool(offsets[96], object.downloadOnlyOnWifi);
+  writer.writeLongList(offsets[97], object.downloadQueueOrder);
+  writer.writeBool(offsets[98], object.downloadQueuePaused);
+  writer.writeLong(offsets[99], object.downloadRoomGb);
+  writer.writeLong(offsets[100], object.downloadVideoQuality);
+  writer.writeBool(offsets[101], object.downloadedOnlyMode);
+  writer.writeBool(offsets[102], object.dualPageInvert);
+  writer.writeBool(offsets[103], object.dualPageRotateToFit);
+  writer.writeBool(offsets[104], object.dualPageRotateToFitInvert);
+  writer.writeStringList(offsets[105], object.earlierDownloadLocations);
+  writer.writeBool(offsets[106], object.enableAniSkip);
+  writer.writeBool(offsets[107], object.enableAudioPitchCorrection);
+  writer.writeBool(offsets[108], object.enableAutoSkip);
+  writer.writeBool(offsets[109], object.enableCustomColorFilter);
+  writer.writeBool(offsets[110], object.enableDiscordRpc);
+  writer.writeBool(offsets[111], object.enableGpuNext);
+  writer.writeBool(offsets[112], object.enableHardwareAcceleration);
+  writer.writeBool(offsets[113], object.enableLogs);
+  writer.writeString(offsets[114], object.extensionServerPath);
+  writer.writeString(offsets[115], object.externalBrowser);
   writer.writeObjectList<FilterScanlator>(
-    offsets[97],
+    offsets[116],
     allOffsets,
     FilterScanlatorSchema.serialize,
     object.filterScanlatorList,
   );
-  writer.writeLong(offsets[98], object.flashColor);
-  writer.writeLong(offsets[99], object.flashDuration);
-  writer.writeLong(offsets[100], object.flashInterval);
-  writer.writeBool(offsets[101], object.flashOnPageChange);
-  writer.writeDouble(offsets[102], object.flexColorSchemeBlendLevel);
-  writer.writeLong(offsets[103], object.flexSchemeColorIndex);
-  writer.writeBool(offsets[104], object.followSystemTheme);
-  writer.writeBool(offsets[105], object.forceLandscapePlayer);
-  writer.writeBool(offsets[106], object.fullScreenPlayer);
-  writer.writeBool(offsets[107], object.fullScreenReader);
-  writer.writeBool(offsets[108], object.grayscale);
-  writer.writeBool(offsets[109], object.groupNavDestinations);
-  writer.writeBool(offsets[110], object.hideDiscordRpcInIncognito);
-  writer.writeStringList(offsets[111], object.hideItems);
-  writer.writeBool(offsets[112], object.hideNotificationContent);
-  writer.writeString(offsets[113], object.hwdecMode);
-  writer.writeBool(offsets[114], object.incognitoMode);
-  writer.writeBool(offsets[115], object.invertColors);
-  writer.writeString(offsets[116], object.jrePath);
-  writer.writeBool(offsets[117], object.keepScreenOnReader);
-  writer.writeStringList(offsets[118], object.keyboardShortcuts);
-  writer.writeBool(offsets[119], object.landscapeZoom);
-  writer.writeLong(offsets[120], object.lastAutoLibraryUpdate);
-  writer.writeString(offsets[121], object.lastTrackerLibraryLocation);
-  writer.writeBool(offsets[122], object.libraryDownloadedChapters);
-  writer.writeLong(offsets[123], object.libraryFilterAnimeBookMarkedType);
-  writer.writeLong(offsets[124], object.libraryFilterAnimeCompletedType);
-  writer.writeLong(offsets[125], object.libraryFilterAnimeDownloadType);
-  writer.writeStringList(offsets[126], object.libraryFilterAnimeSourceIds);
-  writer.writeLong(offsets[127], object.libraryFilterAnimeStartedType);
-  writer.writeLong(offsets[128], object.libraryFilterAnimeTrackingType);
-  writer.writeLong(offsets[129], object.libraryFilterAnimeUnreadType);
-  writer.writeLong(offsets[130], object.libraryFilterMangasBookMarkedType);
-  writer.writeLong(offsets[131], object.libraryFilterMangasCompletedType);
-  writer.writeLong(offsets[132], object.libraryFilterMangasDownloadType);
-  writer.writeStringList(offsets[133], object.libraryFilterMangasSourceIds);
-  writer.writeLong(offsets[134], object.libraryFilterMangasStartedType);
-  writer.writeLong(offsets[135], object.libraryFilterMangasTrackingType);
-  writer.writeLong(offsets[136], object.libraryFilterMangasUnreadType);
-  writer.writeLong(offsets[137], object.libraryFilterNovelBookMarkedType);
-  writer.writeLong(offsets[138], object.libraryFilterNovelCompletedType);
-  writer.writeLong(offsets[139], object.libraryFilterNovelDownloadType);
-  writer.writeStringList(offsets[140], object.libraryFilterNovelSourceIds);
-  writer.writeLong(offsets[141], object.libraryFilterNovelStartedType);
-  writer.writeLong(offsets[142], object.libraryFilterNovelTrackingType);
-  writer.writeLong(offsets[143], object.libraryFilterNovelUnreadType);
-  writer.writeLong(offsets[144], object.libraryLastCategoryIdAnime);
-  writer.writeLong(offsets[145], object.libraryLastCategoryIdMangas);
-  writer.writeLong(offsets[146], object.libraryLastCategoryIdNovel);
-  writer.writeBool(offsets[147], object.libraryLocalSource);
-  writer.writeBool(offsets[148], object.libraryShowCategoryTabs);
-  writer.writeBool(offsets[149], object.libraryShowContinueReadingButton);
-  writer.writeBool(offsets[150], object.libraryShowLanguage);
-  writer.writeBool(offsets[151], object.libraryShowNumbersOfItems);
-  writer.writeBool(offsets[152], object.libraryUpdateSkipCompleted);
-  writer.writeBool(offsets[153], object.libraryUpdateSkipNotStarted);
-  writer.writeBool(offsets[154], object.libraryUpdateSkipUnread);
-  writer.writeStringList(offsets[155], object.localFolders);
+  writer.writeLong(offsets[117], object.flashColor);
+  writer.writeLong(offsets[118], object.flashDuration);
+  writer.writeLong(offsets[119], object.flashInterval);
+  writer.writeBool(offsets[120], object.flashOnPageChange);
+  writer.writeDouble(offsets[121], object.flexColorSchemeBlendLevel);
+  writer.writeLong(offsets[122], object.flexSchemeColorIndex);
+  writer.writeBool(offsets[123], object.followSystemTheme);
+  writer.writeBool(offsets[124], object.forceLandscapePlayer);
+  writer.writeBool(offsets[125], object.fullScreenPlayer);
+  writer.writeBool(offsets[126], object.fullScreenReader);
+  writer.writeBool(offsets[127], object.grayscale);
+  writer.writeBool(offsets[128], object.hideDiscordRpcInIncognito);
+  writer.writeStringList(offsets[129], object.hideItems);
+  writer.writeBool(offsets[130], object.hideNotificationContent);
+  writer.writeString(offsets[131], object.historyFilters);
+  writer.writeString(offsets[132], object.hwdecMode);
+  writer.writeBool(offsets[133], object.incognitoMode);
+  writer.writeBool(offsets[134], object.invertColors);
+  writer.writeString(offsets[135], object.jrePath);
+  writer.writeBool(offsets[136], object.keepAudioInBackground);
+  writer.writeBool(offsets[137], object.keepScreenOnReader);
+  writer.writeBool(offsets[138], object.keepScreenOnWhileDownloading);
+  writer.writeStringList(offsets[139], object.keyboardShortcuts);
+  writer.writeBool(offsets[140], object.landscapeZoom);
+  writer.writeLong(offsets[141], object.lastAutoLibraryUpdate);
+  writer.writeString(offsets[142], object.lastTrackerLibraryLocation);
+  writer.writeString(offsets[143], object.learningOptions);
+  writer.writeLongList(offsets[144], object.libraryCheckedAt);
+  writer.writeBool(offsets[145], object.libraryDownloadedChapters);
+  writer.writeLong(offsets[146], object.libraryFilterAnimeBookMarkedType);
+  writer.writeLong(offsets[147], object.libraryFilterAnimeCompletedType);
+  writer.writeLong(offsets[148], object.libraryFilterAnimeDownloadType);
+  writer.writeStringList(offsets[149], object.libraryFilterAnimeSourceIds);
+  writer.writeLong(offsets[150], object.libraryFilterAnimeStartedType);
+  writer.writeLong(offsets[151], object.libraryFilterAnimeTrackingType);
+  writer.writeLong(offsets[152], object.libraryFilterAnimeUnreadType);
+  writer.writeLong(offsets[153], object.libraryFilterMangasBookMarkedType);
+  writer.writeLong(offsets[154], object.libraryFilterMangasCompletedType);
+  writer.writeLong(offsets[155], object.libraryFilterMangasDownloadType);
+  writer.writeStringList(offsets[156], object.libraryFilterMangasSourceIds);
+  writer.writeLong(offsets[157], object.libraryFilterMangasStartedType);
+  writer.writeLong(offsets[158], object.libraryFilterMangasTrackingType);
+  writer.writeLong(offsets[159], object.libraryFilterMangasUnreadType);
+  writer.writeLong(offsets[160], object.libraryFilterNovelBookMarkedType);
+  writer.writeLong(offsets[161], object.libraryFilterNovelCompletedType);
+  writer.writeLong(offsets[162], object.libraryFilterNovelDownloadType);
+  writer.writeLong(offsets[163], object.libraryFilterNovelFinishedType);
+  writer.writeStringList(offsets[164], object.libraryFilterNovelSourceIds);
+  writer.writeLong(offsets[165], object.libraryFilterNovelStartedType);
+  writer.writeLong(offsets[166], object.libraryFilterNovelTrackingType);
+  writer.writeLong(offsets[167], object.libraryFilterNovelUnreadType);
+  writer.writeLong(offsets[168], object.libraryLastCategoryIdAnime);
+  writer.writeLong(offsets[169], object.libraryLastCategoryIdMangas);
+  writer.writeLong(offsets[170], object.libraryLastCategoryIdNovel);
+  writer.writeBool(offsets[171], object.libraryLocalSource);
+  writer.writeBool(offsets[172], object.libraryShowCategoryTabs);
+  writer.writeBool(offsets[173], object.libraryShowContinueReadingButton);
+  writer.writeBool(offsets[174], object.libraryShowLanguage);
+  writer.writeBool(offsets[175], object.libraryShowNumbersOfItems);
+  writer.writeBool(offsets[176], object.libraryUpdateSkipEnded);
+  writer.writeBool(offsets[177], object.libraryUpdateSkipNotStarted);
+  writer.writeBool(offsets[178], object.libraryUpdateSkipUnread);
   writer.writeObject<L10nLocale>(
-    offsets[156],
+    offsets[179],
     allOffsets,
     L10nLocaleSchema.serialize,
     object.locale,
   );
+  writer.writeLongList(offsets[180], object.longStripTitles);
+  writer.writeString(offsets[181], object.lookupOptions);
   writer.writeObjectList<Repo>(
-    offsets[157],
+    offsets[182],
     allOffsets,
     RepoSchema.serialize,
     object.mangaExtensionsRepo,
   );
-  writer.writeLong(offsets[158], object.mangaGridSize);
-  writer.writeByte(offsets[159], object.mangaHomeDisplayType.index);
-  writer.writeLong(offsets[160], object.markEpisodeAsSeenType);
-  writer.writeBool(offsets[161], object.mergeLibraryNavMobile);
+  writer.writeLong(offsets[183], object.mangaGridSize);
+  writer.writeByte(offsets[184], object.mangaHomeDisplayType.index);
+  writer.writeBool(offsets[185], object.markCopiesRead);
+  writer.writeLong(offsets[186], object.markEpisodeAsSeenType);
+  writer.writeBool(offsets[187], object.missingSourcesPutOff);
+  writer.writeLong(offsets[188], object.mobileDataHeight);
+  writer.writeLongList(offsets[189], object.mutedNotificationTitles);
   writer.writeObjectList<LocalFolder>(
-    offsets[162],
+    offsets[190],
     allOffsets,
     LocalFolderSchema.serialize,
     object.namedLocalFolders,
   );
-  writer.writeBool(offsets[163], object.navigateToPan);
-  writer.writeStringList(offsets[164], object.navigationOrder);
-  writer.writeByte(offsets[165], object.novelDisplayType.index);
+  writer.writeBool(offsets[191], object.navigateToPan);
+  writer.writeStringList(offsets[192], object.navigationOrder);
+  writer.writeBool(offsets[193], object.newChapterNotificationsOffered);
+  writer.writeBool(offsets[194], object.notifyNewChapters);
+  writer.writeBool(offsets[195], object.novelDisplayChosen);
+  writer.writeByte(offsets[196], object.novelDisplayType.index);
+  writer.writeBool(offsets[197], object.novelDoublePageAuto);
   writer.writeObjectList<Repo>(
-    offsets[166],
+    offsets[198],
     allOffsets,
     RepoSchema.serialize,
     object.novelExtensionsRepo,
   );
-  writer.writeString(offsets[167], object.novelFontFamily);
-  writer.writeLong(offsets[168], object.novelFontSize);
-  writer.writeLong(offsets[169], object.novelGridSize);
-  writer.writeBool(offsets[170], object.novelLibraryDownloadedChapters);
-  writer.writeBool(offsets[171], object.novelLibraryLocalSource);
-  writer.writeBool(offsets[172], object.novelLibraryShowCategoryTabs);
-  writer.writeBool(offsets[173], object.novelLibraryShowContinueReadingButton);
-  writer.writeBool(offsets[174], object.novelLibraryShowLanguage);
-  writer.writeBool(offsets[175], object.novelLibraryShowNumbersOfItems);
-  writer.writeDouble(offsets[176], object.novelReaderLineHeight);
-  writer.writeLong(offsets[177], object.novelReaderPadding);
-  writer.writeString(offsets[178], object.novelReaderTextColor);
-  writer.writeString(offsets[179], object.novelReaderTheme);
-  writer.writeBool(offsets[180], object.novelRemoveExtraParagraphSpacing);
-  writer.writeBool(offsets[181], object.novelShowScrollPercentage);
-  writer.writeBool(offsets[182], object.novelTapToScroll);
-  writer.writeByte(offsets[183], object.novelTextAlign.index);
-  writer.writeBool(offsets[184], object.onboardingCompleted);
-  writer.writeBool(offsets[185], object.onlyIncludePinnedSources);
-  writer.writeLong(offsets[186], object.pagePreloadAmount);
+  writer.writeString(offsets[199], object.novelFontFamily);
+  writer.writeLong(offsets[200], object.novelFontSize);
+  writer.writeLong(offsets[201], object.novelGridSize);
+  writer.writeBool(offsets[202], object.novelLibraryDownloadedChapters);
+  writer.writeBool(offsets[203], object.novelLibraryLocalSource);
+  writer.writeBool(offsets[204], object.novelLibraryShowCategoryTabs);
+  writer.writeBool(offsets[205], object.novelLibraryShowContinueReadingButton);
+  writer.writeBool(offsets[206], object.novelLibraryShowLanguage);
+  writer.writeBool(offsets[207], object.novelLibraryShowNumbersOfItems);
+  writer.writeBool(offsets[208], object.novelPagedByDefault);
+  writer.writeDouble(offsets[209], object.novelReaderLineHeight);
+  writer.writeLong(offsets[210], object.novelReaderPadding);
+  writer.writeString(offsets[211], object.novelReaderTextColor);
+  writer.writeString(offsets[212], object.novelReaderTheme);
+  writer.writeBool(offsets[213], object.novelRemoveExtraParagraphSpacing);
+  writer.writeBool(offsets[214], object.novelShowScrollPercentage);
+  writer.writeBool(offsets[215], object.novelTapToScroll);
+  writer.writeByte(offsets[216], object.novelTextAlign.index);
+  writer.writeBool(offsets[217], object.onboardingCompleted);
+  writer.writeBool(offsets[218], object.onlyIncludePinnedSources);
+  writer.writeLong(offsets[219], object.pagePreloadAmount);
   writer.writeObjectList<PersonalPageMode>(
-    offsets[187],
+    offsets[220],
     allOffsets,
     PersonalPageModeSchema.serialize,
     object.personalPageModeList,
   );
   writer.writeObjectList<PersonalReaderMode>(
-    offsets[188],
+    offsets[221],
     allOffsets,
     PersonalReaderModeSchema.serialize,
     object.personalReaderModeList,
   );
-  writer.writeDouble(offsets[189], object.playerBrightness);
-  writer.writeBool(offsets[190], object.playerGestureHintSeen);
+  writer.writeBool(offsets[222], object.pipOnLeave);
+  writer.writeDouble(offsets[223], object.playerBrightness);
+  writer.writeBool(offsets[224], object.playerGestureHintSeen);
   writer.writeObject<PlayerSubtitleSettings>(
-    offsets[191],
+    offsets[225],
     allOffsets,
     PlayerSubtitleSettingsSchema.serialize,
     object.playerSubtitleSettings,
   );
-  writer.writeLongList(offsets[192], object.playerVideoFilters);
-  writer.writeString(offsets[193], object.playerVideoFit);
-  writer.writeDouble(offsets[194], object.playerVolume);
-  writer.writeBool(offsets[195], object.pureBlackDarkMode);
-  writer.writeDouble(offsets[196], object.readerBrightness);
-  writer.writeDouble(offsets[197], object.readerContrast);
-  writer.writeLong(offsets[198], object.readerHideThreshold);
-  writer.writeLong(offsets[199], object.readerNavigationLayout);
-  writer.writeLong(offsets[200], object.readerOrientation);
-  writer.writeDouble(offsets[201], object.readerSaturation);
-  writer.writeLong(offsets[202], object.readerScreenBrightness);
-  writer.writeLong(offsets[203], object.relativeTimesTamps);
-  writer.writeBool(offsets[204], object.rememberPlayerBrightness);
-  writer.writeBool(offsets[205], object.rememberPlayerVolume);
-  writer.writeBool(offsets[206], object.rpcShowCoverImage);
-  writer.writeBool(offsets[207], object.rpcShowReadingWatchingProgress);
-  writer.writeBool(offsets[208], object.rpcShowTitle);
-  writer.writeBool(offsets[209], object.saveAsCBZArchive);
+  writer.writeLongList(offsets[226], object.playerVideoFilters);
+  writer.writeString(offsets[227], object.playerVideoFit);
+  writer.writeDouble(offsets[228], object.playerVolume);
+  writer.writeBool(offsets[229], object.pureBlackDarkMode);
+  writer.writeDouble(offsets[230], object.readerBrightness);
+  writer.writeDouble(offsets[231], object.readerContrast);
+  writer.writeLong(offsets[232], object.readerHideThreshold);
+  writer.writeBool(offsets[233], object.readerLockExplained);
+  writer.writeLong(offsets[234], object.readerNavigationLayout);
+  writer.writeLong(offsets[235], object.readerOrientation);
+  writer.writeDouble(offsets[236], object.readerSaturation);
+  writer.writeLong(offsets[237], object.readerScreenBrightness);
+  writer.writeLong(offsets[238], object.relativeTimesTamps);
+  writer.writeBool(offsets[239], object.rememberPlayerBrightness);
+  writer.writeBool(offsets[240], object.rememberPlayerVolume);
+  writer.writeStringList(offsets[241], object.removedLocalFolders);
+  writer.writeBool(offsets[242], object.rpcShowCoverImage);
+  writer.writeBool(offsets[243], object.rpcShowReadingWatchingProgress);
+  writer.writeBool(offsets[244], object.rpcShowTitle);
+  writer.writeBool(offsets[245], object.saveAsCBZArchive);
   writer.writeObjectList<SavedSearch>(
-    offsets[210],
+    offsets[246],
     allOffsets,
     SavedSearchSchema.serialize,
     object.savedSearchesList,
   );
-  writer.writeByte(offsets[211], object.scaleType.index);
-  writer.writeLong(offsets[212], object.secureScreen);
-  writer.writeBool(offsets[213], object.showActiveFilterChips);
-  writer.writeBool(offsets[214], object.showContinueShelf);
-  writer.writeBool(offsets[215], object.showNSFW);
-  writer.writeBool(offsets[216], object.showNavDoubleTapTooltip);
-  writer.writeBool(offsets[217], object.showNavigationOverlayOnStart);
-  writer.writeBool(offsets[218], object.showPageGaps);
-  writer.writeBool(offsets[219], object.showPagesNumber);
-  writer.writeBool(offsets[220], object.showSourceBadge);
-  writer.writeBool(offsets[221], object.showUpdatesBadge);
-  writer.writeBool(offsets[222], object.skipDuplicateChapters);
-  writer.writeBool(offsets[223], object.skipFilteredChapters);
-  writer.writeBool(offsets[224], object.skipReadChapters);
+  writer.writeByte(offsets[247], object.scaleType.index);
+  writer.writeBool(offsets[248], object.scrubPictures);
+  writer.writeLong(offsets[249], object.secureScreen);
+  writer.writeLong(offsets[250], object.sharpenPages);
+  writer.writeLongList(offsets[251], object.sheetTabs);
+  writer.writeBool(offsets[252], object.showActiveFilterChips);
+  writer.writeBool(offsets[253], object.showContinueShelf);
+  writer.writeBool(offsets[254], object.showNSFW);
+  writer.writeBool(offsets[255], object.showNavDoubleTapTooltip);
+  writer.writeBool(offsets[256], object.showNavigationOverlayOnStart);
+  writer.writeBool(offsets[257], object.showPageGaps);
+  writer.writeBool(offsets[258], object.showPagesNumber);
+  writer.writeBool(offsets[259], object.showSourceBadge);
+  writer.writeBool(offsets[260], object.showUpdatesBadge);
+  writer.writeBool(offsets[261], object.skipDuplicateChapters);
+  writer.writeBool(offsets[262], object.skipFilteredChapters);
+  writer.writeBool(offsets[263], object.skipReadChapters);
+  writer.writeBool(offsets[264], object.skipStreamAds);
+  writer.writeString(offsets[265], object.skippedAppVersion);
+  writer.writeLong(offsets[266], object.skippedAppVersionAt);
+  writer.writeLong(offsets[267], object.sleepMinutes);
   writer.writeObjectList<SortChapter>(
-    offsets[225],
+    offsets[268],
     allOffsets,
     SortChapterSchema.serialize,
     object.sortChapterList,
   );
   writer.writeObject<SortLibraryManga>(
-    offsets[226],
+    offsets[269],
     allOffsets,
     SortLibraryMangaSchema.serialize,
     object.sortLibraryAnime,
   );
   writer.writeObject<SortLibraryManga>(
-    offsets[227],
+    offsets[270],
     allOffsets,
     SortLibraryMangaSchema.serialize,
     object.sortLibraryManga,
   );
   writer.writeObject<SortLibraryManga>(
-    offsets[228],
+    offsets[271],
     allOffsets,
     SortLibraryMangaSchema.serialize,
     object.sortLibraryNovel,
   );
-  writer.writeBool(offsets[229], object.splitTallImages);
-  writer.writeBool(offsets[230], object.splitWidePages);
-  writer.writeLong(offsets[231], object.startDatebackup);
-  writer.writeBool(offsets[232], object.subtitlesOnByDefault);
-  writer.writeLong(offsets[233], object.tappingInversion);
-  writer.writeBool(offsets[234], object.themeIsDark);
-  writer.writeBool(offsets[235], object.tintSurfacesWithPalette);
-  writer.writeString(offsets[236], object.ttsLanguage);
-  writer.writeDouble(offsets[237], object.ttsPitch);
-  writer.writeDouble(offsets[238], object.ttsSpeechRate);
-  writer.writeString(offsets[239], object.ttsVoice);
-  writer.writeBool(offsets[240], object.tvAnimeOnlyOverride);
-  writer.writeBool(offsets[241], object.tvHomeGenreRows);
-  writer.writeBool(offsets[242], object.tvHomeStyle);
-  writer.writeBool(offsets[243], object.tvPlayerStyle);
+  writer.writeString(offsets[272], object.sourceCheckReport);
+  writer.writeDouble(offsets[273], object.speedFastest);
+  writer.writeDouble(offsets[274], object.speedSlowest);
+  writer.writeDouble(offsets[275], object.speedStep);
+  writer.writeBool(offsets[276], object.splitTallImages);
+  writer.writeBool(offsets[277], object.splitWidePages);
+  writer.writeLong(offsets[278], object.startDatebackup);
+  writer.writeBool(offsets[279], object.streamStats);
+  writer.writeString(offsets[280], object.subtitleSearch);
+  writer.writeBool(offsets[281], object.subtitlesOnByDefault);
+  writer.writeString(offsets[282], object.tabBarStyle);
+  writer.writeLong(offsets[283], object.tappingInversion);
+  writer.writeBool(offsets[284], object.themeIsDark);
+  writer.writeLong(offsets[285], object.themeSeedColor);
+  writer.writeBool(offsets[286], object.tintSurfacesWithPalette);
+  writer.writeString(offsets[287], object.ttsLanguage);
+  writer.writeDouble(offsets[288], object.ttsPitch);
+  writer.writeBool(offsets[289], object.ttsReadOn);
+  writer.writeDouble(offsets[290], object.ttsSpeechRate);
+  writer.writeBool(offsets[291], object.tvAnimeOnlyOverride);
+  writer.writeBool(offsets[292], object.tvHomeGenreRows);
+  writer.writeBool(offsets[293], object.tvHomeStyle);
+  writer.writeBool(offsets[294], object.tvPlayerStyle);
   writer.writeObjectList<UpdateError>(
-    offsets[244],
+    offsets[295],
     allOffsets,
     UpdateErrorSchema.serialize,
     object.updateErrorsList,
   );
-  writer.writeBool(offsets[245], object.updateProgressAfterReading);
-  writer.writeLong(offsets[246], object.updatedAt);
-  writer.writeLong(offsets[247], object.updatesLastSeenAt);
-  writer.writeBool(offsets[248], object.useFloatingNavigationBar);
-  writer.writeBool(offsets[249], object.useLibass);
-  writer.writeBool(offsets[250], object.useMpvConfig);
-  writer.writeBool(offsets[251], object.usePageTapZones);
-  writer.writeBool(offsets[252], object.useYUV420P);
-  writer.writeString(offsets[253], object.userAgent);
-  writer.writeLong(offsets[254], object.volumeBoostCap);
-  writer.writeBool(offsets[255], object.volumeKeysInverted);
-  writer.writeBool(offsets[256], object.volumeKeysPaging);
-  writer.writeBool(offsets[257], object.warnMissingChapters);
-  writer.writeBool(offsets[258], object.webtoonDisableZoomOut);
-  writer.writeBool(offsets[259], object.webtoonDoubleTapZoomEnabled);
-  writer.writeLong(offsets[260], object.webtoonSidePadding);
-  writer.writeLong(offsets[261], object.zoomStartPosition);
+  writer.writeBool(offsets[296], object.updateProgressAfterReading);
+  writer.writeLong(offsets[297], object.updatedAt);
+  writer.writeString(offsets[298], object.updatesFilters);
+  writer.writeLong(offsets[299], object.updatesLastSeenAt);
+  writer.writeBool(offsets[300], object.useFloatingNavigationBar);
+  writer.writeBool(offsets[301], object.useLibass);
+  writer.writeBool(offsets[302], object.useMpvConfig);
+  writer.writeBool(offsets[303], object.usePageTapZones);
+  writer.writeBool(offsets[304], object.useThemeSeedColor);
+  writer.writeBool(offsets[305], object.useYUV420P);
+  writer.writeString(offsets[306], object.userAgent);
+  writer.writeLong(offsets[307], object.volumeBoostCap);
+  writer.writeBool(offsets[308], object.volumeKeysInverted);
+  writer.writeBool(offsets[309], object.volumeKeysPaging);
+  writer.writeBool(offsets[310], object.warnMissingChapters);
+  writer.writeBool(offsets[311], object.webEpisodeInfo);
+  writer.writeBool(offsets[312], object.webtoonDisableZoomOut);
+  writer.writeBool(offsets[313], object.webtoonDoubleTapZoomEnabled);
+  writer.writeLong(offsets[314], object.webtoonSidePadding);
+  writer.writeLong(offsets[315], object.zoomStartPosition);
 }
 
 Settings _settingsDeserialize(
@@ -2450,11 +2866,7 @@ Settings _settingsDeserialize(
   Map<Type, List<int>> allOffsets,
 ) {
   final object = Settings(
-    algorithmWeights: reader.readObjectOrNull<AlgorithmWeights>(
-      offsets[0],
-      AlgorithmWeightsSchema.deserialize,
-      allOffsets,
-    ),
+    accentFromCovers: reader.readBoolOrNull(offsets[0]),
     allowConcurrentDownloads: reader.readBoolOrNull(offsets[1]),
     androidProxyServer: reader.readStringOrNull(offsets[2]),
     aniSkipTimeoutLength: reader.readLongOrNull(offsets[3]),
@@ -2481,396 +2893,459 @@ Settings _settingsDeserialize(
     appLockDelayMinutes: reader.readLongOrNull(offsets[15]),
     appLockEnabled: reader.readBoolOrNull(offsets[16]),
     appUiScale: reader.readDoubleOrNull(offsets[17]),
-    askDownloadDestination: reader.readBoolOrNull(offsets[18]),
     audioChannels:
         _SettingsaudioChannelsValueEnumMap[reader.readByteOrNull(
-          offsets[19],
+          offsets[18],
         )] ??
         AudioChannel.autoSafe,
-    audioDelayMs: reader.readLongOrNull(offsets[20]),
-    audioPreferredLanguages: reader.readStringOrNull(offsets[21]),
-    autoBackupLocation: reader.readStringOrNull(offsets[22]),
-    autoExtensionsUpdates: reader.readBoolOrNull(offsets[23]),
+    audioDelayMs: reader.readLongOrNull(offsets[19]),
+    audioPreferredLanguages: reader.readStringOrNull(offsets[20]),
+    autoBackupLocation: reader.readStringOrNull(offsets[21]),
+    autoExtensionsUpdates: reader.readBoolOrNull(offsets[22]),
+    autoLibraryUpdateCursor: reader.readLongOrNull(offsets[23]),
     autoLibraryUpdateInterval: reader.readLongOrNull(offsets[24]),
     autoLibraryUpdateWifiOnly: reader.readBoolOrNull(offsets[25]),
     autoPlayNextEpisode: reader.readBoolOrNull(offsets[26]),
-    autoReadDuplicateChapters: reader.readBoolOrNull(offsets[27]),
+    autoPlayNextFile: reader.readBoolOrNull(offsets[27]),
+    autoReadDuplicateChapters: reader.readBoolOrNull(offsets[28]),
     autoScrollPages: reader.readObjectList<AutoScrollPages>(
-      offsets[28],
+      offsets[29],
       AutoScrollPagesSchema.deserialize,
       allOffsets,
       AutoScrollPages(),
     ),
-    autoStartExtensionServerOnLaunch: reader.readBoolOrNull(offsets[29]),
-    automaticBackground: reader.readBoolOrNull(offsets[30]),
+    autoServer: reader.readBoolOrNull(offsets[30]),
     backgroundColor:
         _SettingsbackgroundColorValueEnumMap[reader.readByteOrNull(
           offsets[31],
         )] ??
-        BackgroundColor.black,
+        BackgroundColor.automatic,
     backupCompressionLevel: reader.readLongOrNull(offsets[32]),
     backupEncryptionEnabled: reader.readBoolOrNull(offsets[33]),
     backupFrequency: reader.readLongOrNull(offsets[34]),
-    backupListOptions: reader.readLongList(offsets[35]),
-    btServerAddress: reader.readStringOrNull(offsets[36]),
-    btServerPort: reader.readLongOrNull(offsets[37]),
-    cfProxyUrl: reader.readStringOrNull(offsets[38]),
+    backupSignIns: reader.readBoolOrNull(offsets[35]),
+    blurUnwatchedPictures: reader.readBoolOrNull(offsets[38]),
+    btServerPort: reader.readLongOrNull(offsets[41]),
+    cfProxyUrl: reader.readStringOrNull(offsets[42]),
+    changedSettings: reader.readStringList(offsets[43]),
     chapterFilterDownloadedList: reader.readObjectList<ChapterFilterDownloaded>(
-      offsets[40],
+      offsets[45],
       ChapterFilterDownloadedSchema.deserialize,
       allOffsets,
       ChapterFilterDownloaded(),
     ),
-    chapterNumberDisplayMangaIds: reader.readLongList(offsets[42]),
-    chapterPageIndexList: reader.readObjectList<ChapterPageIndex>(
-      offsets[43],
-      ChapterPageIndexSchema.deserialize,
-      allOffsets,
-      ChapterPageIndex(),
-    ),
-    chapterSwipeEndAction: reader.readLongOrNull(offsets[44]),
-    chapterSwipeStartAction: reader.readLongOrNull(offsets[45]),
-    checkForAppUpdates: reader.readBoolOrNull(offsets[46]),
-    checkForExtensionUpdates: reader.readBoolOrNull(offsets[47]),
-    clearChapterCacheOnAppLaunch: reader.readBoolOrNull(offsets[48]),
+    chapterNumberDisplayMangaIds: reader.readLongList(offsets[47]),
+    chapterSwipeEndAction: reader.readLongOrNull(offsets[48]),
+    chapterSwipeStartAction: reader.readLongOrNull(offsets[49]),
+    checkForAppUpdates: reader.readBoolOrNull(offsets[50]),
+    checkForExtensionUpdates: reader.readBoolOrNull(offsets[51]),
+    clearChapterCacheOnAppLaunch: reader.readBoolOrNull(offsets[52]),
     colorFilterBlendMode:
         _SettingscolorFilterBlendModeValueEnumMap[reader.readByteOrNull(
-          offsets[49],
+          offsets[53],
         )] ??
         ColorFilterBlendMode.none,
-    concurrentDownloads: reader.readLongOrNull(offsets[50]),
+    concurrentDownloads: reader.readLongOrNull(offsets[54]),
     cookiesList: reader.readObjectList<MCookie>(
-      offsets[51],
+      offsets[55],
       MCookieSchema.deserialize,
       allOffsets,
       MCookie(),
     ),
-    cropBorders: reader.readBoolOrNull(offsets[52]),
+    cropBorders: reader.readBoolOrNull(offsets[56]),
     customColorFilter: reader.readObjectOrNull<CustomColorFilter>(
-      offsets[53],
+      offsets[57],
       CustomColorFilterSchema.deserialize,
       allOffsets,
     ),
-    customDns: reader.readStringOrNull(offsets[54]),
-    customDohUrl: reader.readStringOrNull(offsets[55]),
-    dateFormat: reader.readStringOrNull(offsets[56]),
+    customDohUrl: reader.readStringOrNull(offsets[58]),
+    dateFormat: reader.readStringOrNull(offsets[60]),
     debandingType:
         _SettingsdebandingTypeValueEnumMap[reader.readByteOrNull(
-          offsets[57],
+          offsets[61],
         )] ??
         DebandingType.none,
-    defaultDoubleTapToSkipLength: reader.readLongOrNull(offsets[58]),
-    defaultPlayBackSpeed: reader.readDoubleOrNull(offsets[59]),
+    defaultAnimeCategory: reader.readLongOrNull(offsets[62]),
+    defaultAnimeChapterSort: reader.readObjectOrNull<SortChapter>(
+      offsets[63],
+      SortChapterSchema.deserialize,
+      allOffsets,
+    ),
+    defaultDoubleTapToSkipLength: reader.readLongOrNull(offsets[64]),
+    defaultMangaCategory: reader.readLongOrNull(offsets[65]),
+    defaultMangaChapterSort: reader.readObjectOrNull<SortChapter>(
+      offsets[66],
+      SortChapterSchema.deserialize,
+      allOffsets,
+    ),
+    defaultMangaReaderMode:
+        _SettingsdefaultMangaReaderModeValueEnumMap[reader.readIntOrNull(
+          offsets[67],
+        )],
+    defaultNovelCategory: reader.readLongOrNull(offsets[68]),
+    defaultNovelChapterSort: reader.readObjectOrNull<SortChapter>(
+      offsets[69],
+      SortChapterSchema.deserialize,
+      allOffsets,
+    ),
+    defaultPlayBackSpeed: reader.readDoubleOrNull(offsets[70]),
     defaultReaderMode:
         _SettingsdefaultReaderModeValueEnumMap[reader.readByteOrNull(
-          offsets[60],
+          offsets[71],
         )] ??
         ReaderMode.vertical,
-    defaultSkipIntroLength: reader.readLongOrNull(offsets[61]),
-    deleteAfterReadingSlot: reader.readLongOrNull(offsets[63]),
-    deleteBookmarkedAfterReading: reader.readBoolOrNull(offsets[64]),
-    deleteDownloadAfterReading: reader.readBoolOrNull(offsets[65]),
-    developerMode: reader.readBoolOrNull(offsets[66]),
-    disableSectionType:
-        _SettingsdisableSectionTypeValueEnumMap[reader.readByteOrNull(
-          offsets[67],
-        )] ??
-        SectionType.all,
+    defaultSkipIntroLength: reader.readLongOrNull(offsets[72]),
+    defaultStripReaderMode:
+        _SettingsdefaultStripReaderModeValueEnumMap[reader.readIntOrNull(
+          offsets[73],
+        )],
+    deleteAfterReadingSlot: reader.readLongOrNull(offsets[75]),
+    deleteBookmarkedAfterReading: reader.readBoolOrNull(offsets[76]),
+    deleteDownloadAfterReading: reader.readBoolOrNull(offsets[77]),
+    developerMode: reader.readBoolOrNull(offsets[78]),
     displayType:
-        _SettingsdisplayTypeValueEnumMap[reader.readByteOrNull(offsets[68])] ??
+        _SettingsdisplayTypeValueEnumMap[reader.readByteOrNull(offsets[79])] ??
         DisplayType.compactGrid,
-    doHEnabled: reader.readBoolOrNull(offsets[69]),
-    doHProviderId: reader.readLongOrNull(offsets[70]),
-    doublePageAuto: reader.readBoolOrNull(offsets[71]),
-    doublePageSingleFirstPage: reader.readBoolOrNull(offsets[72]),
-    doubleTapAnimationSpeed: reader.readLongOrNull(offsets[73]),
-    downloadAheadWhileReading: reader.readLongOrNull(offsets[74]),
-    downloadDelaySeconds: reader.readLongOrNull(offsets[75]),
-    downloadLocalFolderName: reader.readStringOrNull(offsets[76]),
-    downloadLocation: reader.readStringOrNull(offsets[77]),
-    downloadNewChapters: reader.readBoolOrNull(offsets[78]),
-    downloadNewChaptersCategories: reader.readLongList(offsets[79]),
-    downloadNewChaptersExcludedCategories: reader.readLongList(offsets[80]),
-    downloadOnlyOnWifi: reader.readBoolOrNull(offsets[81]),
-    downloadQueueOrder: reader.readLongList(offsets[82]),
-    downloadedOnlyMode: reader.readBoolOrNull(offsets[83]),
-    dualPageInvert: reader.readBoolOrNull(offsets[84]),
-    dualPageRotateToFit: reader.readBoolOrNull(offsets[85]),
-    dualPageRotateToFitInvert: reader.readBoolOrNull(offsets[86]),
-    enableAniSkip: reader.readBoolOrNull(offsets[87]),
-    enableAudioPitchCorrection: reader.readBoolOrNull(offsets[88]),
-    enableAutoSkip: reader.readBoolOrNull(offsets[89]),
-    enableCustomColorFilter: reader.readBoolOrNull(offsets[90]),
-    enableDiscordRpc: reader.readBoolOrNull(offsets[91]),
-    enableGpuNext: reader.readBoolOrNull(offsets[92]),
-    enableHardwareAcceleration: reader.readBoolOrNull(offsets[93]),
-    enableLogs: reader.readBoolOrNull(offsets[94]),
-    extensionServerPath: reader.readStringOrNull(offsets[95]),
-    externalBrowser: reader.readStringOrNull(offsets[96]),
-    flashColor: reader.readLongOrNull(offsets[98]),
-    flashDuration: reader.readLongOrNull(offsets[99]),
-    flashInterval: reader.readLongOrNull(offsets[100]),
-    flashOnPageChange: reader.readBoolOrNull(offsets[101]),
-    flexColorSchemeBlendLevel: reader.readDoubleOrNull(offsets[102]),
-    flexSchemeColorIndex: reader.readLongOrNull(offsets[103]),
-    followSystemTheme: reader.readBoolOrNull(offsets[104]),
-    forceLandscapePlayer: reader.readBoolOrNull(offsets[105]),
-    fullScreenPlayer: reader.readBoolOrNull(offsets[106]),
-    fullScreenReader: reader.readBoolOrNull(offsets[107]),
-    grayscale: reader.readBoolOrNull(offsets[108]),
-    groupNavDestinations: reader.readBoolOrNull(offsets[109]),
-    hideDiscordRpcInIncognito: reader.readBoolOrNull(offsets[110]),
-    hideItems: reader.readStringList(offsets[111]),
-    hideNotificationContent: reader.readBoolOrNull(offsets[112]),
-    hwdecMode: reader.readStringOrNull(offsets[113]),
+    doHEnabled: reader.readBoolOrNull(offsets[80]),
+    doHProviderId: reader.readLongOrNull(offsets[81]),
+    doublePageAuto: reader.readBoolOrNull(offsets[82]),
+    doublePageSingleFirstPage: reader.readBoolOrNull(offsets[83]),
+    doubleTapAnimationSpeed: reader.readLongOrNull(offsets[84]),
+    downloadAheadWhileReading: reader.readLongOrNull(offsets[86]),
+    downloadAheadWhileWatching: reader.readLongOrNull(offsets[87]),
+    downloadAtHoursOnly: reader.readBoolOrNull(offsets[88]),
+    downloadDelaySeconds: reader.readLongOrNull(offsets[89]),
+    downloadHoursFrom: reader.readLongOrNull(offsets[90]),
+    downloadHoursTo: reader.readLongOrNull(offsets[91]),
+    downloadLocation: reader.readStringOrNull(offsets[92]),
+    downloadNewChapters: reader.readBoolOrNull(offsets[93]),
+    downloadNewChaptersCategories: reader.readLongList(offsets[94]),
+    downloadNewChaptersExcludedCategories: reader.readLongList(offsets[95]),
+    downloadOnlyOnWifi: reader.readBoolOrNull(offsets[96]),
+    downloadQueueOrder: reader.readLongList(offsets[97]),
+    downloadRoomGb: reader.readLongOrNull(offsets[99]),
+    downloadVideoQuality: reader.readLongOrNull(offsets[100]),
+    downloadedOnlyMode: reader.readBoolOrNull(offsets[101]),
+    dualPageInvert: reader.readBoolOrNull(offsets[102]),
+    dualPageRotateToFit: reader.readBoolOrNull(offsets[103]),
+    dualPageRotateToFitInvert: reader.readBoolOrNull(offsets[104]),
+    earlierDownloadLocations: reader.readStringList(offsets[105]),
+    enableAniSkip: reader.readBoolOrNull(offsets[106]),
+    enableAudioPitchCorrection: reader.readBoolOrNull(offsets[107]),
+    enableAutoSkip: reader.readBoolOrNull(offsets[108]),
+    enableCustomColorFilter: reader.readBoolOrNull(offsets[109]),
+    enableDiscordRpc: reader.readBoolOrNull(offsets[110]),
+    enableGpuNext: reader.readBoolOrNull(offsets[111]),
+    enableHardwareAcceleration: reader.readBoolOrNull(offsets[112]),
+    enableLogs: reader.readBoolOrNull(offsets[113]),
+    extensionServerPath: reader.readStringOrNull(offsets[114]),
+    externalBrowser: reader.readStringOrNull(offsets[115]),
+    flashColor: reader.readLongOrNull(offsets[117]),
+    flashDuration: reader.readLongOrNull(offsets[118]),
+    flashInterval: reader.readLongOrNull(offsets[119]),
+    flashOnPageChange: reader.readBoolOrNull(offsets[120]),
+    flexColorSchemeBlendLevel: reader.readDoubleOrNull(offsets[121]),
+    flexSchemeColorIndex: reader.readLongOrNull(offsets[122]),
+    followSystemTheme: reader.readBoolOrNull(offsets[123]),
+    forceLandscapePlayer: reader.readBoolOrNull(offsets[124]),
+    fullScreenPlayer: reader.readBoolOrNull(offsets[125]),
+    fullScreenReader: reader.readBoolOrNull(offsets[126]),
+    grayscale: reader.readBoolOrNull(offsets[127]),
+    hideDiscordRpcInIncognito: reader.readBoolOrNull(offsets[128]),
+    hideItems: reader.readStringList(offsets[129]),
+    hideNotificationContent: reader.readBoolOrNull(offsets[130]),
+    historyFilters: reader.readStringOrNull(offsets[131]),
+    hwdecMode: reader.readStringOrNull(offsets[132]),
     id: id,
-    incognitoMode: reader.readBoolOrNull(offsets[114]),
-    invertColors: reader.readBoolOrNull(offsets[115]),
-    jrePath: reader.readStringOrNull(offsets[116]),
-    keepScreenOnReader: reader.readBoolOrNull(offsets[117]),
-    keyboardShortcuts: reader.readStringList(offsets[118]),
-    landscapeZoom: reader.readBoolOrNull(offsets[119]),
-    lastAutoLibraryUpdate: reader.readLongOrNull(offsets[120]),
-    lastTrackerLibraryLocation: reader.readStringOrNull(offsets[121]),
-    libraryDownloadedChapters: reader.readBoolOrNull(offsets[122]),
-    libraryFilterAnimeBookMarkedType: reader.readLongOrNull(offsets[123]),
-    libraryFilterAnimeCompletedType: reader.readLongOrNull(offsets[124]),
-    libraryFilterAnimeDownloadType: reader.readLongOrNull(offsets[125]),
-    libraryFilterAnimeSourceIds: reader.readStringList(offsets[126]),
-    libraryFilterAnimeStartedType: reader.readLongOrNull(offsets[127]),
-    libraryFilterAnimeTrackingType: reader.readLongOrNull(offsets[128]),
-    libraryFilterAnimeUnreadType: reader.readLongOrNull(offsets[129]),
-    libraryFilterMangasBookMarkedType: reader.readLongOrNull(offsets[130]),
-    libraryFilterMangasCompletedType: reader.readLongOrNull(offsets[131]),
-    libraryFilterMangasDownloadType: reader.readLongOrNull(offsets[132]),
-    libraryFilterMangasSourceIds: reader.readStringList(offsets[133]),
-    libraryFilterMangasStartedType: reader.readLongOrNull(offsets[134]),
-    libraryFilterMangasTrackingType: reader.readLongOrNull(offsets[135]),
-    libraryFilterMangasUnreadType: reader.readLongOrNull(offsets[136]),
-    libraryFilterNovelBookMarkedType: reader.readLongOrNull(offsets[137]),
-    libraryFilterNovelCompletedType: reader.readLongOrNull(offsets[138]),
-    libraryFilterNovelDownloadType: reader.readLongOrNull(offsets[139]),
-    libraryFilterNovelSourceIds: reader.readStringList(offsets[140]),
-    libraryFilterNovelStartedType: reader.readLongOrNull(offsets[141]),
-    libraryFilterNovelTrackingType: reader.readLongOrNull(offsets[142]),
-    libraryFilterNovelUnreadType: reader.readLongOrNull(offsets[143]),
-    libraryLastCategoryIdAnime: reader.readLongOrNull(offsets[144]),
-    libraryLastCategoryIdMangas: reader.readLongOrNull(offsets[145]),
-    libraryLastCategoryIdNovel: reader.readLongOrNull(offsets[146]),
-    libraryLocalSource: reader.readBoolOrNull(offsets[147]),
-    libraryShowCategoryTabs: reader.readBoolOrNull(offsets[148]),
-    libraryShowContinueReadingButton: reader.readBoolOrNull(offsets[149]),
-    libraryShowLanguage: reader.readBoolOrNull(offsets[150]),
-    libraryShowNumbersOfItems: reader.readBoolOrNull(offsets[151]),
-    libraryUpdateSkipCompleted: reader.readBoolOrNull(offsets[152]),
-    libraryUpdateSkipNotStarted: reader.readBoolOrNull(offsets[153]),
-    libraryUpdateSkipUnread: reader.readBoolOrNull(offsets[154]),
-    localFolders: reader.readStringList(offsets[155]),
+    incognitoMode: reader.readBoolOrNull(offsets[133]),
+    invertColors: reader.readBoolOrNull(offsets[134]),
+    jrePath: reader.readStringOrNull(offsets[135]),
+    keepAudioInBackground: reader.readBoolOrNull(offsets[136]),
+    keepScreenOnReader: reader.readBoolOrNull(offsets[137]),
+    keepScreenOnWhileDownloading: reader.readBoolOrNull(offsets[138]),
+    keyboardShortcuts: reader.readStringList(offsets[139]),
+    landscapeZoom: reader.readBoolOrNull(offsets[140]),
+    lastAutoLibraryUpdate: reader.readLongOrNull(offsets[141]),
+    lastTrackerLibraryLocation: reader.readStringOrNull(offsets[142]),
+    libraryCheckedAt: reader.readLongList(offsets[144]),
+    libraryDownloadedChapters: reader.readBoolOrNull(offsets[145]),
+    libraryFilterAnimeBookMarkedType: reader.readLongOrNull(offsets[146]),
+    libraryFilterAnimeCompletedType: reader.readLongOrNull(offsets[147]),
+    libraryFilterAnimeDownloadType: reader.readLongOrNull(offsets[148]),
+    libraryFilterAnimeSourceIds: reader.readStringList(offsets[149]),
+    libraryFilterAnimeStartedType: reader.readLongOrNull(offsets[150]),
+    libraryFilterAnimeTrackingType: reader.readLongOrNull(offsets[151]),
+    libraryFilterAnimeUnreadType: reader.readLongOrNull(offsets[152]),
+    libraryFilterMangasBookMarkedType: reader.readLongOrNull(offsets[153]),
+    libraryFilterMangasCompletedType: reader.readLongOrNull(offsets[154]),
+    libraryFilterMangasDownloadType: reader.readLongOrNull(offsets[155]),
+    libraryFilterMangasSourceIds: reader.readStringList(offsets[156]),
+    libraryFilterMangasStartedType: reader.readLongOrNull(offsets[157]),
+    libraryFilterMangasTrackingType: reader.readLongOrNull(offsets[158]),
+    libraryFilterMangasUnreadType: reader.readLongOrNull(offsets[159]),
+    libraryFilterNovelBookMarkedType: reader.readLongOrNull(offsets[160]),
+    libraryFilterNovelCompletedType: reader.readLongOrNull(offsets[161]),
+    libraryFilterNovelDownloadType: reader.readLongOrNull(offsets[162]),
+    libraryFilterNovelFinishedType: reader.readLongOrNull(offsets[163]),
+    libraryFilterNovelSourceIds: reader.readStringList(offsets[164]),
+    libraryFilterNovelStartedType: reader.readLongOrNull(offsets[165]),
+    libraryFilterNovelTrackingType: reader.readLongOrNull(offsets[166]),
+    libraryFilterNovelUnreadType: reader.readLongOrNull(offsets[167]),
+    libraryLastCategoryIdAnime: reader.readLongOrNull(offsets[168]),
+    libraryLastCategoryIdMangas: reader.readLongOrNull(offsets[169]),
+    libraryLastCategoryIdNovel: reader.readLongOrNull(offsets[170]),
+    libraryLocalSource: reader.readBoolOrNull(offsets[171]),
+    libraryShowCategoryTabs: reader.readBoolOrNull(offsets[172]),
+    libraryShowContinueReadingButton: reader.readBoolOrNull(offsets[173]),
+    libraryShowLanguage: reader.readBoolOrNull(offsets[174]),
+    libraryShowNumbersOfItems: reader.readBoolOrNull(offsets[175]),
+    libraryUpdateSkipEnded: reader.readBoolOrNull(offsets[176]),
+    libraryUpdateSkipNotStarted: reader.readBoolOrNull(offsets[177]),
+    libraryUpdateSkipUnread: reader.readBoolOrNull(offsets[178]),
+    longStripTitles: reader.readLongList(offsets[180]),
     mangaExtensionsRepo: reader.readObjectList<Repo>(
-      offsets[157],
+      offsets[182],
       RepoSchema.deserialize,
       allOffsets,
       Repo(),
     ),
-    mangaGridSize: reader.readLongOrNull(offsets[158]),
+    mangaGridSize: reader.readLongOrNull(offsets[183]),
     mangaHomeDisplayType:
         _SettingsmangaHomeDisplayTypeValueEnumMap[reader.readByteOrNull(
-          offsets[159],
+          offsets[184],
         )] ??
         DisplayType.comfortableGrid,
-    markEpisodeAsSeenType: reader.readLongOrNull(offsets[160]),
-    mergeLibraryNavMobile: reader.readBoolOrNull(offsets[161]),
+    markEpisodeAsSeenType: reader.readLongOrNull(offsets[186]),
+    missingSourcesPutOff: reader.readBoolOrNull(offsets[187]),
+    mobileDataHeight: reader.readLongOrNull(offsets[188]),
+    mutedNotificationTitles: reader.readLongList(offsets[189]),
     namedLocalFolders: reader.readObjectList<LocalFolder>(
-      offsets[162],
+      offsets[190],
       LocalFolderSchema.deserialize,
       allOffsets,
       LocalFolder(),
     ),
-    navigateToPan: reader.readBoolOrNull(offsets[163]),
-    navigationOrder: reader.readStringList(offsets[164]),
+    navigateToPan: reader.readBoolOrNull(offsets[191]),
+    navigationOrder: reader.readStringList(offsets[192]),
+    newChapterNotificationsOffered: reader.readBoolOrNull(offsets[193]),
+    notifyNewChapters: reader.readBoolOrNull(offsets[194]),
+    novelDisplayChosen: reader.readBoolOrNull(offsets[195]),
     novelDisplayType:
         _SettingsnovelDisplayTypeValueEnumMap[reader.readByteOrNull(
-          offsets[165],
+          offsets[196],
         )] ??
-        DisplayType.comfortableGrid,
+        DisplayType.compactGrid,
+    novelDoublePageAuto: reader.readBoolOrNull(offsets[197]),
     novelExtensionsRepo: reader.readObjectList<Repo>(
-      offsets[166],
+      offsets[198],
       RepoSchema.deserialize,
       allOffsets,
       Repo(),
     ),
-    novelFontFamily: reader.readStringOrNull(offsets[167]),
-    novelFontSize: reader.readLongOrNull(offsets[168]),
-    novelLibraryDownloadedChapters: reader.readBoolOrNull(offsets[170]),
-    novelLibraryLocalSource: reader.readBoolOrNull(offsets[171]),
-    novelLibraryShowCategoryTabs: reader.readBoolOrNull(offsets[172]),
-    novelLibraryShowContinueReadingButton: reader.readBoolOrNull(offsets[173]),
-    novelLibraryShowLanguage: reader.readBoolOrNull(offsets[174]),
-    novelLibraryShowNumbersOfItems: reader.readBoolOrNull(offsets[175]),
-    novelReaderLineHeight: reader.readDoubleOrNull(offsets[176]),
-    novelReaderPadding: reader.readLongOrNull(offsets[177]),
-    novelReaderTextColor: reader.readStringOrNull(offsets[178]),
-    novelReaderTheme: reader.readStringOrNull(offsets[179]),
-    novelRemoveExtraParagraphSpacing: reader.readBoolOrNull(offsets[180]),
-    novelShowScrollPercentage: reader.readBoolOrNull(offsets[181]),
-    novelTapToScroll: reader.readBoolOrNull(offsets[182]),
+    novelFontFamily: reader.readStringOrNull(offsets[199]),
+    novelFontSize: reader.readLongOrNull(offsets[200]),
+    novelGridSize: reader.readLongOrNull(offsets[201]),
+    novelLibraryDownloadedChapters: reader.readBoolOrNull(offsets[202]),
+    novelLibraryLocalSource: reader.readBoolOrNull(offsets[203]),
+    novelLibraryShowCategoryTabs: reader.readBoolOrNull(offsets[204]),
+    novelLibraryShowContinueReadingButton: reader.readBoolOrNull(offsets[205]),
+    novelLibraryShowLanguage: reader.readBoolOrNull(offsets[206]),
+    novelLibraryShowNumbersOfItems: reader.readBoolOrNull(offsets[207]),
+    novelPagedByDefault: reader.readBoolOrNull(offsets[208]),
+    novelReaderLineHeight: reader.readDoubleOrNull(offsets[209]),
+    novelReaderPadding: reader.readLongOrNull(offsets[210]),
+    novelReaderTextColor: reader.readStringOrNull(offsets[211]),
+    novelReaderTheme: reader.readStringOrNull(offsets[212]),
+    novelRemoveExtraParagraphSpacing: reader.readBoolOrNull(offsets[213]),
+    novelShowScrollPercentage: reader.readBoolOrNull(offsets[214]),
+    novelTapToScroll: reader.readBoolOrNull(offsets[215]),
     novelTextAlign:
         _SettingsnovelTextAlignValueEnumMap[reader.readByteOrNull(
-          offsets[183],
+          offsets[216],
         )] ??
         NovelTextAlign.left,
-    onboardingCompleted: reader.readBoolOrNull(offsets[184]),
-    onlyIncludePinnedSources: reader.readBoolOrNull(offsets[185]),
-    pagePreloadAmount: reader.readLongOrNull(offsets[186]),
+    onboardingCompleted: reader.readBoolOrNull(offsets[217]),
+    onlyIncludePinnedSources: reader.readBoolOrNull(offsets[218]),
+    pagePreloadAmount: reader.readLongOrNull(offsets[219]),
     personalPageModeList: reader.readObjectList<PersonalPageMode>(
-      offsets[187],
+      offsets[220],
       PersonalPageModeSchema.deserialize,
       allOffsets,
       PersonalPageMode(),
     ),
     personalReaderModeList: reader.readObjectList<PersonalReaderMode>(
-      offsets[188],
+      offsets[221],
       PersonalReaderModeSchema.deserialize,
       allOffsets,
       PersonalReaderMode(),
     ),
-    playerBrightness: reader.readDoubleOrNull(offsets[189]),
-    playerGestureHintSeen: reader.readBoolOrNull(offsets[190]),
+    pipOnLeave: reader.readBoolOrNull(offsets[222]),
+    playerBrightness: reader.readDoubleOrNull(offsets[223]),
+    playerGestureHintSeen: reader.readBoolOrNull(offsets[224]),
     playerSubtitleSettings: reader.readObjectOrNull<PlayerSubtitleSettings>(
-      offsets[191],
+      offsets[225],
       PlayerSubtitleSettingsSchema.deserialize,
       allOffsets,
     ),
-    playerVideoFilters: reader.readLongList(offsets[192]),
-    playerVideoFit: reader.readStringOrNull(offsets[193]),
-    playerVolume: reader.readDoubleOrNull(offsets[194]),
-    pureBlackDarkMode: reader.readBoolOrNull(offsets[195]),
-    readerBrightness: reader.readDoubleOrNull(offsets[196]),
-    readerContrast: reader.readDoubleOrNull(offsets[197]),
-    readerHideThreshold: reader.readLongOrNull(offsets[198]),
-    readerNavigationLayout: reader.readLongOrNull(offsets[199]),
-    readerOrientation: reader.readLongOrNull(offsets[200]),
-    readerSaturation: reader.readDoubleOrNull(offsets[201]),
-    readerScreenBrightness: reader.readLongOrNull(offsets[202]),
-    relativeTimesTamps: reader.readLongOrNull(offsets[203]),
-    rememberPlayerBrightness: reader.readBoolOrNull(offsets[204]),
-    rememberPlayerVolume: reader.readBoolOrNull(offsets[205]),
-    rpcShowCoverImage: reader.readBoolOrNull(offsets[206]),
-    rpcShowReadingWatchingProgress: reader.readBoolOrNull(offsets[207]),
-    rpcShowTitle: reader.readBoolOrNull(offsets[208]),
-    saveAsCBZArchive: reader.readBoolOrNull(offsets[209]),
+    playerVideoFilters: reader.readLongList(offsets[226]),
+    playerVideoFit: reader.readStringOrNull(offsets[227]),
+    playerVolume: reader.readDoubleOrNull(offsets[228]),
+    pureBlackDarkMode: reader.readBoolOrNull(offsets[229]),
+    readerBrightness: reader.readDoubleOrNull(offsets[230]),
+    readerContrast: reader.readDoubleOrNull(offsets[231]),
+    readerHideThreshold: reader.readLongOrNull(offsets[232]),
+    readerLockExplained: reader.readBoolOrNull(offsets[233]),
+    readerNavigationLayout: reader.readLongOrNull(offsets[234]),
+    readerOrientation: reader.readLongOrNull(offsets[235]),
+    readerSaturation: reader.readDoubleOrNull(offsets[236]),
+    readerScreenBrightness: reader.readLongOrNull(offsets[237]),
+    relativeTimesTamps: reader.readLongOrNull(offsets[238]),
+    rememberPlayerBrightness: reader.readBoolOrNull(offsets[239]),
+    rememberPlayerVolume: reader.readBoolOrNull(offsets[240]),
+    removedLocalFolders: reader.readStringList(offsets[241]),
+    rpcShowCoverImage: reader.readBoolOrNull(offsets[242]),
+    rpcShowReadingWatchingProgress: reader.readBoolOrNull(offsets[243]),
+    rpcShowTitle: reader.readBoolOrNull(offsets[244]),
+    saveAsCBZArchive: reader.readBoolOrNull(offsets[245]),
     savedSearchesList: reader.readObjectList<SavedSearch>(
-      offsets[210],
+      offsets[246],
       SavedSearchSchema.deserialize,
       allOffsets,
       SavedSearch(),
     ),
     scaleType:
-        _SettingsscaleTypeValueEnumMap[reader.readByteOrNull(offsets[211])] ??
+        _SettingsscaleTypeValueEnumMap[reader.readByteOrNull(offsets[247])] ??
         ScaleType.fitScreen,
-    secureScreen: reader.readLongOrNull(offsets[212]),
-    showActiveFilterChips: reader.readBoolOrNull(offsets[213]),
-    showContinueShelf: reader.readBoolOrNull(offsets[214]),
-    showNSFW: reader.readBoolOrNull(offsets[215]),
-    showNavDoubleTapTooltip: reader.readBoolOrNull(offsets[216]),
-    showNavigationOverlayOnStart: reader.readBoolOrNull(offsets[217]),
-    showPageGaps: reader.readBoolOrNull(offsets[218]),
-    showPagesNumber: reader.readBoolOrNull(offsets[219]),
-    showSourceBadge: reader.readBoolOrNull(offsets[220]),
-    showUpdatesBadge: reader.readBoolOrNull(offsets[221]),
-    skipDuplicateChapters: reader.readBoolOrNull(offsets[222]),
-    skipFilteredChapters: reader.readBoolOrNull(offsets[223]),
-    skipReadChapters: reader.readBoolOrNull(offsets[224]),
+    scrubPictures: reader.readBoolOrNull(offsets[248]),
+    secureScreen: reader.readLongOrNull(offsets[249]),
+    sheetTabs: reader.readLongList(offsets[251]),
+    showActiveFilterChips: reader.readBoolOrNull(offsets[252]),
+    showContinueShelf: reader.readBoolOrNull(offsets[253]),
+    showNSFW: reader.readBoolOrNull(offsets[254]),
+    showNavDoubleTapTooltip: reader.readBoolOrNull(offsets[255]),
+    showNavigationOverlayOnStart: reader.readBoolOrNull(offsets[256]),
+    showPageGaps: reader.readBoolOrNull(offsets[257]),
+    showPagesNumber: reader.readBoolOrNull(offsets[258]),
+    showSourceBadge: reader.readBoolOrNull(offsets[259]),
+    showUpdatesBadge: reader.readBoolOrNull(offsets[260]),
+    skipDuplicateChapters: reader.readBoolOrNull(offsets[261]),
+    skipFilteredChapters: reader.readBoolOrNull(offsets[262]),
+    skipReadChapters: reader.readBoolOrNull(offsets[263]),
+    skipStreamAds: reader.readBoolOrNull(offsets[264]),
+    sleepMinutes: reader.readLongOrNull(offsets[267]),
     sortChapterList: reader.readObjectList<SortChapter>(
-      offsets[225],
+      offsets[268],
       SortChapterSchema.deserialize,
       allOffsets,
       SortChapter(),
     ),
     sortLibraryAnime: reader.readObjectOrNull<SortLibraryManga>(
-      offsets[226],
+      offsets[269],
       SortLibraryMangaSchema.deserialize,
       allOffsets,
     ),
     sortLibraryManga: reader.readObjectOrNull<SortLibraryManga>(
-      offsets[227],
+      offsets[270],
       SortLibraryMangaSchema.deserialize,
       allOffsets,
     ),
     sortLibraryNovel: reader.readObjectOrNull<SortLibraryManga>(
-      offsets[228],
+      offsets[271],
       SortLibraryMangaSchema.deserialize,
       allOffsets,
     ),
-    splitTallImages: reader.readBoolOrNull(offsets[229]),
-    splitWidePages: reader.readBoolOrNull(offsets[230]),
-    startDatebackup: reader.readLongOrNull(offsets[231]),
-    subtitlesOnByDefault: reader.readBoolOrNull(offsets[232]),
-    tappingInversion: reader.readLongOrNull(offsets[233]),
-    themeIsDark: reader.readBoolOrNull(offsets[234]),
-    tintSurfacesWithPalette: reader.readBoolOrNull(offsets[235]),
-    ttsLanguage: reader.readStringOrNull(offsets[236]),
-    ttsPitch: reader.readDoubleOrNull(offsets[237]),
-    ttsSpeechRate: reader.readDoubleOrNull(offsets[238]),
-    ttsVoice: reader.readStringOrNull(offsets[239]),
-    tvAnimeOnlyOverride: reader.readBoolOrNull(offsets[240]),
-    tvHomeGenreRows: reader.readBoolOrNull(offsets[241]),
-    tvHomeStyle: reader.readBoolOrNull(offsets[242]),
-    tvPlayerStyle: reader.readBoolOrNull(offsets[243]),
+    sourceCheckReport: reader.readStringOrNull(offsets[272]),
+    speedFastest: reader.readDoubleOrNull(offsets[273]),
+    speedSlowest: reader.readDoubleOrNull(offsets[274]),
+    speedStep: reader.readDoubleOrNull(offsets[275]),
+    splitTallImages: reader.readBoolOrNull(offsets[276]),
+    splitWidePages: reader.readBoolOrNull(offsets[277]),
+    startDatebackup: reader.readLongOrNull(offsets[278]),
+    streamStats: reader.readBoolOrNull(offsets[279]),
+    subtitleSearch: reader.readStringOrNull(offsets[280]),
+    subtitlesOnByDefault: reader.readBoolOrNull(offsets[281]),
+    tabBarStyle: reader.readStringOrNull(offsets[282]),
+    tappingInversion: reader.readLongOrNull(offsets[283]),
+    themeIsDark: reader.readBoolOrNull(offsets[284]),
+    themeSeedColor: reader.readLongOrNull(offsets[285]),
+    tintSurfacesWithPalette: reader.readBoolOrNull(offsets[286]),
+    ttsLanguage: reader.readStringOrNull(offsets[287]),
+    ttsPitch: reader.readDoubleOrNull(offsets[288]),
+    ttsReadOn: reader.readBoolOrNull(offsets[289]),
+    ttsSpeechRate: reader.readDoubleOrNull(offsets[290]),
+    tvAnimeOnlyOverride: reader.readBoolOrNull(offsets[291]),
+    tvHomeGenreRows: reader.readBoolOrNull(offsets[292]),
+    tvHomeStyle: reader.readBoolOrNull(offsets[293]),
+    tvPlayerStyle: reader.readBoolOrNull(offsets[294]),
     updateErrorsList: reader.readObjectList<UpdateError>(
-      offsets[244],
+      offsets[295],
       UpdateErrorSchema.deserialize,
       allOffsets,
       UpdateError(),
     ),
-    updateProgressAfterReading: reader.readBoolOrNull(offsets[245]),
-    updatedAt: reader.readLongOrNull(offsets[246]),
-    updatesLastSeenAt: reader.readLongOrNull(offsets[247]),
-    useFloatingNavigationBar: reader.readBoolOrNull(offsets[248]),
-    useLibass: reader.readBoolOrNull(offsets[249]),
-    useMpvConfig: reader.readBoolOrNull(offsets[250]),
-    usePageTapZones: reader.readBoolOrNull(offsets[251]),
-    useYUV420P: reader.readBoolOrNull(offsets[252]),
-    userAgent: reader.readStringOrNull(offsets[253]),
-    volumeBoostCap: reader.readLongOrNull(offsets[254]),
-    volumeKeysInverted: reader.readBoolOrNull(offsets[255]),
-    volumeKeysPaging: reader.readBoolOrNull(offsets[256]),
-    warnMissingChapters: reader.readBoolOrNull(offsets[257]),
-    webtoonDisableZoomOut: reader.readBoolOrNull(offsets[258]),
-    webtoonDoubleTapZoomEnabled: reader.readBoolOrNull(offsets[259]),
-    webtoonSidePadding: reader.readLongOrNull(offsets[260]),
-    zoomStartPosition: reader.readLongOrNull(offsets[261]),
+    updateProgressAfterReading: reader.readBoolOrNull(offsets[296]),
+    updatedAt: reader.readLongOrNull(offsets[297]),
+    updatesFilters: reader.readStringOrNull(offsets[298]),
+    updatesLastSeenAt: reader.readLongOrNull(offsets[299]),
+    useFloatingNavigationBar: reader.readBoolOrNull(offsets[300]),
+    useLibass: reader.readBoolOrNull(offsets[301]),
+    useMpvConfig: reader.readBoolOrNull(offsets[302]),
+    usePageTapZones: reader.readBoolOrNull(offsets[303]),
+    useThemeSeedColor: reader.readBoolOrNull(offsets[304]),
+    useYUV420P: reader.readBoolOrNull(offsets[305]),
+    userAgent: reader.readStringOrNull(offsets[306]),
+    volumeBoostCap: reader.readLongOrNull(offsets[307]),
+    volumeKeysInverted: reader.readBoolOrNull(offsets[308]),
+    volumeKeysPaging: reader.readBoolOrNull(offsets[309]),
+    warnMissingChapters: reader.readBoolOrNull(offsets[310]),
+    webEpisodeInfo: reader.readBoolOrNull(offsets[311]),
+    webtoonDisableZoomOut: reader.readBoolOrNull(offsets[312]),
+    webtoonDoubleTapZoomEnabled: reader.readBoolOrNull(offsets[313]),
+    webtoonSidePadding: reader.readLongOrNull(offsets[314]),
+    zoomStartPosition: reader.readLongOrNull(offsets[315]),
   );
+  object.barButtons = reader.readStringOrNull(offsets[36]);
+  object.barNames = reader.readBoolOrNull(offsets[37]);
+  object.bookReaderOptions = reader.readStringOrNull(offsets[39]);
+  object.booksFolderName = reader.readStringOrNull(offsets[40]);
   object.chapterFilterBookmarkedList = reader
       .readObjectList<ChapterFilterBookmarked>(
-        offsets[39],
+        offsets[44],
         ChapterFilterBookmarkedSchema.deserialize,
         allOffsets,
         ChapterFilterBookmarked(),
       );
   object.chapterFilterUnreadList = reader.readObjectList<ChapterFilterUnread>(
-    offsets[41],
+    offsets[46],
     ChapterFilterUnreadSchema.deserialize,
     allOffsets,
     ChapterFilterUnread(),
   );
+  object.danmakuOptions = reader.readStringOrNull(offsets[59]);
   object.defaultSubtitleLang = reader.readObjectOrNull<L10nLocale>(
-    offsets[62],
+    offsets[74],
     L10nLocaleSchema.deserialize,
     allOffsets,
   );
+  object.doubleTapPanels = reader.readBoolOrNull(offsets[85]);
+  object.downloadQueuePaused = reader.readBoolOrNull(offsets[98]);
   object.filterScanlatorList = reader.readObjectList<FilterScanlator>(
-    offsets[97],
+    offsets[116],
     FilterScanlatorSchema.deserialize,
     allOffsets,
     FilterScanlator(),
   );
+  object.learningOptions = reader.readStringOrNull(offsets[143]);
   object.locale = reader.readObjectOrNull<L10nLocale>(
-    offsets[156],
+    offsets[179],
     L10nLocaleSchema.deserialize,
     allOffsets,
   );
-  object.novelGridSize = reader.readLongOrNull(offsets[169]);
+  object.lookupOptions = reader.readStringOrNull(offsets[181]);
+  object.markCopiesRead = reader.readBoolOrNull(offsets[185]);
+  object.sharpenPages = reader.readLongOrNull(offsets[250]);
+  object.skippedAppVersion = reader.readStringOrNull(offsets[265]);
+  object.skippedAppVersionAt = reader.readLongOrNull(offsets[266]);
   return object;
 }
 
@@ -2882,11 +3357,7 @@ P _settingsDeserializeProp<P>(
 ) {
   switch (propertyId) {
     case 0:
-      return (reader.readObjectOrNull<AlgorithmWeights>(
-        offset,
-        AlgorithmWeightsSchema.deserialize,
-        allOffsets,
-      )) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 1:
       return (reader.readBoolOrNull(offset)) as P;
     case 2:
@@ -2931,21 +3402,21 @@ P _settingsDeserializeProp<P>(
     case 17:
       return (reader.readDoubleOrNull(offset)) as P;
     case 18:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 19:
       return (_SettingsaudioChannelsValueEnumMap[reader.readByteOrNull(
                 offset,
               )] ??
               AudioChannel.autoSafe)
           as P;
-    case 20:
+    case 19:
       return (reader.readLongOrNull(offset)) as P;
+    case 20:
+      return (reader.readStringOrNull(offset)) as P;
     case 21:
       return (reader.readStringOrNull(offset)) as P;
     case 22:
-      return (reader.readStringOrNull(offset)) as P;
-    case 23:
       return (reader.readBoolOrNull(offset)) as P;
+    case 23:
+      return (reader.readLongOrNull(offset)) as P;
     case 24:
       return (reader.readLongOrNull(offset)) as P;
     case 25:
@@ -2955,21 +3426,21 @@ P _settingsDeserializeProp<P>(
     case 27:
       return (reader.readBoolOrNull(offset)) as P;
     case 28:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 29:
       return (reader.readObjectList<AutoScrollPages>(
         offset,
         AutoScrollPagesSchema.deserialize,
         allOffsets,
         AutoScrollPages(),
       )) as P;
-    case 29:
-      return (reader.readBoolOrNull(offset)) as P;
     case 30:
       return (reader.readBoolOrNull(offset)) as P;
     case 31:
       return (_SettingsbackgroundColorValueEnumMap[reader.readByteOrNull(
                 offset,
               )] ??
-              BackgroundColor.black)
+              BackgroundColor.automatic)
           as P;
     case 32:
       return (reader.readLongOrNull(offset)) as P;
@@ -2978,189 +3449,193 @@ P _settingsDeserializeProp<P>(
     case 34:
       return (reader.readLongOrNull(offset)) as P;
     case 35:
-      return (reader.readLongList(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 36:
       return (reader.readStringOrNull(offset)) as P;
     case 37:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 38:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 39:
+      return (reader.readStringOrNull(offset)) as P;
+    case 40:
+      return (reader.readStringOrNull(offset)) as P;
+    case 41:
+      return (reader.readLongOrNull(offset)) as P;
+    case 42:
+      return (reader.readStringOrNull(offset)) as P;
+    case 43:
+      return (reader.readStringList(offset)) as P;
+    case 44:
       return (reader.readObjectList<ChapterFilterBookmarked>(
         offset,
         ChapterFilterBookmarkedSchema.deserialize,
         allOffsets,
         ChapterFilterBookmarked(),
       )) as P;
-    case 40:
+    case 45:
       return (reader.readObjectList<ChapterFilterDownloaded>(
         offset,
         ChapterFilterDownloadedSchema.deserialize,
         allOffsets,
         ChapterFilterDownloaded(),
       )) as P;
-    case 41:
+    case 46:
       return (reader.readObjectList<ChapterFilterUnread>(
         offset,
         ChapterFilterUnreadSchema.deserialize,
         allOffsets,
         ChapterFilterUnread(),
       )) as P;
-    case 42:
-      return (reader.readLongList(offset)) as P;
-    case 43:
-      return (reader.readObjectList<ChapterPageIndex>(
-        offset,
-        ChapterPageIndexSchema.deserialize,
-        allOffsets,
-        ChapterPageIndex(),
-      )) as P;
-    case 44:
-      return (reader.readLongOrNull(offset)) as P;
-    case 45:
-      return (reader.readLongOrNull(offset)) as P;
-    case 46:
-      return (reader.readBoolOrNull(offset)) as P;
     case 47:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongList(offset)) as P;
     case 48:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 49:
+      return (reader.readLongOrNull(offset)) as P;
+    case 50:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 51:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 52:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 53:
       return (_SettingscolorFilterBlendModeValueEnumMap[reader.readByteOrNull(
                 offset,
               )] ??
               ColorFilterBlendMode.none)
           as P;
-    case 50:
+    case 54:
       return (reader.readLongOrNull(offset)) as P;
-    case 51:
+    case 55:
       return (reader.readObjectList<MCookie>(
         offset,
         MCookieSchema.deserialize,
         allOffsets,
         MCookie(),
       )) as P;
-    case 52:
+    case 56:
       return (reader.readBoolOrNull(offset)) as P;
-    case 53:
+    case 57:
       return (reader.readObjectOrNull<CustomColorFilter>(
         offset,
         CustomColorFilterSchema.deserialize,
         allOffsets,
       )) as P;
-    case 54:
+    case 58:
       return (reader.readStringOrNull(offset)) as P;
-    case 55:
+    case 59:
       return (reader.readStringOrNull(offset)) as P;
-    case 56:
+    case 60:
       return (reader.readStringOrNull(offset)) as P;
-    case 57:
+    case 61:
       return (_SettingsdebandingTypeValueEnumMap[reader.readByteOrNull(
                 offset,
               )] ??
               DebandingType.none)
           as P;
-    case 58:
+    case 62:
       return (reader.readLongOrNull(offset)) as P;
-    case 59:
+    case 63:
+      return (reader.readObjectOrNull<SortChapter>(
+        offset,
+        SortChapterSchema.deserialize,
+        allOffsets,
+      )) as P;
+    case 64:
+      return (reader.readLongOrNull(offset)) as P;
+    case 65:
+      return (reader.readLongOrNull(offset)) as P;
+    case 66:
+      return (reader.readObjectOrNull<SortChapter>(
+        offset,
+        SortChapterSchema.deserialize,
+        allOffsets,
+      )) as P;
+    case 67:
+      return (_SettingsdefaultMangaReaderModeValueEnumMap[reader.readIntOrNull(
+            offset,
+          )])
+          as P;
+    case 68:
+      return (reader.readLongOrNull(offset)) as P;
+    case 69:
+      return (reader.readObjectOrNull<SortChapter>(
+        offset,
+        SortChapterSchema.deserialize,
+        allOffsets,
+      )) as P;
+    case 70:
       return (reader.readDoubleOrNull(offset)) as P;
-    case 60:
+    case 71:
       return (_SettingsdefaultReaderModeValueEnumMap[reader.readByteOrNull(
                 offset,
               )] ??
               ReaderMode.vertical)
           as P;
-    case 61:
+    case 72:
       return (reader.readLongOrNull(offset)) as P;
-    case 62:
+    case 73:
+      return (_SettingsdefaultStripReaderModeValueEnumMap[reader.readIntOrNull(
+            offset,
+          )])
+          as P;
+    case 74:
       return (reader.readObjectOrNull<L10nLocale>(
         offset,
         L10nLocaleSchema.deserialize,
         allOffsets,
       )) as P;
-    case 63:
-      return (reader.readLongOrNull(offset)) as P;
-    case 64:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 65:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 66:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 67:
-      return (_SettingsdisableSectionTypeValueEnumMap[reader.readByteOrNull(
-                offset,
-              )] ??
-              SectionType.all)
-          as P;
-    case 68:
-      return (_SettingsdisplayTypeValueEnumMap[reader.readByteOrNull(offset)] ??
-              DisplayType.compactGrid)
-          as P;
-    case 69:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 70:
-      return (reader.readLongOrNull(offset)) as P;
-    case 71:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 72:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 73:
-      return (reader.readLongOrNull(offset)) as P;
-    case 74:
-      return (reader.readLongOrNull(offset)) as P;
     case 75:
       return (reader.readLongOrNull(offset)) as P;
     case 76:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 77:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 78:
       return (reader.readBoolOrNull(offset)) as P;
     case 79:
-      return (reader.readLongList(offset)) as P;
+      return (_SettingsdisplayTypeValueEnumMap[reader.readByteOrNull(offset)] ??
+              DisplayType.compactGrid)
+          as P;
     case 80:
-      return (reader.readLongList(offset)) as P;
-    case 81:
       return (reader.readBoolOrNull(offset)) as P;
+    case 81:
+      return (reader.readLongOrNull(offset)) as P;
     case 82:
-      return (reader.readLongList(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 83:
       return (reader.readBoolOrNull(offset)) as P;
     case 84:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 85:
       return (reader.readBoolOrNull(offset)) as P;
     case 86:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 87:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 88:
       return (reader.readBoolOrNull(offset)) as P;
     case 89:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 90:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 91:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 92:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 93:
       return (reader.readBoolOrNull(offset)) as P;
     case 94:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongList(offset)) as P;
     case 95:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readLongList(offset)) as P;
     case 96:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 97:
-      return (reader.readObjectList<FilterScanlator>(
-        offset,
-        FilterScanlatorSchema.deserialize,
-        allOffsets,
-        FilterScanlator(),
-      )) as P;
+      return (reader.readLongList(offset)) as P;
     case 98:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 99:
       return (reader.readLongOrNull(offset)) as P;
     case 100:
@@ -3168,13 +3643,13 @@ P _settingsDeserializeProp<P>(
     case 101:
       return (reader.readBoolOrNull(offset)) as P;
     case 102:
-      return (reader.readDoubleOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 103:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 104:
       return (reader.readBoolOrNull(offset)) as P;
     case 105:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readStringList(offset)) as P;
     case 106:
       return (reader.readBoolOrNull(offset)) as P;
     case 107:
@@ -3186,152 +3661,130 @@ P _settingsDeserializeProp<P>(
     case 110:
       return (reader.readBoolOrNull(offset)) as P;
     case 111:
-      return (reader.readStringList(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 112:
       return (reader.readBoolOrNull(offset)) as P;
     case 113:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 114:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 115:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 116:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readObjectList<FilterScanlator>(
+        offset,
+        FilterScanlatorSchema.deserialize,
+        allOffsets,
+        FilterScanlator(),
+      )) as P;
     case 117:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 118:
-      return (reader.readStringList(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 119:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 120:
-      return (reader.readLongOrNull(offset)) as P;
-    case 121:
-      return (reader.readStringOrNull(offset)) as P;
-    case 122:
       return (reader.readBoolOrNull(offset)) as P;
+    case 121:
+      return (reader.readDoubleOrNull(offset)) as P;
+    case 122:
+      return (reader.readLongOrNull(offset)) as P;
     case 123:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 124:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 125:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 126:
-      return (reader.readStringList(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 127:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 128:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 129:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readStringList(offset)) as P;
     case 130:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 131:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 132:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 133:
-      return (reader.readStringList(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 134:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 135:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 136:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 137:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 138:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 139:
-      return (reader.readLongOrNull(offset)) as P;
-    case 140:
       return (reader.readStringList(offset)) as P;
+    case 140:
+      return (reader.readBoolOrNull(offset)) as P;
     case 141:
       return (reader.readLongOrNull(offset)) as P;
     case 142:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 143:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 144:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readLongList(offset)) as P;
     case 145:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 146:
       return (reader.readLongOrNull(offset)) as P;
     case 147:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 148:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 149:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 150:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 151:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 152:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 153:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 154:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 155:
       return (reader.readStringList(offset)) as P;
+    case 150:
+      return (reader.readLongOrNull(offset)) as P;
+    case 151:
+      return (reader.readLongOrNull(offset)) as P;
+    case 152:
+      return (reader.readLongOrNull(offset)) as P;
+    case 153:
+      return (reader.readLongOrNull(offset)) as P;
+    case 154:
+      return (reader.readLongOrNull(offset)) as P;
+    case 155:
+      return (reader.readLongOrNull(offset)) as P;
     case 156:
-      return (reader.readObjectOrNull<L10nLocale>(
-        offset,
-        L10nLocaleSchema.deserialize,
-        allOffsets,
-      )) as P;
+      return (reader.readStringList(offset)) as P;
     case 157:
-      return (reader.readObjectList<Repo>(
-        offset,
-        RepoSchema.deserialize,
-        allOffsets,
-        Repo(),
-      )) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 158:
       return (reader.readLongOrNull(offset)) as P;
     case 159:
-      return (_SettingsmangaHomeDisplayTypeValueEnumMap[reader.readByteOrNull(
-                offset,
-              )] ??
-              DisplayType.comfortableGrid)
-          as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 160:
       return (reader.readLongOrNull(offset)) as P;
     case 161:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 162:
-      return (reader.readObjectList<LocalFolder>(
-        offset,
-        LocalFolderSchema.deserialize,
-        allOffsets,
-        LocalFolder(),
-      )) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 163:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 164:
       return (reader.readStringList(offset)) as P;
     case 165:
-      return (_SettingsnovelDisplayTypeValueEnumMap[reader.readByteOrNull(
-                offset,
-              )] ??
-              DisplayType.comfortableGrid)
-          as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 166:
-      return (reader.readObjectList<Repo>(
-        offset,
-        RepoSchema.deserialize,
-        allOffsets,
-        Repo(),
-      )) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 167:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 168:
       return (reader.readLongOrNull(offset)) as P;
     case 169:
       return (reader.readLongOrNull(offset)) as P;
     case 170:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 171:
       return (reader.readBoolOrNull(offset)) as P;
     case 172:
@@ -3343,79 +3796,88 @@ P _settingsDeserializeProp<P>(
     case 175:
       return (reader.readBoolOrNull(offset)) as P;
     case 176:
-      return (reader.readDoubleOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 177:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 178:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 179:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readObjectOrNull<L10nLocale>(
+        offset,
+        L10nLocaleSchema.deserialize,
+        allOffsets,
+      )) as P;
     case 180:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongList(offset)) as P;
     case 181:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 182:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readObjectList<Repo>(
+        offset,
+        RepoSchema.deserialize,
+        allOffsets,
+        Repo(),
+      )) as P;
     case 183:
-      return (_SettingsnovelTextAlignValueEnumMap[reader.readByteOrNull(
+      return (reader.readLongOrNull(offset)) as P;
+    case 184:
+      return (_SettingsmangaHomeDisplayTypeValueEnumMap[reader.readByteOrNull(
                 offset,
               )] ??
-              NovelTextAlign.left)
+              DisplayType.comfortableGrid)
           as P;
-    case 184:
-      return (reader.readBoolOrNull(offset)) as P;
     case 185:
       return (reader.readBoolOrNull(offset)) as P;
     case 186:
       return (reader.readLongOrNull(offset)) as P;
     case 187:
-      return (reader.readObjectList<PersonalPageMode>(
-        offset,
-        PersonalPageModeSchema.deserialize,
-        allOffsets,
-        PersonalPageMode(),
-      )) as P;
-    case 188:
-      return (reader.readObjectList<PersonalReaderMode>(
-        offset,
-        PersonalReaderModeSchema.deserialize,
-        allOffsets,
-        PersonalReaderMode(),
-      )) as P;
-    case 189:
-      return (reader.readDoubleOrNull(offset)) as P;
-    case 190:
       return (reader.readBoolOrNull(offset)) as P;
-    case 191:
-      return (reader.readObjectOrNull<PlayerSubtitleSettings>(
-        offset,
-        PlayerSubtitleSettingsSchema.deserialize,
-        allOffsets,
-      )) as P;
-    case 192:
+    case 188:
+      return (reader.readLongOrNull(offset)) as P;
+    case 189:
       return (reader.readLongList(offset)) as P;
+    case 190:
+      return (reader.readObjectList<LocalFolder>(
+        offset,
+        LocalFolderSchema.deserialize,
+        allOffsets,
+        LocalFolder(),
+      )) as P;
+    case 191:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 192:
+      return (reader.readStringList(offset)) as P;
     case 193:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 194:
-      return (reader.readDoubleOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 195:
       return (reader.readBoolOrNull(offset)) as P;
     case 196:
-      return (reader.readDoubleOrNull(offset)) as P;
+      return (_SettingsnovelDisplayTypeValueEnumMap[reader.readByteOrNull(
+                offset,
+              )] ??
+              DisplayType.compactGrid)
+          as P;
     case 197:
-      return (reader.readDoubleOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 198:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readObjectList<Repo>(
+        offset,
+        RepoSchema.deserialize,
+        allOffsets,
+        Repo(),
+      )) as P;
     case 199:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 200:
       return (reader.readLongOrNull(offset)) as P;
     case 201:
-      return (reader.readDoubleOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 202:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 203:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 204:
       return (reader.readBoolOrNull(offset)) as P;
     case 205:
@@ -3427,20 +3889,13 @@ P _settingsDeserializeProp<P>(
     case 208:
       return (reader.readBoolOrNull(offset)) as P;
     case 209:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readDoubleOrNull(offset)) as P;
     case 210:
-      return (reader.readObjectList<SavedSearch>(
-        offset,
-        SavedSearchSchema.deserialize,
-        allOffsets,
-        SavedSearch(),
-      )) as P;
-    case 211:
-      return (_SettingsscaleTypeValueEnumMap[reader.readByteOrNull(offset)] ??
-              ScaleType.fitScreen)
-          as P;
-    case 212:
       return (reader.readLongOrNull(offset)) as P;
+    case 211:
+      return (reader.readStringOrNull(offset)) as P;
+    case 212:
+      return (reader.readStringOrNull(offset)) as P;
     case 213:
       return (reader.readBoolOrNull(offset)) as P;
     case 214:
@@ -3448,105 +3903,108 @@ P _settingsDeserializeProp<P>(
     case 215:
       return (reader.readBoolOrNull(offset)) as P;
     case 216:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (_SettingsnovelTextAlignValueEnumMap[reader.readByteOrNull(
+                offset,
+              )] ??
+              NovelTextAlign.left)
+          as P;
     case 217:
       return (reader.readBoolOrNull(offset)) as P;
     case 218:
       return (reader.readBoolOrNull(offset)) as P;
     case 219:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 220:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readObjectList<PersonalPageMode>(
+        offset,
+        PersonalPageModeSchema.deserialize,
+        allOffsets,
+        PersonalPageMode(),
+      )) as P;
     case 221:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readObjectList<PersonalReaderMode>(
+        offset,
+        PersonalReaderModeSchema.deserialize,
+        allOffsets,
+        PersonalReaderMode(),
+      )) as P;
     case 222:
       return (reader.readBoolOrNull(offset)) as P;
     case 223:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readDoubleOrNull(offset)) as P;
     case 224:
       return (reader.readBoolOrNull(offset)) as P;
     case 225:
-      return (reader.readObjectList<SortChapter>(
+      return (reader.readObjectOrNull<PlayerSubtitleSettings>(
         offset,
-        SortChapterSchema.deserialize,
+        PlayerSubtitleSettingsSchema.deserialize,
         allOffsets,
-        SortChapter(),
       )) as P;
     case 226:
-      return (reader.readObjectOrNull<SortLibraryManga>(
-        offset,
-        SortLibraryMangaSchema.deserialize,
-        allOffsets,
-      )) as P;
+      return (reader.readLongList(offset)) as P;
     case 227:
-      return (reader.readObjectOrNull<SortLibraryManga>(
-        offset,
-        SortLibraryMangaSchema.deserialize,
-        allOffsets,
-      )) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 228:
-      return (reader.readObjectOrNull<SortLibraryManga>(
-        offset,
-        SortLibraryMangaSchema.deserialize,
-        allOffsets,
-      )) as P;
+      return (reader.readDoubleOrNull(offset)) as P;
     case 229:
       return (reader.readBoolOrNull(offset)) as P;
     case 230:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readDoubleOrNull(offset)) as P;
     case 231:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readDoubleOrNull(offset)) as P;
     case 232:
-      return (reader.readBoolOrNull(offset)) as P;
-    case 233:
       return (reader.readLongOrNull(offset)) as P;
+    case 233:
+      return (reader.readBoolOrNull(offset)) as P;
     case 234:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 235:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 236:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readDoubleOrNull(offset)) as P;
     case 237:
-      return (reader.readDoubleOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 238:
-      return (reader.readDoubleOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 239:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 240:
       return (reader.readBoolOrNull(offset)) as P;
     case 241:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readStringList(offset)) as P;
     case 242:
       return (reader.readBoolOrNull(offset)) as P;
     case 243:
       return (reader.readBoolOrNull(offset)) as P;
     case 244:
-      return (reader.readObjectList<UpdateError>(
-        offset,
-        UpdateErrorSchema.deserialize,
-        allOffsets,
-        UpdateError(),
-      )) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 245:
       return (reader.readBoolOrNull(offset)) as P;
     case 246:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readObjectList<SavedSearch>(
+        offset,
+        SavedSearchSchema.deserialize,
+        allOffsets,
+        SavedSearch(),
+      )) as P;
     case 247:
-      return (reader.readLongOrNull(offset)) as P;
+      return (_SettingsscaleTypeValueEnumMap[reader.readByteOrNull(offset)] ??
+              ScaleType.fitScreen)
+          as P;
     case 248:
       return (reader.readBoolOrNull(offset)) as P;
     case 249:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 250:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 251:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readLongList(offset)) as P;
     case 252:
       return (reader.readBoolOrNull(offset)) as P;
     case 253:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 254:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 255:
       return (reader.readBoolOrNull(offset)) as P;
     case 256:
@@ -3558,8 +4016,138 @@ P _settingsDeserializeProp<P>(
     case 259:
       return (reader.readBoolOrNull(offset)) as P;
     case 260:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 261:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 262:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 263:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 264:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 265:
+      return (reader.readStringOrNull(offset)) as P;
+    case 266:
+      return (reader.readLongOrNull(offset)) as P;
+    case 267:
+      return (reader.readLongOrNull(offset)) as P;
+    case 268:
+      return (reader.readObjectList<SortChapter>(
+        offset,
+        SortChapterSchema.deserialize,
+        allOffsets,
+        SortChapter(),
+      )) as P;
+    case 269:
+      return (reader.readObjectOrNull<SortLibraryManga>(
+        offset,
+        SortLibraryMangaSchema.deserialize,
+        allOffsets,
+      )) as P;
+    case 270:
+      return (reader.readObjectOrNull<SortLibraryManga>(
+        offset,
+        SortLibraryMangaSchema.deserialize,
+        allOffsets,
+      )) as P;
+    case 271:
+      return (reader.readObjectOrNull<SortLibraryManga>(
+        offset,
+        SortLibraryMangaSchema.deserialize,
+        allOffsets,
+      )) as P;
+    case 272:
+      return (reader.readStringOrNull(offset)) as P;
+    case 273:
+      return (reader.readDoubleOrNull(offset)) as P;
+    case 274:
+      return (reader.readDoubleOrNull(offset)) as P;
+    case 275:
+      return (reader.readDoubleOrNull(offset)) as P;
+    case 276:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 277:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 278:
+      return (reader.readLongOrNull(offset)) as P;
+    case 279:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 280:
+      return (reader.readStringOrNull(offset)) as P;
+    case 281:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 282:
+      return (reader.readStringOrNull(offset)) as P;
+    case 283:
+      return (reader.readLongOrNull(offset)) as P;
+    case 284:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 285:
+      return (reader.readLongOrNull(offset)) as P;
+    case 286:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 287:
+      return (reader.readStringOrNull(offset)) as P;
+    case 288:
+      return (reader.readDoubleOrNull(offset)) as P;
+    case 289:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 290:
+      return (reader.readDoubleOrNull(offset)) as P;
+    case 291:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 292:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 293:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 294:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 295:
+      return (reader.readObjectList<UpdateError>(
+        offset,
+        UpdateErrorSchema.deserialize,
+        allOffsets,
+        UpdateError(),
+      )) as P;
+    case 296:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 297:
+      return (reader.readLongOrNull(offset)) as P;
+    case 298:
+      return (reader.readStringOrNull(offset)) as P;
+    case 299:
+      return (reader.readLongOrNull(offset)) as P;
+    case 300:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 301:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 302:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 303:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 304:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 305:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 306:
+      return (reader.readStringOrNull(offset)) as P;
+    case 307:
+      return (reader.readLongOrNull(offset)) as P;
+    case 308:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 309:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 310:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 311:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 312:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 313:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 314:
+      return (reader.readLongOrNull(offset)) as P;
+    case 315:
       return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -3640,6 +4228,24 @@ const _SettingsdebandingTypeValueEnumMap = {
   1: DebandingType.cpu,
   2: DebandingType.gpu,
 };
+const _SettingsdefaultMangaReaderModeEnumValueMap = {
+  'vertical': 0,
+  'ltr': 1,
+  'rtl': 2,
+  'verticalContinuous': 3,
+  'webtoon': 4,
+  'horizontalContinuous': 5,
+  'horizontalContinuousRTL': 6,
+};
+const _SettingsdefaultMangaReaderModeValueEnumMap = {
+  0: ReaderMode.vertical,
+  1: ReaderMode.ltr,
+  2: ReaderMode.rtl,
+  3: ReaderMode.verticalContinuous,
+  4: ReaderMode.webtoon,
+  5: ReaderMode.horizontalContinuous,
+  6: ReaderMode.horizontalContinuousRTL,
+};
 const _SettingsdefaultReaderModeEnumValueMap = {
   'vertical': 0,
   'ltr': 1,
@@ -3658,15 +4264,23 @@ const _SettingsdefaultReaderModeValueEnumMap = {
   5: ReaderMode.horizontalContinuous,
   6: ReaderMode.horizontalContinuousRTL,
 };
-const _SettingsdisableSectionTypeEnumValueMap = {
-  'all': 0,
-  'anime': 1,
-  'manga': 2,
+const _SettingsdefaultStripReaderModeEnumValueMap = {
+  'vertical': 0,
+  'ltr': 1,
+  'rtl': 2,
+  'verticalContinuous': 3,
+  'webtoon': 4,
+  'horizontalContinuous': 5,
+  'horizontalContinuousRTL': 6,
 };
-const _SettingsdisableSectionTypeValueEnumMap = {
-  0: SectionType.all,
-  1: SectionType.anime,
-  2: SectionType.manga,
+const _SettingsdefaultStripReaderModeValueEnumMap = {
+  0: ReaderMode.vertical,
+  1: ReaderMode.ltr,
+  2: ReaderMode.rtl,
+  3: ReaderMode.verticalContinuous,
+  4: ReaderMode.webtoon,
+  5: ReaderMode.horizontalContinuous,
+  6: ReaderMode.horizontalContinuousRTL,
 };
 const _SettingsdisplayTypeEnumValueMap = {
   'compactGrid': 0,
@@ -3738,12 +4352,11 @@ Id _settingsGetId(Settings object) {
 }
 
 List<IsarLinkBase<dynamic>> _settingsGetLinks(Settings object) {
-  return [object.sources];
+  return [];
 }
 
 void _settingsAttach(IsarCollection<dynamic> col, Id id, Settings object) {
   object.id = id;
-  object.sources.attach(col, col.isar.collection<Source>(), r'sources', id);
 }
 
 extension SettingsQueryWhereSort on QueryBuilder<Settings, Settings, QWhere> {
@@ -3827,19 +4440,28 @@ extension SettingsQueryWhere on QueryBuilder<Settings, Settings, QWhereClause> {
 extension SettingsQueryFilter
     on QueryBuilder<Settings, Settings, QFilterCondition> {
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  algorithmWeightsIsNull() {
+  accentFromCoversIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'algorithmWeights'),
+        const FilterCondition.isNull(property: r'accentFromCovers'),
       );
     });
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  algorithmWeightsIsNotNull() {
+  accentFromCoversIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'algorithmWeights'),
+        const FilterCondition.isNotNull(property: r'accentFromCovers'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  accentFromCoversEqualTo(bool? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'accentFromCovers', value: value),
       );
     });
   }
@@ -4903,36 +5525,6 @@ extension SettingsQueryFilter
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  askDownloadDestinationIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'askDownloadDestination'),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  askDownloadDestinationIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'askDownloadDestination'),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  askDownloadDestinationEqualTo(bool? value) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'askDownloadDestination',
-          value: value,
-        ),
-      );
-    });
-  }
-
   QueryBuilder<Settings, Settings, QAfterFilterCondition> audioChannelsEqualTo(
     AudioChannel value,
   ) {
@@ -5419,6 +6011,82 @@ extension SettingsQueryFilter
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  autoLibraryUpdateCursorIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'autoLibraryUpdateCursor'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  autoLibraryUpdateCursorIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'autoLibraryUpdateCursor'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  autoLibraryUpdateCursorEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'autoLibraryUpdateCursor',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  autoLibraryUpdateCursorGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'autoLibraryUpdateCursor',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  autoLibraryUpdateCursorLessThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'autoLibraryUpdateCursor',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  autoLibraryUpdateCursorBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'autoLibraryUpdateCursor',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
   autoLibraryUpdateIntervalIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -5552,6 +6220,33 @@ extension SettingsQueryFilter
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  autoPlayNextFileIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'autoPlayNextFile'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  autoPlayNextFileIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'autoPlayNextFile'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  autoPlayNextFileEqualTo(bool? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'autoPlayNextFile', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
   autoReadDuplicateChaptersIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -5658,63 +6353,29 @@ extension SettingsQueryFilter
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  autoStartExtensionServerOnLaunchIsNull() {
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> autoServerIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        const FilterCondition.isNull(
-          property: r'autoStartExtensionServerOnLaunch',
-        ),
+        const FilterCondition.isNull(property: r'autoServer'),
       );
     });
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  autoStartExtensionServerOnLaunchIsNotNull() {
+  autoServerIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        const FilterCondition.isNotNull(
-          property: r'autoStartExtensionServerOnLaunch',
-        ),
+        const FilterCondition.isNotNull(property: r'autoServer'),
       );
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  autoStartExtensionServerOnLaunchEqualTo(bool? value) {
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> autoServerEqualTo(
+    bool? value,
+  ) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'autoStartExtensionServerOnLaunch',
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  automaticBackgroundIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'automaticBackground'),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  automaticBackgroundIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'automaticBackground'),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  automaticBackgroundEqualTo(bool? value) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'automaticBackground', value: value),
+        FilterCondition.equalTo(property: r'autoServer', value: value),
       );
     });
   }
@@ -5954,161 +6615,58 @@ extension SettingsQueryFilter
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  backupListOptionsIsNull() {
+  backupSignInsIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'backupListOptions'),
+        const FilterCondition.isNull(property: r'backupSignIns'),
       );
     });
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  backupListOptionsIsNotNull() {
+  backupSignInsIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'backupListOptions'),
+        const FilterCondition.isNotNull(property: r'backupSignIns'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> backupSignInsEqualTo(
+    bool? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'backupSignIns', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> barButtonsIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'barButtons'),
       );
     });
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  backupListOptionsElementEqualTo(int value) {
+  barButtonsIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'backupListOptions', value: value),
+        const FilterCondition.isNotNull(property: r'barButtons'),
       );
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  backupListOptionsElementGreaterThan(int value, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'backupListOptions',
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  backupListOptionsElementLessThan(int value, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'backupListOptions',
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  backupListOptionsElementBetween(
-    int lower,
-    int upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> barButtonsEqualTo(
+    String? value, {
+    bool caseSensitive = true,
   }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'backupListOptions',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  backupListOptionsLengthEqualTo(int length) {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(r'backupListOptions', length, true, length, true);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  backupListOptionsIsEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(r'backupListOptions', 0, true, 0, true);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  backupListOptionsIsNotEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(r'backupListOptions', 0, false, 999999, true);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  backupListOptionsLengthLessThan(int length, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(r'backupListOptions', 0, true, length, include);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  backupListOptionsLengthGreaterThan(int length, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(
-        r'backupListOptions',
-        length,
-        include,
-        999999,
-        true,
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  backupListOptionsLengthBetween(
-    int lower,
-    int upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(
-        r'backupListOptions',
-        lower,
-        includeLower,
-        upper,
-        includeUpper,
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  btServerAddressIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'btServerAddress'),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  btServerAddressIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'btServerAddress'),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  btServerAddressEqualTo(String? value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(
-          property: r'btServerAddress',
+          property: r'barButtons',
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -6116,8 +6674,7 @@ extension SettingsQueryFilter
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  btServerAddressGreaterThan(
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> barButtonsGreaterThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -6126,7 +6683,7 @@ extension SettingsQueryFilter
       return query.addFilterCondition(
         FilterCondition.greaterThan(
           include: include,
-          property: r'btServerAddress',
+          property: r'barButtons',
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -6134,8 +6691,7 @@ extension SettingsQueryFilter
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  btServerAddressLessThan(
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> barButtonsLessThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -6144,7 +6700,7 @@ extension SettingsQueryFilter
       return query.addFilterCondition(
         FilterCondition.lessThan(
           include: include,
-          property: r'btServerAddress',
+          property: r'barButtons',
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -6152,8 +6708,7 @@ extension SettingsQueryFilter
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  btServerAddressBetween(
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> barButtonsBetween(
     String? lower,
     String? upper, {
     bool includeLower = true,
@@ -6163,7 +6718,229 @@ extension SettingsQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.between(
-          property: r'btServerAddress',
+          property: r'barButtons',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> barButtonsStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'barButtons',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> barButtonsEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'barButtons',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> barButtonsContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'barButtons',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> barButtonsMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'barButtons',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> barButtonsIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'barButtons', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  barButtonsIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'barButtons', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> barNamesIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'barNames'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> barNamesIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'barNames'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> barNamesEqualTo(
+    bool? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'barNames', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  blurUnwatchedPicturesIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'blurUnwatchedPictures'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  blurUnwatchedPicturesIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'blurUnwatchedPictures'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  blurUnwatchedPicturesEqualTo(bool? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'blurUnwatchedPictures',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  bookReaderOptionsIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'bookReaderOptions'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  bookReaderOptionsIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'bookReaderOptions'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  bookReaderOptionsEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'bookReaderOptions',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  bookReaderOptionsGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'bookReaderOptions',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  bookReaderOptionsLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'bookReaderOptions',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  bookReaderOptionsBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'bookReaderOptions',
           lower: lower,
           includeLower: includeLower,
           upper: upper,
@@ -6175,11 +6952,11 @@ extension SettingsQueryFilter
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  btServerAddressStartsWith(String value, {bool caseSensitive = true}) {
+  bookReaderOptionsStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.startsWith(
-          property: r'btServerAddress',
+          property: r'bookReaderOptions',
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -6188,11 +6965,11 @@ extension SettingsQueryFilter
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  btServerAddressEndsWith(String value, {bool caseSensitive = true}) {
+  bookReaderOptionsEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.endsWith(
-          property: r'btServerAddress',
+          property: r'bookReaderOptions',
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -6201,11 +6978,11 @@ extension SettingsQueryFilter
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  btServerAddressContains(String value, {bool caseSensitive = true}) {
+  bookReaderOptionsContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.contains(
-          property: r'btServerAddress',
+          property: r'bookReaderOptions',
           value: value,
           caseSensitive: caseSensitive,
         ),
@@ -6214,11 +6991,11 @@ extension SettingsQueryFilter
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  btServerAddressMatches(String pattern, {bool caseSensitive = true}) {
+  bookReaderOptionsMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.matches(
-          property: r'btServerAddress',
+          property: r'bookReaderOptions',
           wildcard: pattern,
           caseSensitive: caseSensitive,
         ),
@@ -6227,19 +7004,178 @@ extension SettingsQueryFilter
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  btServerAddressIsEmpty() {
+  bookReaderOptionsIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'btServerAddress', value: ''),
+        FilterCondition.equalTo(property: r'bookReaderOptions', value: ''),
       );
     });
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  btServerAddressIsNotEmpty() {
+  bookReaderOptionsIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'btServerAddress', value: ''),
+        FilterCondition.greaterThan(property: r'bookReaderOptions', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  booksFolderNameIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'booksFolderName'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  booksFolderNameIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'booksFolderName'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  booksFolderNameEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'booksFolderName',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  booksFolderNameGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'booksFolderName',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  booksFolderNameLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'booksFolderName',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  booksFolderNameBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'booksFolderName',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  booksFolderNameStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'booksFolderName',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  booksFolderNameEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'booksFolderName',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  booksFolderNameContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'booksFolderName',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  booksFolderNameMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'booksFolderName',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  booksFolderNameIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'booksFolderName', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  booksFolderNameIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'booksFolderName', value: ''),
       );
     });
   }
@@ -6478,6 +7414,224 @@ extension SettingsQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'cfProxyUrl', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  changedSettingsIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'changedSettings'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  changedSettingsIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'changedSettings'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  changedSettingsElementEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'changedSettings',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  changedSettingsElementGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'changedSettings',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  changedSettingsElementLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'changedSettings',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  changedSettingsElementBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'changedSettings',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  changedSettingsElementStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'changedSettings',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  changedSettingsElementEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'changedSettings',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  changedSettingsElementContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'changedSettings',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  changedSettingsElementMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'changedSettings',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  changedSettingsElementIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'changedSettings', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  changedSettingsElementIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'changedSettings', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  changedSettingsLengthEqualTo(int length) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'changedSettings', length, true, length, true);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  changedSettingsIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'changedSettings', 0, true, 0, true);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  changedSettingsIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'changedSettings', 0, false, 999999, true);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  changedSettingsLengthLessThan(int length, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'changedSettings', 0, true, length, include);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  changedSettingsLengthGreaterThan(int length, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'changedSettings',
+        length,
+        include,
+        999999,
+        true,
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  changedSettingsLengthBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'changedSettings',
+        lower,
+        includeLower,
+        upper,
+        includeUpper,
       );
     });
   }
@@ -6948,95 +8102,6 @@ extension SettingsQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.listLength(
         r'chapterNumberDisplayMangaIds',
-        lower,
-        includeLower,
-        upper,
-        includeUpper,
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  chapterPageIndexListIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'chapterPageIndexList'),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  chapterPageIndexListIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'chapterPageIndexList'),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  chapterPageIndexListLengthEqualTo(int length) {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(
-        r'chapterPageIndexList',
-        length,
-        true,
-        length,
-        true,
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  chapterPageIndexListIsEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(r'chapterPageIndexList', 0, true, 0, true);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  chapterPageIndexListIsNotEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(r'chapterPageIndexList', 0, false, 999999, true);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  chapterPageIndexListLengthLessThan(int length, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(
-        r'chapterPageIndexList',
-        0,
-        true,
-        length,
-        include,
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  chapterPageIndexListLengthGreaterThan(int length, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(
-        r'chapterPageIndexList',
-        length,
-        include,
-        999999,
-        true,
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  chapterPageIndexListLengthBetween(
-    int lower,
-    int upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(
-        r'chapterPageIndexList',
         lower,
         includeLower,
         upper,
@@ -7537,169 +8602,6 @@ extension SettingsQueryFilter
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> customDnsIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'customDns'),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> customDnsIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'customDns'),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> customDnsEqualTo(
-    String? value, {
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'customDns',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> customDnsGreaterThan(
-    String? value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'customDns',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> customDnsLessThan(
-    String? value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'customDns',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> customDnsBetween(
-    String? lower,
-    String? upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'customDns',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> customDnsStartsWith(
-    String value, {
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'customDns',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> customDnsEndsWith(
-    String value, {
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'customDns',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> customDnsContains(
-    String value, {
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'customDns',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> customDnsMatches(
-    String pattern, {
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'customDns',
-          wildcard: pattern,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> customDnsIsEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'customDns', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  customDnsIsNotEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'customDns', value: ''),
-      );
-    });
-  }
-
   QueryBuilder<Settings, Settings, QAfterFilterCondition> customDohUrlIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -7860,6 +8762,168 @@ extension SettingsQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'customDohUrl', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  danmakuOptionsIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'danmakuOptions'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  danmakuOptionsIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'danmakuOptions'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> danmakuOptionsEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'danmakuOptions',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  danmakuOptionsGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'danmakuOptions',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  danmakuOptionsLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'danmakuOptions',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> danmakuOptionsBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'danmakuOptions',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  danmakuOptionsStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'danmakuOptions',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  danmakuOptionsEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'danmakuOptions',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  danmakuOptionsContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'danmakuOptions',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> danmakuOptionsMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'danmakuOptions',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  danmakuOptionsIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'danmakuOptions', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  danmakuOptionsIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'danmakuOptions', value: ''),
       );
     });
   }
@@ -8086,6 +9150,100 @@ extension SettingsQueryFilter
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultAnimeCategoryIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'defaultAnimeCategory'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultAnimeCategoryIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'defaultAnimeCategory'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultAnimeCategoryEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'defaultAnimeCategory',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultAnimeCategoryGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'defaultAnimeCategory',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultAnimeCategoryLessThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'defaultAnimeCategory',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultAnimeCategoryBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'defaultAnimeCategory',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultAnimeChapterSortIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'defaultAnimeChapterSort'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultAnimeChapterSortIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'defaultAnimeChapterSort'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
   defaultDoubleTapToSkipLengthIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -8159,6 +9317,270 @@ extension SettingsQueryFilter
           upper: upper,
           includeUpper: includeUpper,
         ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultMangaCategoryIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'defaultMangaCategory'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultMangaCategoryIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'defaultMangaCategory'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultMangaCategoryEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'defaultMangaCategory',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultMangaCategoryGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'defaultMangaCategory',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultMangaCategoryLessThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'defaultMangaCategory',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultMangaCategoryBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'defaultMangaCategory',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultMangaChapterSortIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'defaultMangaChapterSort'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultMangaChapterSortIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'defaultMangaChapterSort'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultMangaReaderModeIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'defaultMangaReaderMode'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultMangaReaderModeIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'defaultMangaReaderMode'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultMangaReaderModeEqualTo(ReaderMode? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'defaultMangaReaderMode',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultMangaReaderModeGreaterThan(ReaderMode? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'defaultMangaReaderMode',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultMangaReaderModeLessThan(ReaderMode? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'defaultMangaReaderMode',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultMangaReaderModeBetween(
+    ReaderMode? lower,
+    ReaderMode? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'defaultMangaReaderMode',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultNovelCategoryIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'defaultNovelCategory'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultNovelCategoryIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'defaultNovelCategory'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultNovelCategoryEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'defaultNovelCategory',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultNovelCategoryGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'defaultNovelCategory',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultNovelCategoryLessThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'defaultNovelCategory',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultNovelCategoryBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'defaultNovelCategory',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultNovelChapterSortIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'defaultNovelChapterSort'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultNovelChapterSortIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'defaultNovelChapterSort'),
       );
     });
   }
@@ -8388,6 +9810,82 @@ extension SettingsQueryFilter
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultStripReaderModeIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'defaultStripReaderMode'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultStripReaderModeIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'defaultStripReaderMode'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultStripReaderModeEqualTo(ReaderMode? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'defaultStripReaderMode',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultStripReaderModeGreaterThan(ReaderMode? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'defaultStripReaderMode',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultStripReaderModeLessThan(ReaderMode? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'defaultStripReaderMode',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultStripReaderModeBetween(
+    ReaderMode? lower,
+    ReaderMode? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'defaultStripReaderMode',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
   defaultSubtitleLangIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -8569,61 +10067,6 @@ extension SettingsQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'developerMode', value: value),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  disableSectionTypeEqualTo(SectionType value) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'disableSectionType', value: value),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  disableSectionTypeGreaterThan(SectionType value, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'disableSectionType',
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  disableSectionTypeLessThan(SectionType value, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'disableSectionType',
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  disableSectionTypeBetween(
-    SectionType lower,
-    SectionType upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'disableSectionType',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-        ),
       );
     });
   }
@@ -8922,6 +10365,33 @@ extension SettingsQueryFilter
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  doubleTapPanelsIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'doubleTapPanels'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  doubleTapPanelsIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'doubleTapPanels'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  doubleTapPanelsEqualTo(bool? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'doubleTapPanels', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
   downloadAheadWhileReadingIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -8993,6 +10463,111 @@ extension SettingsQueryFilter
           upper: upper,
           includeUpper: includeUpper,
         ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  downloadAheadWhileWatchingIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'downloadAheadWhileWatching'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  downloadAheadWhileWatchingIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(
+          property: r'downloadAheadWhileWatching',
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  downloadAheadWhileWatchingEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'downloadAheadWhileWatching',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  downloadAheadWhileWatchingGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'downloadAheadWhileWatching',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  downloadAheadWhileWatchingLessThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'downloadAheadWhileWatching',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  downloadAheadWhileWatchingBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'downloadAheadWhileWatching',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  downloadAtHoursOnlyIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'downloadAtHoursOnly'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  downloadAtHoursOnlyIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'downloadAtHoursOnly'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  downloadAtHoursOnlyEqualTo(bool? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'downloadAtHoursOnly', value: value),
       );
     });
   }
@@ -9074,165 +10649,146 @@ extension SettingsQueryFilter
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  downloadLocalFolderNameIsNull() {
+  downloadHoursFromIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'downloadLocalFolderName'),
+        const FilterCondition.isNull(property: r'downloadHoursFrom'),
       );
     });
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  downloadLocalFolderNameIsNotNull() {
+  downloadHoursFromIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'downloadLocalFolderName'),
+        const FilterCondition.isNotNull(property: r'downloadHoursFrom'),
       );
     });
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  downloadLocalFolderNameEqualTo(String? value, {bool caseSensitive = true}) {
+  downloadHoursFromEqualTo(int? value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'downloadLocalFolderName',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
+        FilterCondition.equalTo(property: r'downloadHoursFrom', value: value),
       );
     });
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  downloadLocalFolderNameGreaterThan(
-    String? value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
+  downloadHoursFromGreaterThan(int? value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(
           include: include,
-          property: r'downloadLocalFolderName',
+          property: r'downloadHoursFrom',
           value: value,
-          caseSensitive: caseSensitive,
         ),
       );
     });
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  downloadLocalFolderNameLessThan(
-    String? value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
+  downloadHoursFromLessThan(int? value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.lessThan(
           include: include,
-          property: r'downloadLocalFolderName',
+          property: r'downloadHoursFrom',
           value: value,
-          caseSensitive: caseSensitive,
         ),
       );
     });
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  downloadLocalFolderNameBetween(
-    String? lower,
-    String? upper, {
+  downloadHoursFromBetween(
+    int? lower,
+    int? upper, {
     bool includeLower = true,
     bool includeUpper = true,
-    bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.between(
-          property: r'downloadLocalFolderName',
+          property: r'downloadHoursFrom',
           lower: lower,
           includeLower: includeLower,
           upper: upper,
           includeUpper: includeUpper,
-          caseSensitive: caseSensitive,
         ),
       );
     });
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  downloadLocalFolderNameStartsWith(String value, {bool caseSensitive = true}) {
+  downloadHoursToIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'downloadLocalFolderName',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
+        const FilterCondition.isNull(property: r'downloadHoursTo'),
       );
     });
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  downloadLocalFolderNameEndsWith(String value, {bool caseSensitive = true}) {
+  downloadHoursToIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'downloadLocalFolderName',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
+        const FilterCondition.isNotNull(property: r'downloadHoursTo'),
       );
     });
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  downloadLocalFolderNameContains(String value, {bool caseSensitive = true}) {
+  downloadHoursToEqualTo(int? value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'downloadLocalFolderName',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
+        FilterCondition.equalTo(property: r'downloadHoursTo', value: value),
       );
     });
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  downloadLocalFolderNameMatches(String pattern, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'downloadLocalFolderName',
-          wildcard: pattern,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  downloadLocalFolderNameIsEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'downloadLocalFolderName',
-          value: '',
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  downloadLocalFolderNameIsNotEmpty() {
+  downloadHoursToGreaterThan(int? value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(
-          property: r'downloadLocalFolderName',
-          value: '',
+          include: include,
+          property: r'downloadHoursTo',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  downloadHoursToLessThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'downloadHoursTo',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  downloadHoursToBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'downloadHoursTo',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
         ),
       );
     });
@@ -9940,6 +11496,182 @@ extension SettingsQueryFilter
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  downloadQueuePausedIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'downloadQueuePaused'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  downloadQueuePausedIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'downloadQueuePaused'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  downloadQueuePausedEqualTo(bool? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'downloadQueuePaused', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  downloadRoomGbIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'downloadRoomGb'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  downloadRoomGbIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'downloadRoomGb'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> downloadRoomGbEqualTo(
+    int? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'downloadRoomGb', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  downloadRoomGbGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'downloadRoomGb',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  downloadRoomGbLessThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'downloadRoomGb',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> downloadRoomGbBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'downloadRoomGb',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  downloadVideoQualityIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'downloadVideoQuality'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  downloadVideoQualityIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'downloadVideoQuality'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  downloadVideoQualityEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'downloadVideoQuality',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  downloadVideoQualityGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'downloadVideoQuality',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  downloadVideoQualityLessThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'downloadVideoQuality',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  downloadVideoQualityBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'downloadVideoQuality',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
   downloadedOnlyModeIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -10047,6 +11779,266 @@ extension SettingsQueryFilter
           property: r'dualPageRotateToFitInvert',
           value: value,
         ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  earlierDownloadLocationsIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'earlierDownloadLocations'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  earlierDownloadLocationsIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'earlierDownloadLocations'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  earlierDownloadLocationsElementEqualTo(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'earlierDownloadLocations',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  earlierDownloadLocationsElementGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'earlierDownloadLocations',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  earlierDownloadLocationsElementLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'earlierDownloadLocations',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  earlierDownloadLocationsElementBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'earlierDownloadLocations',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  earlierDownloadLocationsElementStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'earlierDownloadLocations',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  earlierDownloadLocationsElementEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'earlierDownloadLocations',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  earlierDownloadLocationsElementContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'earlierDownloadLocations',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  earlierDownloadLocationsElementMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'earlierDownloadLocations',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  earlierDownloadLocationsElementIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'earlierDownloadLocations',
+          value: '',
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  earlierDownloadLocationsElementIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          property: r'earlierDownloadLocations',
+          value: '',
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  earlierDownloadLocationsLengthEqualTo(int length) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'earlierDownloadLocations',
+        length,
+        true,
+        length,
+        true,
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  earlierDownloadLocationsIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'earlierDownloadLocations', 0, true, 0, true);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  earlierDownloadLocationsIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'earlierDownloadLocations',
+        0,
+        false,
+        999999,
+        true,
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  earlierDownloadLocationsLengthLessThan(int length, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'earlierDownloadLocations',
+        0,
+        true,
+        length,
+        include,
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  earlierDownloadLocationsLengthGreaterThan(
+    int length, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'earlierDownloadLocations',
+        length,
+        include,
+        999999,
+        true,
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  earlierDownloadLocationsLengthBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'earlierDownloadLocations',
+        lower,
+        includeLower,
+        upper,
+        includeUpper,
       );
     });
   }
@@ -11250,36 +13242,6 @@ extension SettingsQueryFilter
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  groupNavDestinationsIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'groupNavDestinations'),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  groupNavDestinationsIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'groupNavDestinations'),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  groupNavDestinationsEqualTo(bool? value) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'groupNavDestinations',
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
   hideDiscordRpcInIncognitoIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -11544,6 +13506,168 @@ extension SettingsQueryFilter
           property: r'hideNotificationContent',
           value: value,
         ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  historyFiltersIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'historyFilters'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  historyFiltersIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'historyFilters'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> historyFiltersEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'historyFilters',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  historyFiltersGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'historyFilters',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  historyFiltersLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'historyFilters',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> historyFiltersBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'historyFilters',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  historyFiltersStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'historyFilters',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  historyFiltersEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'historyFilters',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  historyFiltersContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'historyFilters',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> historyFiltersMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'historyFilters',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  historyFiltersIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'historyFilters', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  historyFiltersIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'historyFilters', value: ''),
       );
     });
   }
@@ -12002,6 +14126,36 @@ extension SettingsQueryFilter
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  keepAudioInBackgroundIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'keepAudioInBackground'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  keepAudioInBackgroundIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'keepAudioInBackground'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  keepAudioInBackgroundEqualTo(bool? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'keepAudioInBackground',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
   keepScreenOnReaderIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -12024,6 +14178,38 @@ extension SettingsQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'keepScreenOnReader', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  keepScreenOnWhileDownloadingIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'keepScreenOnWhileDownloading'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  keepScreenOnWhileDownloadingIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(
+          property: r'keepScreenOnWhileDownloading',
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  keepScreenOnWhileDownloadingEqualTo(bool? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'keepScreenOnWhileDownloading',
+          value: value,
+        ),
       );
     });
   }
@@ -12531,6 +14717,297 @@ extension SettingsQueryFilter
           property: r'lastTrackerLibraryLocation',
           value: '',
         ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  learningOptionsIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'learningOptions'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  learningOptionsIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'learningOptions'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  learningOptionsEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'learningOptions',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  learningOptionsGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'learningOptions',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  learningOptionsLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'learningOptions',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  learningOptionsBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'learningOptions',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  learningOptionsStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'learningOptions',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  learningOptionsEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'learningOptions',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  learningOptionsContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'learningOptions',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  learningOptionsMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'learningOptions',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  learningOptionsIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'learningOptions', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  learningOptionsIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'learningOptions', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  libraryCheckedAtIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'libraryCheckedAt'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  libraryCheckedAtIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'libraryCheckedAt'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  libraryCheckedAtElementEqualTo(int value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'libraryCheckedAt', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  libraryCheckedAtElementGreaterThan(int value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'libraryCheckedAt',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  libraryCheckedAtElementLessThan(int value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'libraryCheckedAt',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  libraryCheckedAtElementBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'libraryCheckedAt',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  libraryCheckedAtLengthEqualTo(int length) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'libraryCheckedAt', length, true, length, true);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  libraryCheckedAtIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'libraryCheckedAt', 0, true, 0, true);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  libraryCheckedAtIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'libraryCheckedAt', 0, false, 999999, true);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  libraryCheckedAtLengthLessThan(int length, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'libraryCheckedAt', 0, true, length, include);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  libraryCheckedAtLengthGreaterThan(int length, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'libraryCheckedAt',
+        length,
+        include,
+        999999,
+        true,
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  libraryCheckedAtLengthBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'libraryCheckedAt',
+        lower,
+        includeLower,
+        upper,
+        includeUpper,
       );
     });
   }
@@ -14339,6 +16816,89 @@ extension SettingsQueryFilter
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  libraryFilterNovelFinishedTypeIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(
+          property: r'libraryFilterNovelFinishedType',
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  libraryFilterNovelFinishedTypeIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(
+          property: r'libraryFilterNovelFinishedType',
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  libraryFilterNovelFinishedTypeEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'libraryFilterNovelFinishedType',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  libraryFilterNovelFinishedTypeGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'libraryFilterNovelFinishedType',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  libraryFilterNovelFinishedTypeLessThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'libraryFilterNovelFinishedType',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  libraryFilterNovelFinishedTypeBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'libraryFilterNovelFinishedType',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
   libraryFilterNovelSourceIdsIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -15227,31 +17787,29 @@ extension SettingsQueryFilter
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  libraryUpdateSkipCompletedIsNull() {
+  libraryUpdateSkipEndedIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'libraryUpdateSkipCompleted'),
+        const FilterCondition.isNull(property: r'libraryUpdateSkipEnded'),
       );
     });
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  libraryUpdateSkipCompletedIsNotNull() {
+  libraryUpdateSkipEndedIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        const FilterCondition.isNotNull(
-          property: r'libraryUpdateSkipCompleted',
-        ),
+        const FilterCondition.isNotNull(property: r'libraryUpdateSkipEnded'),
       );
     });
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  libraryUpdateSkipCompletedEqualTo(bool? value) {
+  libraryUpdateSkipEndedEqualTo(bool? value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(
-          property: r'libraryUpdateSkipCompleted',
+          property: r'libraryUpdateSkipEnded',
           value: value,
         ),
       );
@@ -15320,217 +17878,6 @@ extension SettingsQueryFilter
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> localFoldersIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'localFolders'),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  localFoldersIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'localFolders'),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  localFoldersElementEqualTo(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'localFolders',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  localFoldersElementGreaterThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'localFolders',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  localFoldersElementLessThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'localFolders',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  localFoldersElementBetween(
-    String lower,
-    String upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'localFolders',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  localFoldersElementStartsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'localFolders',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  localFoldersElementEndsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'localFolders',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  localFoldersElementContains(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'localFolders',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  localFoldersElementMatches(String pattern, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'localFolders',
-          wildcard: pattern,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  localFoldersElementIsEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'localFolders', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  localFoldersElementIsNotEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'localFolders', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  localFoldersLengthEqualTo(int length) {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(r'localFolders', length, true, length, true);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  localFoldersIsEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(r'localFolders', 0, true, 0, true);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  localFoldersIsNotEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(r'localFolders', 0, false, 999999, true);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  localFoldersLengthLessThan(int length, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(r'localFolders', 0, true, length, include);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  localFoldersLengthGreaterThan(int length, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(r'localFolders', length, include, 999999, true);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  localFoldersLengthBetween(
-    int lower,
-    int upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(
-        r'localFolders',
-        lower,
-        includeLower,
-        upper,
-        includeUpper,
-      );
-    });
-  }
-
   QueryBuilder<Settings, Settings, QAfterFilterCondition> localeIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -15543,6 +17890,303 @@ extension SettingsQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNotNull(property: r'locale'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  longStripTitlesIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'longStripTitles'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  longStripTitlesIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'longStripTitles'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  longStripTitlesElementEqualTo(int value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'longStripTitles', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  longStripTitlesElementGreaterThan(int value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'longStripTitles',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  longStripTitlesElementLessThan(int value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'longStripTitles',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  longStripTitlesElementBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'longStripTitles',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  longStripTitlesLengthEqualTo(int length) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'longStripTitles', length, true, length, true);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  longStripTitlesIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'longStripTitles', 0, true, 0, true);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  longStripTitlesIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'longStripTitles', 0, false, 999999, true);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  longStripTitlesLengthLessThan(int length, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'longStripTitles', 0, true, length, include);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  longStripTitlesLengthGreaterThan(int length, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'longStripTitles',
+        length,
+        include,
+        999999,
+        true,
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  longStripTitlesLengthBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'longStripTitles',
+        lower,
+        includeLower,
+        upper,
+        includeUpper,
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  lookupOptionsIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'lookupOptions'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  lookupOptionsIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'lookupOptions'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> lookupOptionsEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'lookupOptions',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  lookupOptionsGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'lookupOptions',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> lookupOptionsLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'lookupOptions',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> lookupOptionsBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'lookupOptions',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  lookupOptionsStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'lookupOptions',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> lookupOptionsEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'lookupOptions',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> lookupOptionsContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'lookupOptions',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> lookupOptionsMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'lookupOptions',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  lookupOptionsIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'lookupOptions', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  lookupOptionsIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'lookupOptions', value: ''),
       );
     });
   }
@@ -15764,6 +18408,34 @@ extension SettingsQueryFilter
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  markCopiesReadIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'markCopiesRead'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  markCopiesReadIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'markCopiesRead'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> markCopiesReadEqualTo(
+    bool? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'markCopiesRead', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
   markEpisodeAsSeenTypeIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -15840,31 +18512,257 @@ extension SettingsQueryFilter
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  mergeLibraryNavMobileIsNull() {
+  missingSourcesPutOffIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'mergeLibraryNavMobile'),
+        const FilterCondition.isNull(property: r'missingSourcesPutOff'),
       );
     });
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  mergeLibraryNavMobileIsNotNull() {
+  missingSourcesPutOffIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'mergeLibraryNavMobile'),
+        const FilterCondition.isNotNull(property: r'missingSourcesPutOff'),
       );
     });
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  mergeLibraryNavMobileEqualTo(bool? value) {
+  missingSourcesPutOffEqualTo(bool? value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(
-          property: r'mergeLibraryNavMobile',
+          property: r'missingSourcesPutOff',
           value: value,
         ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  mobileDataHeightIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'mobileDataHeight'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  mobileDataHeightIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'mobileDataHeight'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  mobileDataHeightEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'mobileDataHeight', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  mobileDataHeightGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'mobileDataHeight',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  mobileDataHeightLessThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'mobileDataHeight',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  mobileDataHeightBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'mobileDataHeight',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  mutedNotificationTitlesIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'mutedNotificationTitles'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  mutedNotificationTitlesIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'mutedNotificationTitles'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  mutedNotificationTitlesElementEqualTo(int value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'mutedNotificationTitles',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  mutedNotificationTitlesElementGreaterThan(int value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'mutedNotificationTitles',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  mutedNotificationTitlesElementLessThan(int value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'mutedNotificationTitles',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  mutedNotificationTitlesElementBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'mutedNotificationTitles',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  mutedNotificationTitlesLengthEqualTo(int length) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'mutedNotificationTitles',
+        length,
+        true,
+        length,
+        true,
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  mutedNotificationTitlesIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'mutedNotificationTitles', 0, true, 0, true);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  mutedNotificationTitlesIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'mutedNotificationTitles',
+        0,
+        false,
+        999999,
+        true,
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  mutedNotificationTitlesLengthLessThan(int length, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'mutedNotificationTitles',
+        0,
+        true,
+        length,
+        include,
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  mutedNotificationTitlesLengthGreaterThan(int length, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'mutedNotificationTitles',
+        length,
+        include,
+        999999,
+        true,
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  mutedNotificationTitlesLengthBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'mutedNotificationTitles',
+        lower,
+        includeLower,
+        upper,
+        includeUpper,
       );
     });
   }
@@ -16193,6 +19091,94 @@ extension SettingsQueryFilter
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  newChapterNotificationsOfferedIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(
+          property: r'newChapterNotificationsOffered',
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  newChapterNotificationsOfferedIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(
+          property: r'newChapterNotificationsOffered',
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  newChapterNotificationsOfferedEqualTo(bool? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'newChapterNotificationsOffered',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  notifyNewChaptersIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'notifyNewChapters'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  notifyNewChaptersIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'notifyNewChapters'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  notifyNewChaptersEqualTo(bool? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'notifyNewChapters', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  novelDisplayChosenIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'novelDisplayChosen'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  novelDisplayChosenIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'novelDisplayChosen'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  novelDisplayChosenEqualTo(bool? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'novelDisplayChosen', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
   novelDisplayTypeEqualTo(DisplayType value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -16243,6 +19229,33 @@ extension SettingsQueryFilter
           upper: upper,
           includeUpper: includeUpper,
         ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  novelDoublePageAutoIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'novelDoublePageAuto'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  novelDoublePageAutoIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'novelDoublePageAuto'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  novelDoublePageAutoEqualTo(bool? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'novelDoublePageAuto', value: value),
       );
     });
   }
@@ -16829,6 +19842,33 @@ extension SettingsQueryFilter
           property: r'novelLibraryShowNumbersOfItems',
           value: value,
         ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  novelPagedByDefaultIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'novelPagedByDefault'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  novelPagedByDefaultIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'novelPagedByDefault'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  novelPagedByDefaultEqualTo(bool? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'novelPagedByDefault', value: value),
       );
     });
   }
@@ -17783,6 +20823,33 @@ extension SettingsQueryFilter
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> pipOnLeaveIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'pipOnLeave'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  pipOnLeaveIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'pipOnLeave'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> pipOnLeaveEqualTo(
+    bool? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'pipOnLeave', value: value),
+      );
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
   playerBrightnessIsNull() {
     return QueryBuilder.apply(this, (query) {
@@ -18604,6 +21671,33 @@ extension SettingsQueryFilter
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  readerLockExplainedIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'readerLockExplained'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  readerLockExplainedIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'readerLockExplained'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  readerLockExplainedEqualTo(bool? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'readerLockExplained', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
   readerNavigationLayoutIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -19055,6 +22149,245 @@ extension SettingsQueryFilter
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  removedLocalFoldersIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'removedLocalFolders'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  removedLocalFoldersIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'removedLocalFolders'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  removedLocalFoldersElementEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'removedLocalFolders',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  removedLocalFoldersElementGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'removedLocalFolders',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  removedLocalFoldersElementLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'removedLocalFolders',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  removedLocalFoldersElementBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'removedLocalFolders',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  removedLocalFoldersElementStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'removedLocalFolders',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  removedLocalFoldersElementEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'removedLocalFolders',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  removedLocalFoldersElementContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'removedLocalFolders',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  removedLocalFoldersElementMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'removedLocalFolders',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  removedLocalFoldersElementIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'removedLocalFolders', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  removedLocalFoldersElementIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          property: r'removedLocalFolders',
+          value: '',
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  removedLocalFoldersLengthEqualTo(int length) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'removedLocalFolders',
+        length,
+        true,
+        length,
+        true,
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  removedLocalFoldersIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'removedLocalFolders', 0, true, 0, true);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  removedLocalFoldersIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'removedLocalFolders', 0, false, 999999, true);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  removedLocalFoldersLengthLessThan(int length, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'removedLocalFolders', 0, true, length, include);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  removedLocalFoldersLengthGreaterThan(int length, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'removedLocalFolders',
+        length,
+        include,
+        999999,
+        true,
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  removedLocalFoldersLengthBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'removedLocalFolders',
+        lower,
+        includeLower,
+        upper,
+        includeUpper,
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
   rpcShowCoverImageIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -19305,6 +22638,34 @@ extension SettingsQueryFilter
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  scrubPicturesIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'scrubPictures'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  scrubPicturesIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'scrubPictures'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> scrubPicturesEqualTo(
+    bool? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'scrubPictures', value: value),
+      );
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterFilterCondition> secureScreenIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -19375,6 +22736,203 @@ extension SettingsQueryFilter
           upper: upper,
           includeUpper: includeUpper,
         ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> sharpenPagesIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'sharpenPages'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  sharpenPagesIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'sharpenPages'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> sharpenPagesEqualTo(
+    int? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'sharpenPages', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  sharpenPagesGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'sharpenPages',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> sharpenPagesLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'sharpenPages',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> sharpenPagesBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'sharpenPages',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> sheetTabsIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'sheetTabs'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> sheetTabsIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'sheetTabs'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  sheetTabsElementEqualTo(int value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'sheetTabs', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  sheetTabsElementGreaterThan(int value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'sheetTabs',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  sheetTabsElementLessThan(int value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'sheetTabs',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  sheetTabsElementBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'sheetTabs',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  sheetTabsLengthEqualTo(int length) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'sheetTabs', length, true, length, true);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> sheetTabsIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'sheetTabs', 0, true, 0, true);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  sheetTabsIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'sheetTabs', 0, false, 999999, true);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  sheetTabsLengthLessThan(int length, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'sheetTabs', 0, true, length, include);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  sheetTabsLengthGreaterThan(int length, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'sheetTabs', length, include, 999999, true);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  sheetTabsLengthBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'sheetTabs',
+        lower,
+        includeLower,
+        upper,
+        includeUpper,
       );
     });
   }
@@ -19720,6 +23278,340 @@ extension SettingsQueryFilter
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  skipStreamAdsIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'skipStreamAds'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  skipStreamAdsIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'skipStreamAds'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> skipStreamAdsEqualTo(
+    bool? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'skipStreamAds', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  skippedAppVersionIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'skippedAppVersion'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  skippedAppVersionIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'skippedAppVersion'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  skippedAppVersionEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'skippedAppVersion',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  skippedAppVersionGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'skippedAppVersion',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  skippedAppVersionLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'skippedAppVersion',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  skippedAppVersionBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'skippedAppVersion',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  skippedAppVersionStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'skippedAppVersion',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  skippedAppVersionEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'skippedAppVersion',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  skippedAppVersionContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'skippedAppVersion',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  skippedAppVersionMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'skippedAppVersion',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  skippedAppVersionIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'skippedAppVersion', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  skippedAppVersionIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'skippedAppVersion', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  skippedAppVersionAtIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'skippedAppVersionAt'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  skippedAppVersionAtIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'skippedAppVersionAt'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  skippedAppVersionAtEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'skippedAppVersionAt', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  skippedAppVersionAtGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'skippedAppVersionAt',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  skippedAppVersionAtLessThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'skippedAppVersionAt',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  skippedAppVersionAtBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'skippedAppVersionAt',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> sleepMinutesIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'sleepMinutes'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  sleepMinutesIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'sleepMinutes'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> sleepMinutesEqualTo(
+    int? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'sleepMinutes', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  sleepMinutesGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'sleepMinutes',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> sleepMinutesLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'sleepMinutes',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> sleepMinutesBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'sleepMinutes',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
   sortChapterListIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -19846,6 +23738,439 @@ extension SettingsQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNotNull(property: r'sortLibraryNovel'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  sourceCheckReportIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'sourceCheckReport'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  sourceCheckReportIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'sourceCheckReport'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  sourceCheckReportEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'sourceCheckReport',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  sourceCheckReportGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'sourceCheckReport',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  sourceCheckReportLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'sourceCheckReport',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  sourceCheckReportBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'sourceCheckReport',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  sourceCheckReportStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'sourceCheckReport',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  sourceCheckReportEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'sourceCheckReport',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  sourceCheckReportContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'sourceCheckReport',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  sourceCheckReportMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'sourceCheckReport',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  sourceCheckReportIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'sourceCheckReport', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  sourceCheckReportIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'sourceCheckReport', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> speedFastestIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'speedFastest'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  speedFastestIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'speedFastest'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> speedFastestEqualTo(
+    double? value, {
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'speedFastest',
+          value: value,
+
+          epsilon: epsilon,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  speedFastestGreaterThan(
+    double? value, {
+    bool include = false,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'speedFastest',
+          value: value,
+
+          epsilon: epsilon,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> speedFastestLessThan(
+    double? value, {
+    bool include = false,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'speedFastest',
+          value: value,
+
+          epsilon: epsilon,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> speedFastestBetween(
+    double? lower,
+    double? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'speedFastest',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+
+          epsilon: epsilon,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> speedSlowestIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'speedSlowest'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  speedSlowestIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'speedSlowest'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> speedSlowestEqualTo(
+    double? value, {
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'speedSlowest',
+          value: value,
+
+          epsilon: epsilon,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  speedSlowestGreaterThan(
+    double? value, {
+    bool include = false,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'speedSlowest',
+          value: value,
+
+          epsilon: epsilon,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> speedSlowestLessThan(
+    double? value, {
+    bool include = false,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'speedSlowest',
+          value: value,
+
+          epsilon: epsilon,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> speedSlowestBetween(
+    double? lower,
+    double? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'speedSlowest',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+
+          epsilon: epsilon,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> speedStepIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'speedStep'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> speedStepIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'speedStep'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> speedStepEqualTo(
+    double? value, {
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'speedStep',
+          value: value,
+
+          epsilon: epsilon,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> speedStepGreaterThan(
+    double? value, {
+    bool include = false,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'speedStep',
+          value: value,
+
+          epsilon: epsilon,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> speedStepLessThan(
+    double? value, {
+    bool include = false,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'speedStep',
+          value: value,
+
+          epsilon: epsilon,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> speedStepBetween(
+    double? lower,
+    double? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    double epsilon = Query.epsilon,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'speedStep',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+
+          epsilon: epsilon,
+        ),
       );
     });
   }
@@ -19978,6 +24303,195 @@ extension SettingsQueryFilter
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> streamStatsIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'streamStats'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  streamStatsIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'streamStats'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> streamStatsEqualTo(
+    bool? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'streamStats', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  subtitleSearchIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'subtitleSearch'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  subtitleSearchIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'subtitleSearch'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> subtitleSearchEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'subtitleSearch',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  subtitleSearchGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'subtitleSearch',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  subtitleSearchLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'subtitleSearch',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> subtitleSearchBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'subtitleSearch',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  subtitleSearchStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'subtitleSearch',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  subtitleSearchEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'subtitleSearch',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  subtitleSearchContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'subtitleSearch',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> subtitleSearchMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'subtitleSearch',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  subtitleSearchIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'subtitleSearch', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  subtitleSearchIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'subtitleSearch', value: ''),
+      );
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
   subtitlesOnByDefaultIsNull() {
     return QueryBuilder.apply(this, (query) {
@@ -20004,6 +24518,171 @@ extension SettingsQueryFilter
           property: r'subtitlesOnByDefault',
           value: value,
         ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> tabBarStyleIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'tabBarStyle'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  tabBarStyleIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'tabBarStyle'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> tabBarStyleEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'tabBarStyle',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  tabBarStyleGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'tabBarStyle',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> tabBarStyleLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'tabBarStyle',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> tabBarStyleBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'tabBarStyle',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> tabBarStyleStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'tabBarStyle',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> tabBarStyleEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'tabBarStyle',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> tabBarStyleContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'tabBarStyle',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> tabBarStyleMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'tabBarStyle',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> tabBarStyleIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'tabBarStyle', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  tabBarStyleIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'tabBarStyle', value: ''),
       );
     });
   }
@@ -20104,6 +24783,79 @@ extension SettingsQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'themeIsDark', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  themeSeedColorIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'themeSeedColor'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  themeSeedColorIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'themeSeedColor'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> themeSeedColorEqualTo(
+    int? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'themeSeedColor', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  themeSeedColorGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'themeSeedColor',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  themeSeedColorLessThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'themeSeedColor',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> themeSeedColorBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'themeSeedColor',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
       );
     });
   }
@@ -20393,6 +25145,32 @@ extension SettingsQueryFilter
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> ttsReadOnIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'ttsReadOn'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> ttsReadOnIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'ttsReadOn'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> ttsReadOnEqualTo(
+    bool? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'ttsReadOn', value: value),
+      );
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
   ttsSpeechRateIsNull() {
     return QueryBuilder.apply(this, (query) {
@@ -20482,168 +25260,6 @@ extension SettingsQueryFilter
 
           epsilon: epsilon,
         ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> ttsVoiceIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'ttsVoice'),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> ttsVoiceIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'ttsVoice'),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> ttsVoiceEqualTo(
-    String? value, {
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'ttsVoice',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> ttsVoiceGreaterThan(
-    String? value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'ttsVoice',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> ttsVoiceLessThan(
-    String? value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'ttsVoice',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> ttsVoiceBetween(
-    String? lower,
-    String? upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'ttsVoice',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> ttsVoiceStartsWith(
-    String value, {
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'ttsVoice',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> ttsVoiceEndsWith(
-    String value, {
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'ttsVoice',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> ttsVoiceContains(
-    String value, {
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'ttsVoice',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> ttsVoiceMatches(
-    String pattern, {
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'ttsVoice',
-          wildcard: pattern,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> ttsVoiceIsEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'ttsVoice', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> ttsVoiceIsNotEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'ttsVoice', value: ''),
       );
     });
   }
@@ -20942,6 +25558,168 @@ extension SettingsQueryFilter
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  updatesFiltersIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'updatesFilters'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  updatesFiltersIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'updatesFilters'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> updatesFiltersEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'updatesFilters',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  updatesFiltersGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'updatesFilters',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  updatesFiltersLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'updatesFilters',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> updatesFiltersBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'updatesFilters',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  updatesFiltersStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'updatesFilters',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  updatesFiltersEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'updatesFilters',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  updatesFiltersContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'updatesFilters',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> updatesFiltersMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'updatesFilters',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  updatesFiltersIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'updatesFilters', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  updatesFiltersIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'updatesFilters', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
   updatesLastSeenAtIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -21120,6 +25898,33 @@ extension SettingsQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'usePageTapZones', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  useThemeSeedColorIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'useThemeSeedColor'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  useThemeSeedColorIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'useThemeSeedColor'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  useThemeSeedColorEqualTo(bool? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'useThemeSeedColor', value: value),
       );
     });
   }
@@ -21469,6 +26274,34 @@ extension SettingsQueryFilter
   }
 
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  webEpisodeInfoIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'webEpisodeInfo'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  webEpisodeInfoIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'webEpisodeInfo'),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition> webEpisodeInfoEqualTo(
+    bool? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'webEpisodeInfo', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
   webtoonDisableZoomOutIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -21679,14 +26512,6 @@ extension SettingsQueryFilter
 
 extension SettingsQueryObject
     on QueryBuilder<Settings, Settings, QFilterCondition> {
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> algorithmWeights(
-    FilterQuery<AlgorithmWeights> q,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.object(q, r'algorithmWeights');
-    });
-  }
-
   QueryBuilder<Settings, Settings, QAfterFilterCondition>
   animeExtensionsRepoElement(FilterQuery<Repo> q) {
     return QueryBuilder.apply(this, (query) {
@@ -21722,13 +26547,6 @@ extension SettingsQueryObject
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  chapterPageIndexListElement(FilterQuery<ChapterPageIndex> q) {
-    return QueryBuilder.apply(this, (query) {
-      return query.object(q, r'chapterPageIndexList');
-    });
-  }
-
   QueryBuilder<Settings, Settings, QAfterFilterCondition> cookiesListElement(
     FilterQuery<MCookie> q,
   ) {
@@ -21742,6 +26560,27 @@ extension SettingsQueryObject
   ) {
     return QueryBuilder.apply(this, (query) {
       return query.object(q, r'customColorFilter');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultAnimeChapterSort(FilterQuery<SortChapter> q) {
+    return QueryBuilder.apply(this, (query) {
+      return query.object(q, r'defaultAnimeChapterSort');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultMangaChapterSort(FilterQuery<SortChapter> q) {
+    return QueryBuilder.apply(this, (query) {
+      return query.object(q, r'defaultMangaChapterSort');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterFilterCondition>
+  defaultNovelChapterSort(FilterQuery<SortChapter> q) {
+    return QueryBuilder.apply(this, (query) {
+      return query.object(q, r'defaultNovelChapterSort');
     });
   }
 
@@ -21857,70 +26696,21 @@ extension SettingsQueryObject
 }
 
 extension SettingsQueryLinks
-    on QueryBuilder<Settings, Settings, QFilterCondition> {
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> sources(
-    FilterQuery<Source> q,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.link(q, r'sources');
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> sourcesLengthEqualTo(
-    int length,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.linkLength(r'sources', length, true, length, true);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> sourcesIsEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.linkLength(r'sources', 0, true, 0, true);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> sourcesIsNotEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.linkLength(r'sources', 0, false, 999999, true);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> sourcesLengthLessThan(
-    int length, {
-    bool include = false,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.linkLength(r'sources', 0, true, length, include);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition>
-  sourcesLengthGreaterThan(int length, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.linkLength(r'sources', length, include, 999999, true);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterFilterCondition> sourcesLengthBetween(
-    int lower,
-    int upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.linkLength(
-        r'sources',
-        lower,
-        includeLower,
-        upper,
-        includeUpper,
-      );
-    });
-  }
-}
+    on QueryBuilder<Settings, Settings, QFilterCondition> {}
 
 extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByAccentFromCovers() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'accentFromCovers', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByAccentFromCoversDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'accentFromCovers', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy>
   sortByAllowConcurrentDownloads() {
     return QueryBuilder.apply(this, (query) {
@@ -22138,20 +26928,6 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterSortBy>
-  sortByAskDownloadDestination() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'askDownloadDestination', Sort.asc);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterSortBy>
-  sortByAskDownloadDestinationDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'askDownloadDestination', Sort.desc);
-    });
-  }
-
   QueryBuilder<Settings, Settings, QAfterSortBy> sortByAudioChannels() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'audioChannels', Sort.asc);
@@ -22217,6 +26993,20 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
   }
 
   QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortByAutoLibraryUpdateCursor() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'autoLibraryUpdateCursor', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortByAutoLibraryUpdateCursorDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'autoLibraryUpdateCursor', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
   sortByAutoLibraryUpdateInterval() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'autoLibraryUpdateInterval', Sort.asc);
@@ -22257,6 +27047,18 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByAutoPlayNextFile() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'autoPlayNextFile', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByAutoPlayNextFileDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'autoPlayNextFile', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy>
   sortByAutoReadDuplicateChapters() {
     return QueryBuilder.apply(this, (query) {
@@ -22271,30 +27073,15 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterSortBy>
-  sortByAutoStartExtensionServerOnLaunch() {
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByAutoServer() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'autoStartExtensionServerOnLaunch', Sort.asc);
+      return query.addSortBy(r'autoServer', Sort.asc);
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterSortBy>
-  sortByAutoStartExtensionServerOnLaunchDesc() {
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByAutoServerDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'autoStartExtensionServerOnLaunch', Sort.desc);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterSortBy> sortByAutomaticBackground() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'automaticBackground', Sort.asc);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterSortBy>
-  sortByAutomaticBackgroundDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'automaticBackground', Sort.desc);
+      return query.addSortBy(r'autoServer', Sort.desc);
     });
   }
 
@@ -22350,15 +27137,76 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterSortBy> sortByBtServerAddress() {
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByBackupSignIns() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'btServerAddress', Sort.asc);
+      return query.addSortBy(r'backupSignIns', Sort.asc);
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterSortBy> sortByBtServerAddressDesc() {
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByBackupSignInsDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'btServerAddress', Sort.desc);
+      return query.addSortBy(r'backupSignIns', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByBarButtons() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'barButtons', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByBarButtonsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'barButtons', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByBarNames() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'barNames', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByBarNamesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'barNames', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByBlurUnwatchedPictures() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'blurUnwatchedPictures', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortByBlurUnwatchedPicturesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'blurUnwatchedPictures', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByBookReaderOptions() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'bookReaderOptions', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByBookReaderOptionsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'bookReaderOptions', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByBooksFolderName() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'booksFolderName', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByBooksFolderNameDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'booksFolderName', Sort.desc);
     });
   }
 
@@ -22492,18 +27340,6 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterSortBy> sortByCustomDns() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'customDns', Sort.asc);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterSortBy> sortByCustomDnsDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'customDns', Sort.desc);
-    });
-  }
-
   QueryBuilder<Settings, Settings, QAfterSortBy> sortByCustomDohUrl() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'customDohUrl', Sort.asc);
@@ -22513,6 +27349,18 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
   QueryBuilder<Settings, Settings, QAfterSortBy> sortByCustomDohUrlDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'customDohUrl', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByDanmakuOptions() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'danmakuOptions', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByDanmakuOptionsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'danmakuOptions', Sort.desc);
     });
   }
 
@@ -22540,6 +27388,19 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByDefaultAnimeCategory() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'defaultAnimeCategory', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortByDefaultAnimeCategoryDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'defaultAnimeCategory', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy>
   sortByDefaultDoubleTapToSkipLength() {
     return QueryBuilder.apply(this, (query) {
@@ -22551,6 +27412,46 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
   sortByDefaultDoubleTapToSkipLengthDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'defaultDoubleTapToSkipLength', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByDefaultMangaCategory() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'defaultMangaCategory', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortByDefaultMangaCategoryDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'defaultMangaCategory', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortByDefaultMangaReaderMode() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'defaultMangaReaderMode', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortByDefaultMangaReaderModeDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'defaultMangaReaderMode', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByDefaultNovelCategory() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'defaultNovelCategory', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortByDefaultNovelCategoryDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'defaultNovelCategory', Sort.desc);
     });
   }
 
@@ -22590,6 +27491,20 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
   sortByDefaultSkipIntroLengthDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'defaultSkipIntroLength', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortByDefaultStripReaderMode() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'defaultStripReaderMode', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortByDefaultStripReaderModeDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'defaultStripReaderMode', Sort.desc);
     });
   }
 
@@ -22644,19 +27559,6 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
   QueryBuilder<Settings, Settings, QAfterSortBy> sortByDeveloperModeDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'developerMode', Sort.desc);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterSortBy> sortByDisableSectionType() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'disableSectionType', Sort.asc);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterSortBy>
-  sortByDisableSectionTypeDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'disableSectionType', Sort.desc);
     });
   }
 
@@ -22736,6 +27638,18 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByDoubleTapPanels() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'doubleTapPanels', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByDoubleTapPanelsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'doubleTapPanels', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy>
   sortByDownloadAheadWhileReading() {
     return QueryBuilder.apply(this, (query) {
@@ -22747,6 +27661,33 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
   sortByDownloadAheadWhileReadingDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'downloadAheadWhileReading', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortByDownloadAheadWhileWatching() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadAheadWhileWatching', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortByDownloadAheadWhileWatchingDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadAheadWhileWatching', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByDownloadAtHoursOnly() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadAtHoursOnly', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortByDownloadAtHoursOnlyDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadAtHoursOnly', Sort.desc);
     });
   }
 
@@ -22763,17 +27704,27 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterSortBy>
-  sortByDownloadLocalFolderName() {
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByDownloadHoursFrom() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'downloadLocalFolderName', Sort.asc);
+      return query.addSortBy(r'downloadHoursFrom', Sort.asc);
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterSortBy>
-  sortByDownloadLocalFolderNameDesc() {
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByDownloadHoursFromDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'downloadLocalFolderName', Sort.desc);
+      return query.addSortBy(r'downloadHoursFrom', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByDownloadHoursTo() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadHoursTo', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByDownloadHoursToDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadHoursTo', Sort.desc);
     });
   }
 
@@ -22812,6 +27763,44 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
   sortByDownloadOnlyOnWifiDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'downloadOnlyOnWifi', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByDownloadQueuePaused() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadQueuePaused', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortByDownloadQueuePausedDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadQueuePaused', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByDownloadRoomGb() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadRoomGb', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByDownloadRoomGbDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadRoomGb', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByDownloadVideoQuality() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadVideoQuality', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortByDownloadVideoQualityDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadVideoQuality', Sort.desc);
     });
   }
 
@@ -23130,19 +28119,6 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterSortBy> sortByGroupNavDestinations() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'groupNavDestinations', Sort.asc);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterSortBy>
-  sortByGroupNavDestinationsDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'groupNavDestinations', Sort.desc);
-    });
-  }
-
   QueryBuilder<Settings, Settings, QAfterSortBy>
   sortByHideDiscordRpcInIncognito() {
     return QueryBuilder.apply(this, (query) {
@@ -23168,6 +28144,18 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
   sortByHideNotificationContentDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'hideNotificationContent', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByHistoryFilters() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'historyFilters', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByHistoryFiltersDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'historyFilters', Sort.desc);
     });
   }
 
@@ -23219,6 +28207,19 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByKeepAudioInBackground() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'keepAudioInBackground', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortByKeepAudioInBackgroundDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'keepAudioInBackground', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy> sortByKeepScreenOnReader() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'keepScreenOnReader', Sort.asc);
@@ -23229,6 +28230,20 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
   sortByKeepScreenOnReaderDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'keepScreenOnReader', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortByKeepScreenOnWhileDownloading() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'keepScreenOnWhileDownloading', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortByKeepScreenOnWhileDownloadingDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'keepScreenOnWhileDownloading', Sort.desc);
     });
   }
 
@@ -23268,6 +28283,18 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
   sortByLastTrackerLibraryLocationDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'lastTrackerLibraryLocation', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByLearningOptions() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'learningOptions', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByLearningOptionsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'learningOptions', Sort.desc);
     });
   }
 
@@ -23496,6 +28523,20 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
   }
 
   QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortByLibraryFilterNovelFinishedType() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'libraryFilterNovelFinishedType', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortByLibraryFilterNovelFinishedTypeDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'libraryFilterNovelFinishedType', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
   sortByLibraryFilterNovelStartedType() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'libraryFilterNovelStartedType', Sort.asc);
@@ -23648,16 +28689,16 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
   }
 
   QueryBuilder<Settings, Settings, QAfterSortBy>
-  sortByLibraryUpdateSkipCompleted() {
+  sortByLibraryUpdateSkipEnded() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'libraryUpdateSkipCompleted', Sort.asc);
+      return query.addSortBy(r'libraryUpdateSkipEnded', Sort.asc);
     });
   }
 
   QueryBuilder<Settings, Settings, QAfterSortBy>
-  sortByLibraryUpdateSkipCompletedDesc() {
+  sortByLibraryUpdateSkipEndedDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'libraryUpdateSkipCompleted', Sort.desc);
+      return query.addSortBy(r'libraryUpdateSkipEnded', Sort.desc);
     });
   }
 
@@ -23689,6 +28730,18 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByLookupOptions() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lookupOptions', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByLookupOptionsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lookupOptions', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy> sortByMangaGridSize() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'mangaGridSize', Sort.asc);
@@ -23714,6 +28767,18 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByMarkCopiesRead() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'markCopiesRead', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByMarkCopiesReadDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'markCopiesRead', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy> sortByMarkEpisodeAsSeenType() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'markEpisodeAsSeenType', Sort.asc);
@@ -23727,16 +28792,28 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterSortBy> sortByMergeLibraryNavMobile() {
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByMissingSourcesPutOff() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'mergeLibraryNavMobile', Sort.asc);
+      return query.addSortBy(r'missingSourcesPutOff', Sort.asc);
     });
   }
 
   QueryBuilder<Settings, Settings, QAfterSortBy>
-  sortByMergeLibraryNavMobileDesc() {
+  sortByMissingSourcesPutOffDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'mergeLibraryNavMobile', Sort.desc);
+      return query.addSortBy(r'missingSourcesPutOff', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByMobileDataHeight() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'mobileDataHeight', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByMobileDataHeightDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'mobileDataHeight', Sort.desc);
     });
   }
 
@@ -23752,6 +28829,45 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortByNewChapterNotificationsOffered() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'newChapterNotificationsOffered', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortByNewChapterNotificationsOfferedDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'newChapterNotificationsOffered', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByNotifyNewChapters() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'notifyNewChapters', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByNotifyNewChaptersDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'notifyNewChapters', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByNovelDisplayChosen() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'novelDisplayChosen', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortByNovelDisplayChosenDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'novelDisplayChosen', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy> sortByNovelDisplayType() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'novelDisplayType', Sort.asc);
@@ -23761,6 +28877,19 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
   QueryBuilder<Settings, Settings, QAfterSortBy> sortByNovelDisplayTypeDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'novelDisplayType', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByNovelDoublePageAuto() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'novelDoublePageAuto', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortByNovelDoublePageAutoDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'novelDoublePageAuto', Sort.desc);
     });
   }
 
@@ -23887,6 +29016,19 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
   sortByNovelLibraryShowNumbersOfItemsDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'novelLibraryShowNumbersOfItems', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByNovelPagedByDefault() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'novelPagedByDefault', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortByNovelPagedByDefaultDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'novelPagedByDefault', Sort.desc);
     });
   }
 
@@ -24032,6 +29174,18 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByPipOnLeave() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'pipOnLeave', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByPipOnLeaveDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'pipOnLeave', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy> sortByPlayerBrightness() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'playerBrightness', Sort.asc);
@@ -24127,6 +29281,19 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
   sortByReaderHideThresholdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'readerHideThreshold', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByReaderLockExplained() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'readerLockExplained', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortByReaderLockExplainedDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'readerLockExplained', Sort.desc);
     });
   }
 
@@ -24284,6 +29451,18 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByScrubPictures() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'scrubPictures', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByScrubPicturesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'scrubPictures', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy> sortBySecureScreen() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'secureScreen', Sort.asc);
@@ -24293,6 +29472,18 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
   QueryBuilder<Settings, Settings, QAfterSortBy> sortBySecureScreenDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'secureScreen', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortBySharpenPages() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sharpenPages', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortBySharpenPagesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sharpenPages', Sort.desc);
     });
   }
 
@@ -24447,6 +29638,103 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortBySkipStreamAds() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'skipStreamAds', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortBySkipStreamAdsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'skipStreamAds', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortBySkippedAppVersion() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'skippedAppVersion', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortBySkippedAppVersionDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'skippedAppVersion', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortBySkippedAppVersionAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'skippedAppVersionAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  sortBySkippedAppVersionAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'skippedAppVersionAt', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortBySleepMinutes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sleepMinutes', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortBySleepMinutesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sleepMinutes', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortBySourceCheckReport() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sourceCheckReport', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortBySourceCheckReportDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sourceCheckReport', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortBySpeedFastest() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'speedFastest', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortBySpeedFastestDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'speedFastest', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortBySpeedSlowest() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'speedSlowest', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortBySpeedSlowestDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'speedSlowest', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortBySpeedStep() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'speedStep', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortBySpeedStepDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'speedStep', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy> sortBySplitTallImages() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'splitTallImages', Sort.asc);
@@ -24483,6 +29771,30 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByStreamStats() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'streamStats', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByStreamStatsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'streamStats', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortBySubtitleSearch() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'subtitleSearch', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortBySubtitleSearchDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'subtitleSearch', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy> sortBySubtitlesOnByDefault() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'subtitlesOnByDefault', Sort.asc);
@@ -24493,6 +29805,18 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
   sortBySubtitlesOnByDefaultDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'subtitlesOnByDefault', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByTabBarStyle() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'tabBarStyle', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByTabBarStyleDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'tabBarStyle', Sort.desc);
     });
   }
 
@@ -24517,6 +29841,18 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
   QueryBuilder<Settings, Settings, QAfterSortBy> sortByThemeIsDarkDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'themeIsDark', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByThemeSeedColor() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'themeSeedColor', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByThemeSeedColorDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'themeSeedColor', Sort.desc);
     });
   }
 
@@ -24558,6 +29894,18 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByTtsReadOn() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'ttsReadOn', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByTtsReadOnDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'ttsReadOn', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy> sortByTtsSpeechRate() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'ttsSpeechRate', Sort.asc);
@@ -24567,18 +29915,6 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
   QueryBuilder<Settings, Settings, QAfterSortBy> sortByTtsSpeechRateDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'ttsSpeechRate', Sort.desc);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterSortBy> sortByTtsVoice() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'ttsVoice', Sort.asc);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterSortBy> sortByTtsVoiceDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'ttsVoice', Sort.desc);
     });
   }
 
@@ -24657,6 +29993,18 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByUpdatesFilters() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'updatesFilters', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByUpdatesFiltersDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'updatesFilters', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy> sortByUpdatesLastSeenAt() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'updatesLastSeenAt', Sort.asc);
@@ -24716,6 +30064,18 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
   QueryBuilder<Settings, Settings, QAfterSortBy> sortByUsePageTapZonesDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'usePageTapZones', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByUseThemeSeedColor() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'useThemeSeedColor', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByUseThemeSeedColorDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'useThemeSeedColor', Sort.desc);
     });
   }
 
@@ -24793,6 +30153,18 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByWebEpisodeInfo() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'webEpisodeInfo', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> sortByWebEpisodeInfoDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'webEpisodeInfo', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy> sortByWebtoonDisableZoomOut() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'webtoonDisableZoomOut', Sort.asc);
@@ -24848,6 +30220,18 @@ extension SettingsQuerySortBy on QueryBuilder<Settings, Settings, QSortBy> {
 
 extension SettingsQuerySortThenBy
     on QueryBuilder<Settings, Settings, QSortThenBy> {
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByAccentFromCovers() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'accentFromCovers', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByAccentFromCoversDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'accentFromCovers', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy>
   thenByAllowConcurrentDownloads() {
     return QueryBuilder.apply(this, (query) {
@@ -25065,20 +30449,6 @@ extension SettingsQuerySortThenBy
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterSortBy>
-  thenByAskDownloadDestination() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'askDownloadDestination', Sort.asc);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterSortBy>
-  thenByAskDownloadDestinationDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'askDownloadDestination', Sort.desc);
-    });
-  }
-
   QueryBuilder<Settings, Settings, QAfterSortBy> thenByAudioChannels() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'audioChannels', Sort.asc);
@@ -25144,6 +30514,20 @@ extension SettingsQuerySortThenBy
   }
 
   QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenByAutoLibraryUpdateCursor() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'autoLibraryUpdateCursor', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenByAutoLibraryUpdateCursorDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'autoLibraryUpdateCursor', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
   thenByAutoLibraryUpdateInterval() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'autoLibraryUpdateInterval', Sort.asc);
@@ -25184,6 +30568,18 @@ extension SettingsQuerySortThenBy
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByAutoPlayNextFile() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'autoPlayNextFile', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByAutoPlayNextFileDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'autoPlayNextFile', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy>
   thenByAutoReadDuplicateChapters() {
     return QueryBuilder.apply(this, (query) {
@@ -25198,30 +30594,15 @@ extension SettingsQuerySortThenBy
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterSortBy>
-  thenByAutoStartExtensionServerOnLaunch() {
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByAutoServer() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'autoStartExtensionServerOnLaunch', Sort.asc);
+      return query.addSortBy(r'autoServer', Sort.asc);
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterSortBy>
-  thenByAutoStartExtensionServerOnLaunchDesc() {
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByAutoServerDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'autoStartExtensionServerOnLaunch', Sort.desc);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterSortBy> thenByAutomaticBackground() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'automaticBackground', Sort.asc);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterSortBy>
-  thenByAutomaticBackgroundDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'automaticBackground', Sort.desc);
+      return query.addSortBy(r'autoServer', Sort.desc);
     });
   }
 
@@ -25277,15 +30658,76 @@ extension SettingsQuerySortThenBy
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterSortBy> thenByBtServerAddress() {
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByBackupSignIns() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'btServerAddress', Sort.asc);
+      return query.addSortBy(r'backupSignIns', Sort.asc);
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterSortBy> thenByBtServerAddressDesc() {
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByBackupSignInsDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'btServerAddress', Sort.desc);
+      return query.addSortBy(r'backupSignIns', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByBarButtons() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'barButtons', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByBarButtonsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'barButtons', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByBarNames() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'barNames', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByBarNamesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'barNames', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByBlurUnwatchedPictures() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'blurUnwatchedPictures', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenByBlurUnwatchedPicturesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'blurUnwatchedPictures', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByBookReaderOptions() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'bookReaderOptions', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByBookReaderOptionsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'bookReaderOptions', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByBooksFolderName() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'booksFolderName', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByBooksFolderNameDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'booksFolderName', Sort.desc);
     });
   }
 
@@ -25419,18 +30861,6 @@ extension SettingsQuerySortThenBy
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterSortBy> thenByCustomDns() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'customDns', Sort.asc);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterSortBy> thenByCustomDnsDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'customDns', Sort.desc);
-    });
-  }
-
   QueryBuilder<Settings, Settings, QAfterSortBy> thenByCustomDohUrl() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'customDohUrl', Sort.asc);
@@ -25440,6 +30870,18 @@ extension SettingsQuerySortThenBy
   QueryBuilder<Settings, Settings, QAfterSortBy> thenByCustomDohUrlDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'customDohUrl', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByDanmakuOptions() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'danmakuOptions', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByDanmakuOptionsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'danmakuOptions', Sort.desc);
     });
   }
 
@@ -25467,6 +30909,19 @@ extension SettingsQuerySortThenBy
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByDefaultAnimeCategory() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'defaultAnimeCategory', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenByDefaultAnimeCategoryDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'defaultAnimeCategory', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy>
   thenByDefaultDoubleTapToSkipLength() {
     return QueryBuilder.apply(this, (query) {
@@ -25478,6 +30933,46 @@ extension SettingsQuerySortThenBy
   thenByDefaultDoubleTapToSkipLengthDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'defaultDoubleTapToSkipLength', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByDefaultMangaCategory() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'defaultMangaCategory', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenByDefaultMangaCategoryDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'defaultMangaCategory', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenByDefaultMangaReaderMode() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'defaultMangaReaderMode', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenByDefaultMangaReaderModeDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'defaultMangaReaderMode', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByDefaultNovelCategory() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'defaultNovelCategory', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenByDefaultNovelCategoryDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'defaultNovelCategory', Sort.desc);
     });
   }
 
@@ -25517,6 +31012,20 @@ extension SettingsQuerySortThenBy
   thenByDefaultSkipIntroLengthDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'defaultSkipIntroLength', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenByDefaultStripReaderMode() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'defaultStripReaderMode', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenByDefaultStripReaderModeDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'defaultStripReaderMode', Sort.desc);
     });
   }
 
@@ -25571,19 +31080,6 @@ extension SettingsQuerySortThenBy
   QueryBuilder<Settings, Settings, QAfterSortBy> thenByDeveloperModeDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'developerMode', Sort.desc);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterSortBy> thenByDisableSectionType() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'disableSectionType', Sort.asc);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterSortBy>
-  thenByDisableSectionTypeDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'disableSectionType', Sort.desc);
     });
   }
 
@@ -25663,6 +31159,18 @@ extension SettingsQuerySortThenBy
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByDoubleTapPanels() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'doubleTapPanels', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByDoubleTapPanelsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'doubleTapPanels', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy>
   thenByDownloadAheadWhileReading() {
     return QueryBuilder.apply(this, (query) {
@@ -25674,6 +31182,33 @@ extension SettingsQuerySortThenBy
   thenByDownloadAheadWhileReadingDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'downloadAheadWhileReading', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenByDownloadAheadWhileWatching() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadAheadWhileWatching', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenByDownloadAheadWhileWatchingDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadAheadWhileWatching', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByDownloadAtHoursOnly() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadAtHoursOnly', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenByDownloadAtHoursOnlyDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadAtHoursOnly', Sort.desc);
     });
   }
 
@@ -25690,17 +31225,27 @@ extension SettingsQuerySortThenBy
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterSortBy>
-  thenByDownloadLocalFolderName() {
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByDownloadHoursFrom() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'downloadLocalFolderName', Sort.asc);
+      return query.addSortBy(r'downloadHoursFrom', Sort.asc);
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterSortBy>
-  thenByDownloadLocalFolderNameDesc() {
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByDownloadHoursFromDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'downloadLocalFolderName', Sort.desc);
+      return query.addSortBy(r'downloadHoursFrom', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByDownloadHoursTo() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadHoursTo', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByDownloadHoursToDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadHoursTo', Sort.desc);
     });
   }
 
@@ -25739,6 +31284,44 @@ extension SettingsQuerySortThenBy
   thenByDownloadOnlyOnWifiDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'downloadOnlyOnWifi', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByDownloadQueuePaused() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadQueuePaused', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenByDownloadQueuePausedDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadQueuePaused', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByDownloadRoomGb() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadRoomGb', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByDownloadRoomGbDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadRoomGb', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByDownloadVideoQuality() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadVideoQuality', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenByDownloadVideoQualityDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadVideoQuality', Sort.desc);
     });
   }
 
@@ -26057,19 +31640,6 @@ extension SettingsQuerySortThenBy
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterSortBy> thenByGroupNavDestinations() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'groupNavDestinations', Sort.asc);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterSortBy>
-  thenByGroupNavDestinationsDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'groupNavDestinations', Sort.desc);
-    });
-  }
-
   QueryBuilder<Settings, Settings, QAfterSortBy>
   thenByHideDiscordRpcInIncognito() {
     return QueryBuilder.apply(this, (query) {
@@ -26095,6 +31665,18 @@ extension SettingsQuerySortThenBy
   thenByHideNotificationContentDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'hideNotificationContent', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByHistoryFilters() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'historyFilters', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByHistoryFiltersDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'historyFilters', Sort.desc);
     });
   }
 
@@ -26158,6 +31740,19 @@ extension SettingsQuerySortThenBy
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByKeepAudioInBackground() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'keepAudioInBackground', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenByKeepAudioInBackgroundDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'keepAudioInBackground', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy> thenByKeepScreenOnReader() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'keepScreenOnReader', Sort.asc);
@@ -26168,6 +31763,20 @@ extension SettingsQuerySortThenBy
   thenByKeepScreenOnReaderDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'keepScreenOnReader', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenByKeepScreenOnWhileDownloading() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'keepScreenOnWhileDownloading', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenByKeepScreenOnWhileDownloadingDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'keepScreenOnWhileDownloading', Sort.desc);
     });
   }
 
@@ -26207,6 +31816,18 @@ extension SettingsQuerySortThenBy
   thenByLastTrackerLibraryLocationDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'lastTrackerLibraryLocation', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByLearningOptions() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'learningOptions', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByLearningOptionsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'learningOptions', Sort.desc);
     });
   }
 
@@ -26435,6 +32056,20 @@ extension SettingsQuerySortThenBy
   }
 
   QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenByLibraryFilterNovelFinishedType() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'libraryFilterNovelFinishedType', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenByLibraryFilterNovelFinishedTypeDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'libraryFilterNovelFinishedType', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
   thenByLibraryFilterNovelStartedType() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'libraryFilterNovelStartedType', Sort.asc);
@@ -26587,16 +32222,16 @@ extension SettingsQuerySortThenBy
   }
 
   QueryBuilder<Settings, Settings, QAfterSortBy>
-  thenByLibraryUpdateSkipCompleted() {
+  thenByLibraryUpdateSkipEnded() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'libraryUpdateSkipCompleted', Sort.asc);
+      return query.addSortBy(r'libraryUpdateSkipEnded', Sort.asc);
     });
   }
 
   QueryBuilder<Settings, Settings, QAfterSortBy>
-  thenByLibraryUpdateSkipCompletedDesc() {
+  thenByLibraryUpdateSkipEndedDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'libraryUpdateSkipCompleted', Sort.desc);
+      return query.addSortBy(r'libraryUpdateSkipEnded', Sort.desc);
     });
   }
 
@@ -26628,6 +32263,18 @@ extension SettingsQuerySortThenBy
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByLookupOptions() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lookupOptions', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByLookupOptionsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lookupOptions', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy> thenByMangaGridSize() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'mangaGridSize', Sort.asc);
@@ -26653,6 +32300,18 @@ extension SettingsQuerySortThenBy
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByMarkCopiesRead() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'markCopiesRead', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByMarkCopiesReadDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'markCopiesRead', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy> thenByMarkEpisodeAsSeenType() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'markEpisodeAsSeenType', Sort.asc);
@@ -26666,16 +32325,28 @@ extension SettingsQuerySortThenBy
     });
   }
 
-  QueryBuilder<Settings, Settings, QAfterSortBy> thenByMergeLibraryNavMobile() {
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByMissingSourcesPutOff() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'mergeLibraryNavMobile', Sort.asc);
+      return query.addSortBy(r'missingSourcesPutOff', Sort.asc);
     });
   }
 
   QueryBuilder<Settings, Settings, QAfterSortBy>
-  thenByMergeLibraryNavMobileDesc() {
+  thenByMissingSourcesPutOffDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'mergeLibraryNavMobile', Sort.desc);
+      return query.addSortBy(r'missingSourcesPutOff', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByMobileDataHeight() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'mobileDataHeight', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByMobileDataHeightDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'mobileDataHeight', Sort.desc);
     });
   }
 
@@ -26691,6 +32362,45 @@ extension SettingsQuerySortThenBy
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenByNewChapterNotificationsOffered() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'newChapterNotificationsOffered', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenByNewChapterNotificationsOfferedDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'newChapterNotificationsOffered', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByNotifyNewChapters() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'notifyNewChapters', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByNotifyNewChaptersDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'notifyNewChapters', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByNovelDisplayChosen() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'novelDisplayChosen', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenByNovelDisplayChosenDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'novelDisplayChosen', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy> thenByNovelDisplayType() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'novelDisplayType', Sort.asc);
@@ -26700,6 +32410,19 @@ extension SettingsQuerySortThenBy
   QueryBuilder<Settings, Settings, QAfterSortBy> thenByNovelDisplayTypeDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'novelDisplayType', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByNovelDoublePageAuto() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'novelDoublePageAuto', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenByNovelDoublePageAutoDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'novelDoublePageAuto', Sort.desc);
     });
   }
 
@@ -26826,6 +32549,19 @@ extension SettingsQuerySortThenBy
   thenByNovelLibraryShowNumbersOfItemsDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'novelLibraryShowNumbersOfItems', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByNovelPagedByDefault() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'novelPagedByDefault', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenByNovelPagedByDefaultDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'novelPagedByDefault', Sort.desc);
     });
   }
 
@@ -26971,6 +32707,18 @@ extension SettingsQuerySortThenBy
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByPipOnLeave() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'pipOnLeave', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByPipOnLeaveDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'pipOnLeave', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy> thenByPlayerBrightness() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'playerBrightness', Sort.asc);
@@ -27066,6 +32814,19 @@ extension SettingsQuerySortThenBy
   thenByReaderHideThresholdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'readerHideThreshold', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByReaderLockExplained() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'readerLockExplained', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenByReaderLockExplainedDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'readerLockExplained', Sort.desc);
     });
   }
 
@@ -27223,6 +32984,18 @@ extension SettingsQuerySortThenBy
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByScrubPictures() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'scrubPictures', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByScrubPicturesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'scrubPictures', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy> thenBySecureScreen() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'secureScreen', Sort.asc);
@@ -27232,6 +33005,18 @@ extension SettingsQuerySortThenBy
   QueryBuilder<Settings, Settings, QAfterSortBy> thenBySecureScreenDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'secureScreen', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenBySharpenPages() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sharpenPages', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenBySharpenPagesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sharpenPages', Sort.desc);
     });
   }
 
@@ -27386,6 +33171,103 @@ extension SettingsQuerySortThenBy
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenBySkipStreamAds() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'skipStreamAds', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenBySkipStreamAdsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'skipStreamAds', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenBySkippedAppVersion() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'skippedAppVersion', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenBySkippedAppVersionDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'skippedAppVersion', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenBySkippedAppVersionAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'skippedAppVersionAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy>
+  thenBySkippedAppVersionAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'skippedAppVersionAt', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenBySleepMinutes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sleepMinutes', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenBySleepMinutesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sleepMinutes', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenBySourceCheckReport() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sourceCheckReport', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenBySourceCheckReportDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sourceCheckReport', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenBySpeedFastest() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'speedFastest', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenBySpeedFastestDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'speedFastest', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenBySpeedSlowest() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'speedSlowest', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenBySpeedSlowestDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'speedSlowest', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenBySpeedStep() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'speedStep', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenBySpeedStepDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'speedStep', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy> thenBySplitTallImages() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'splitTallImages', Sort.asc);
@@ -27422,6 +33304,30 @@ extension SettingsQuerySortThenBy
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByStreamStats() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'streamStats', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByStreamStatsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'streamStats', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenBySubtitleSearch() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'subtitleSearch', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenBySubtitleSearchDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'subtitleSearch', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy> thenBySubtitlesOnByDefault() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'subtitlesOnByDefault', Sort.asc);
@@ -27432,6 +33338,18 @@ extension SettingsQuerySortThenBy
   thenBySubtitlesOnByDefaultDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'subtitlesOnByDefault', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByTabBarStyle() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'tabBarStyle', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByTabBarStyleDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'tabBarStyle', Sort.desc);
     });
   }
 
@@ -27456,6 +33374,18 @@ extension SettingsQuerySortThenBy
   QueryBuilder<Settings, Settings, QAfterSortBy> thenByThemeIsDarkDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'themeIsDark', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByThemeSeedColor() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'themeSeedColor', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByThemeSeedColorDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'themeSeedColor', Sort.desc);
     });
   }
 
@@ -27497,6 +33427,18 @@ extension SettingsQuerySortThenBy
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByTtsReadOn() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'ttsReadOn', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByTtsReadOnDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'ttsReadOn', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy> thenByTtsSpeechRate() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'ttsSpeechRate', Sort.asc);
@@ -27506,18 +33448,6 @@ extension SettingsQuerySortThenBy
   QueryBuilder<Settings, Settings, QAfterSortBy> thenByTtsSpeechRateDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'ttsSpeechRate', Sort.desc);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterSortBy> thenByTtsVoice() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'ttsVoice', Sort.asc);
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QAfterSortBy> thenByTtsVoiceDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'ttsVoice', Sort.desc);
     });
   }
 
@@ -27596,6 +33526,18 @@ extension SettingsQuerySortThenBy
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByUpdatesFilters() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'updatesFilters', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByUpdatesFiltersDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'updatesFilters', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy> thenByUpdatesLastSeenAt() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'updatesLastSeenAt', Sort.asc);
@@ -27655,6 +33597,18 @@ extension SettingsQuerySortThenBy
   QueryBuilder<Settings, Settings, QAfterSortBy> thenByUsePageTapZonesDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'usePageTapZones', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByUseThemeSeedColor() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'useThemeSeedColor', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByUseThemeSeedColorDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'useThemeSeedColor', Sort.desc);
     });
   }
 
@@ -27732,6 +33686,18 @@ extension SettingsQuerySortThenBy
     });
   }
 
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByWebEpisodeInfo() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'webEpisodeInfo', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QAfterSortBy> thenByWebEpisodeInfoDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'webEpisodeInfo', Sort.desc);
+    });
+  }
+
   QueryBuilder<Settings, Settings, QAfterSortBy> thenByWebtoonDisableZoomOut() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'webtoonDisableZoomOut', Sort.asc);
@@ -27787,6 +33753,12 @@ extension SettingsQuerySortThenBy
 
 extension SettingsQueryWhereDistinct
     on QueryBuilder<Settings, Settings, QDistinct> {
+  QueryBuilder<Settings, Settings, QDistinct> distinctByAccentFromCovers() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'accentFromCovers');
+    });
+  }
+
   QueryBuilder<Settings, Settings, QDistinct>
   distinctByAllowConcurrentDownloads() {
     return QueryBuilder.apply(this, (query) {
@@ -27901,13 +33873,6 @@ extension SettingsQueryWhereDistinct
     });
   }
 
-  QueryBuilder<Settings, Settings, QDistinct>
-  distinctByAskDownloadDestination() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'askDownloadDestination');
-    });
-  }
-
   QueryBuilder<Settings, Settings, QDistinct> distinctByAudioChannels() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'audioChannels');
@@ -27949,6 +33914,13 @@ extension SettingsQueryWhereDistinct
   }
 
   QueryBuilder<Settings, Settings, QDistinct>
+  distinctByAutoLibraryUpdateCursor() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'autoLibraryUpdateCursor');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct>
   distinctByAutoLibraryUpdateInterval() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'autoLibraryUpdateInterval');
@@ -27968,6 +33940,12 @@ extension SettingsQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Settings, Settings, QDistinct> distinctByAutoPlayNextFile() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'autoPlayNextFile');
+    });
+  }
+
   QueryBuilder<Settings, Settings, QDistinct>
   distinctByAutoReadDuplicateChapters() {
     return QueryBuilder.apply(this, (query) {
@@ -27975,16 +33953,9 @@ extension SettingsQueryWhereDistinct
     });
   }
 
-  QueryBuilder<Settings, Settings, QDistinct>
-  distinctByAutoStartExtensionServerOnLaunch() {
+  QueryBuilder<Settings, Settings, QDistinct> distinctByAutoServer() {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'autoStartExtensionServerOnLaunch');
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QDistinct> distinctByAutomaticBackground() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'automaticBackground');
+      return query.addDistinctBy(r'autoServer');
     });
   }
 
@@ -28014,18 +33985,50 @@ extension SettingsQueryWhereDistinct
     });
   }
 
-  QueryBuilder<Settings, Settings, QDistinct> distinctByBackupListOptions() {
+  QueryBuilder<Settings, Settings, QDistinct> distinctByBackupSignIns() {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'backupListOptions');
+      return query.addDistinctBy(r'backupSignIns');
     });
   }
 
-  QueryBuilder<Settings, Settings, QDistinct> distinctByBtServerAddress({
+  QueryBuilder<Settings, Settings, QDistinct> distinctByBarButtons({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'barButtons', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctByBarNames() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'barNames');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct>
+  distinctByBlurUnwatchedPictures() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'blurUnwatchedPictures');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctByBookReaderOptions({
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(
-        r'btServerAddress',
+        r'bookReaderOptions',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctByBooksFolderName({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'booksFolderName',
         caseSensitive: caseSensitive,
       );
     });
@@ -28042,6 +34045,12 @@ extension SettingsQueryWhereDistinct
   }) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'cfProxyUrl', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctByChangedSettings() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'changedSettings');
     });
   }
 
@@ -28104,19 +34113,22 @@ extension SettingsQueryWhereDistinct
     });
   }
 
-  QueryBuilder<Settings, Settings, QDistinct> distinctByCustomDns({
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'customDns', caseSensitive: caseSensitive);
-    });
-  }
-
   QueryBuilder<Settings, Settings, QDistinct> distinctByCustomDohUrl({
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'customDohUrl', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctByDanmakuOptions({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'danmakuOptions',
+        caseSensitive: caseSensitive,
+      );
     });
   }
 
@@ -28134,10 +34146,35 @@ extension SettingsQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Settings, Settings, QDistinct> distinctByDefaultAnimeCategory() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'defaultAnimeCategory');
+    });
+  }
+
   QueryBuilder<Settings, Settings, QDistinct>
   distinctByDefaultDoubleTapToSkipLength() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'defaultDoubleTapToSkipLength');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctByDefaultMangaCategory() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'defaultMangaCategory');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct>
+  distinctByDefaultMangaReaderMode() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'defaultMangaReaderMode');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctByDefaultNovelCategory() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'defaultNovelCategory');
     });
   }
 
@@ -28157,6 +34194,13 @@ extension SettingsQueryWhereDistinct
   distinctByDefaultSkipIntroLength() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'defaultSkipIntroLength');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct>
+  distinctByDefaultStripReaderMode() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'defaultStripReaderMode');
     });
   }
 
@@ -28184,12 +34228,6 @@ extension SettingsQueryWhereDistinct
   QueryBuilder<Settings, Settings, QDistinct> distinctByDeveloperMode() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'developerMode');
-    });
-  }
-
-  QueryBuilder<Settings, Settings, QDistinct> distinctByDisableSectionType() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'disableSectionType');
     });
   }
 
@@ -28231,10 +34269,29 @@ extension SettingsQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Settings, Settings, QDistinct> distinctByDoubleTapPanels() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'doubleTapPanels');
+    });
+  }
+
   QueryBuilder<Settings, Settings, QDistinct>
   distinctByDownloadAheadWhileReading() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'downloadAheadWhileReading');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct>
+  distinctByDownloadAheadWhileWatching() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'downloadAheadWhileWatching');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctByDownloadAtHoursOnly() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'downloadAtHoursOnly');
     });
   }
 
@@ -28244,13 +34301,15 @@ extension SettingsQueryWhereDistinct
     });
   }
 
-  QueryBuilder<Settings, Settings, QDistinct>
-  distinctByDownloadLocalFolderName({bool caseSensitive = true}) {
+  QueryBuilder<Settings, Settings, QDistinct> distinctByDownloadHoursFrom() {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(
-        r'downloadLocalFolderName',
-        caseSensitive: caseSensitive,
-      );
+      return query.addDistinctBy(r'downloadHoursFrom');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctByDownloadHoursTo() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'downloadHoursTo');
     });
   }
 
@@ -28297,6 +34356,24 @@ extension SettingsQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Settings, Settings, QDistinct> distinctByDownloadQueuePaused() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'downloadQueuePaused');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctByDownloadRoomGb() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'downloadRoomGb');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctByDownloadVideoQuality() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'downloadVideoQuality');
+    });
+  }
+
   QueryBuilder<Settings, Settings, QDistinct> distinctByDownloadedOnlyMode() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'downloadedOnlyMode');
@@ -28319,6 +34396,13 @@ extension SettingsQueryWhereDistinct
   distinctByDualPageRotateToFitInvert() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'dualPageRotateToFitInvert');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct>
+  distinctByEarlierDownloadLocations() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'earlierDownloadLocations');
     });
   }
 
@@ -28462,12 +34546,6 @@ extension SettingsQueryWhereDistinct
     });
   }
 
-  QueryBuilder<Settings, Settings, QDistinct> distinctByGroupNavDestinations() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'groupNavDestinations');
-    });
-  }
-
   QueryBuilder<Settings, Settings, QDistinct>
   distinctByHideDiscordRpcInIncognito() {
     return QueryBuilder.apply(this, (query) {
@@ -28485,6 +34563,17 @@ extension SettingsQueryWhereDistinct
   distinctByHideNotificationContent() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'hideNotificationContent');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctByHistoryFilters({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'historyFilters',
+        caseSensitive: caseSensitive,
+      );
     });
   }
 
@@ -28516,9 +34605,23 @@ extension SettingsQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Settings, Settings, QDistinct>
+  distinctByKeepAudioInBackground() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'keepAudioInBackground');
+    });
+  }
+
   QueryBuilder<Settings, Settings, QDistinct> distinctByKeepScreenOnReader() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'keepScreenOnReader');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct>
+  distinctByKeepScreenOnWhileDownloading() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'keepScreenOnWhileDownloading');
     });
   }
 
@@ -28548,6 +34651,23 @@ extension SettingsQueryWhereDistinct
         r'lastTrackerLibraryLocation',
         caseSensitive: caseSensitive,
       );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctByLearningOptions({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'learningOptions',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctByLibraryCheckedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'libraryCheckedAt');
     });
   }
 
@@ -28678,6 +34798,13 @@ extension SettingsQueryWhereDistinct
   }
 
   QueryBuilder<Settings, Settings, QDistinct>
+  distinctByLibraryFilterNovelFinishedType() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'libraryFilterNovelFinishedType');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct>
   distinctByLibraryFilterNovelSourceIds() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'libraryFilterNovelSourceIds');
@@ -28760,9 +34887,9 @@ extension SettingsQueryWhereDistinct
   }
 
   QueryBuilder<Settings, Settings, QDistinct>
-  distinctByLibraryUpdateSkipCompleted() {
+  distinctByLibraryUpdateSkipEnded() {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'libraryUpdateSkipCompleted');
+      return query.addDistinctBy(r'libraryUpdateSkipEnded');
     });
   }
 
@@ -28780,9 +34907,20 @@ extension SettingsQueryWhereDistinct
     });
   }
 
-  QueryBuilder<Settings, Settings, QDistinct> distinctByLocalFolders() {
+  QueryBuilder<Settings, Settings, QDistinct> distinctByLongStripTitles() {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'localFolders');
+      return query.addDistinctBy(r'longStripTitles');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctByLookupOptions({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'lookupOptions',
+        caseSensitive: caseSensitive,
+      );
     });
   }
 
@@ -28798,6 +34936,12 @@ extension SettingsQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Settings, Settings, QDistinct> distinctByMarkCopiesRead() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'markCopiesRead');
+    });
+  }
+
   QueryBuilder<Settings, Settings, QDistinct>
   distinctByMarkEpisodeAsSeenType() {
     return QueryBuilder.apply(this, (query) {
@@ -28805,10 +34949,22 @@ extension SettingsQueryWhereDistinct
     });
   }
 
-  QueryBuilder<Settings, Settings, QDistinct>
-  distinctByMergeLibraryNavMobile() {
+  QueryBuilder<Settings, Settings, QDistinct> distinctByMissingSourcesPutOff() {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'mergeLibraryNavMobile');
+      return query.addDistinctBy(r'missingSourcesPutOff');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctByMobileDataHeight() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'mobileDataHeight');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct>
+  distinctByMutedNotificationTitles() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'mutedNotificationTitles');
     });
   }
 
@@ -28824,9 +34980,34 @@ extension SettingsQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Settings, Settings, QDistinct>
+  distinctByNewChapterNotificationsOffered() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'newChapterNotificationsOffered');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctByNotifyNewChapters() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'notifyNewChapters');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctByNovelDisplayChosen() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'novelDisplayChosen');
+    });
+  }
+
   QueryBuilder<Settings, Settings, QDistinct> distinctByNovelDisplayType() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'novelDisplayType');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctByNovelDoublePageAuto() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'novelDoublePageAuto');
     });
   }
 
@@ -28892,6 +35073,12 @@ extension SettingsQueryWhereDistinct
   distinctByNovelLibraryShowNumbersOfItems() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'novelLibraryShowNumbersOfItems');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctByNovelPagedByDefault() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'novelPagedByDefault');
     });
   }
 
@@ -28975,6 +35162,12 @@ extension SettingsQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Settings, Settings, QDistinct> distinctByPipOnLeave() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'pipOnLeave');
+    });
+  }
+
   QueryBuilder<Settings, Settings, QDistinct> distinctByPlayerBrightness() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'playerBrightness');
@@ -29035,6 +35228,12 @@ extension SettingsQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Settings, Settings, QDistinct> distinctByReaderLockExplained() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'readerLockExplained');
+    });
+  }
+
   QueryBuilder<Settings, Settings, QDistinct>
   distinctByReaderNavigationLayout() {
     return QueryBuilder.apply(this, (query) {
@@ -29080,6 +35279,12 @@ extension SettingsQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Settings, Settings, QDistinct> distinctByRemovedLocalFolders() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'removedLocalFolders');
+    });
+  }
+
   QueryBuilder<Settings, Settings, QDistinct> distinctByRpcShowCoverImage() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'rpcShowCoverImage');
@@ -29111,9 +35316,27 @@ extension SettingsQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Settings, Settings, QDistinct> distinctByScrubPictures() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'scrubPictures');
+    });
+  }
+
   QueryBuilder<Settings, Settings, QDistinct> distinctBySecureScreen() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'secureScreen');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctBySharpenPages() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'sharpenPages');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctBySheetTabs() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'sheetTabs');
     });
   }
 
@@ -29193,6 +35416,64 @@ extension SettingsQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Settings, Settings, QDistinct> distinctBySkipStreamAds() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'skipStreamAds');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctBySkippedAppVersion({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'skippedAppVersion',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctBySkippedAppVersionAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'skippedAppVersionAt');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctBySleepMinutes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'sleepMinutes');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctBySourceCheckReport({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'sourceCheckReport',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctBySpeedFastest() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'speedFastest');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctBySpeedSlowest() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'speedSlowest');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctBySpeedStep() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'speedStep');
+    });
+  }
+
   QueryBuilder<Settings, Settings, QDistinct> distinctBySplitTallImages() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'splitTallImages');
@@ -29211,9 +35492,34 @@ extension SettingsQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Settings, Settings, QDistinct> distinctByStreamStats() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'streamStats');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctBySubtitleSearch({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'subtitleSearch',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
   QueryBuilder<Settings, Settings, QDistinct> distinctBySubtitlesOnByDefault() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'subtitlesOnByDefault');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctByTabBarStyle({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'tabBarStyle', caseSensitive: caseSensitive);
     });
   }
 
@@ -29226,6 +35532,12 @@ extension SettingsQueryWhereDistinct
   QueryBuilder<Settings, Settings, QDistinct> distinctByThemeIsDark() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'themeIsDark');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctByThemeSeedColor() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'themeSeedColor');
     });
   }
 
@@ -29250,17 +35562,15 @@ extension SettingsQueryWhereDistinct
     });
   }
 
-  QueryBuilder<Settings, Settings, QDistinct> distinctByTtsSpeechRate() {
+  QueryBuilder<Settings, Settings, QDistinct> distinctByTtsReadOn() {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'ttsSpeechRate');
+      return query.addDistinctBy(r'ttsReadOn');
     });
   }
 
-  QueryBuilder<Settings, Settings, QDistinct> distinctByTtsVoice({
-    bool caseSensitive = true,
-  }) {
+  QueryBuilder<Settings, Settings, QDistinct> distinctByTtsSpeechRate() {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'ttsVoice', caseSensitive: caseSensitive);
+      return query.addDistinctBy(r'ttsSpeechRate');
     });
   }
 
@@ -29301,6 +35611,17 @@ extension SettingsQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Settings, Settings, QDistinct> distinctByUpdatesFilters({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'updatesFilters',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
   QueryBuilder<Settings, Settings, QDistinct> distinctByUpdatesLastSeenAt() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'updatesLastSeenAt');
@@ -29329,6 +35650,12 @@ extension SettingsQueryWhereDistinct
   QueryBuilder<Settings, Settings, QDistinct> distinctByUsePageTapZones() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'usePageTapZones');
+    });
+  }
+
+  QueryBuilder<Settings, Settings, QDistinct> distinctByUseThemeSeedColor() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'useThemeSeedColor');
     });
   }
 
@@ -29370,6 +35697,12 @@ extension SettingsQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Settings, Settings, QDistinct> distinctByWebEpisodeInfo() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'webEpisodeInfo');
+    });
+  }
+
   QueryBuilder<Settings, Settings, QDistinct>
   distinctByWebtoonDisableZoomOut() {
     return QueryBuilder.apply(this, (query) {
@@ -29405,10 +35738,9 @@ extension SettingsQueryProperty
     });
   }
 
-  QueryBuilder<Settings, AlgorithmWeights?, QQueryOperations>
-  algorithmWeightsProperty() {
+  QueryBuilder<Settings, bool?, QQueryOperations> accentFromCoversProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'algorithmWeights');
+      return query.addPropertyName(r'accentFromCovers');
     });
   }
 
@@ -29526,13 +35858,6 @@ extension SettingsQueryProperty
     });
   }
 
-  QueryBuilder<Settings, bool?, QQueryOperations>
-  askDownloadDestinationProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'askDownloadDestination');
-    });
-  }
-
   QueryBuilder<Settings, AudioChannel, QQueryOperations>
   audioChannelsProperty() {
     return QueryBuilder.apply(this, (query) {
@@ -29568,6 +35893,13 @@ extension SettingsQueryProperty
   }
 
   QueryBuilder<Settings, int?, QQueryOperations>
+  autoLibraryUpdateCursorProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'autoLibraryUpdateCursor');
+    });
+  }
+
+  QueryBuilder<Settings, int?, QQueryOperations>
   autoLibraryUpdateIntervalProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'autoLibraryUpdateInterval');
@@ -29588,6 +35920,12 @@ extension SettingsQueryProperty
     });
   }
 
+  QueryBuilder<Settings, bool?, QQueryOperations> autoPlayNextFileProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'autoPlayNextFile');
+    });
+  }
+
   QueryBuilder<Settings, bool?, QQueryOperations>
   autoReadDuplicateChaptersProperty() {
     return QueryBuilder.apply(this, (query) {
@@ -29602,17 +35940,9 @@ extension SettingsQueryProperty
     });
   }
 
-  QueryBuilder<Settings, bool?, QQueryOperations>
-  autoStartExtensionServerOnLaunchProperty() {
+  QueryBuilder<Settings, bool?, QQueryOperations> autoServerProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'autoStartExtensionServerOnLaunch');
-    });
-  }
-
-  QueryBuilder<Settings, bool?, QQueryOperations>
-  automaticBackgroundProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'automaticBackground');
+      return query.addPropertyName(r'autoServer');
     });
   }
 
@@ -29643,16 +35973,41 @@ extension SettingsQueryProperty
     });
   }
 
-  QueryBuilder<Settings, List<int>?, QQueryOperations>
-  backupListOptionsProperty() {
+  QueryBuilder<Settings, bool?, QQueryOperations> backupSignInsProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'backupListOptions');
+      return query.addPropertyName(r'backupSignIns');
     });
   }
 
-  QueryBuilder<Settings, String?, QQueryOperations> btServerAddressProperty() {
+  QueryBuilder<Settings, String?, QQueryOperations> barButtonsProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'btServerAddress');
+      return query.addPropertyName(r'barButtons');
+    });
+  }
+
+  QueryBuilder<Settings, bool?, QQueryOperations> barNamesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'barNames');
+    });
+  }
+
+  QueryBuilder<Settings, bool?, QQueryOperations>
+  blurUnwatchedPicturesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'blurUnwatchedPictures');
+    });
+  }
+
+  QueryBuilder<Settings, String?, QQueryOperations>
+  bookReaderOptionsProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'bookReaderOptions');
+    });
+  }
+
+  QueryBuilder<Settings, String?, QQueryOperations> booksFolderNameProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'booksFolderName');
     });
   }
 
@@ -29665,6 +36020,13 @@ extension SettingsQueryProperty
   QueryBuilder<Settings, String?, QQueryOperations> cfProxyUrlProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'cfProxyUrl');
+    });
+  }
+
+  QueryBuilder<Settings, List<String>?, QQueryOperations>
+  changedSettingsProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'changedSettings');
     });
   }
 
@@ -29693,13 +36055,6 @@ extension SettingsQueryProperty
   chapterNumberDisplayMangaIdsProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'chapterNumberDisplayMangaIds');
-    });
-  }
-
-  QueryBuilder<Settings, List<ChapterPageIndex>?, QQueryOperations>
-  chapterPageIndexListProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'chapterPageIndexList');
     });
   }
 
@@ -29770,15 +36125,15 @@ extension SettingsQueryProperty
     });
   }
 
-  QueryBuilder<Settings, String?, QQueryOperations> customDnsProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'customDns');
-    });
-  }
-
   QueryBuilder<Settings, String?, QQueryOperations> customDohUrlProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'customDohUrl');
+    });
+  }
+
+  QueryBuilder<Settings, String?, QQueryOperations> danmakuOptionsProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'danmakuOptions');
     });
   }
 
@@ -29796,9 +36151,58 @@ extension SettingsQueryProperty
   }
 
   QueryBuilder<Settings, int?, QQueryOperations>
+  defaultAnimeCategoryProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'defaultAnimeCategory');
+    });
+  }
+
+  QueryBuilder<Settings, SortChapter?, QQueryOperations>
+  defaultAnimeChapterSortProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'defaultAnimeChapterSort');
+    });
+  }
+
+  QueryBuilder<Settings, int?, QQueryOperations>
   defaultDoubleTapToSkipLengthProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'defaultDoubleTapToSkipLength');
+    });
+  }
+
+  QueryBuilder<Settings, int?, QQueryOperations>
+  defaultMangaCategoryProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'defaultMangaCategory');
+    });
+  }
+
+  QueryBuilder<Settings, SortChapter?, QQueryOperations>
+  defaultMangaChapterSortProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'defaultMangaChapterSort');
+    });
+  }
+
+  QueryBuilder<Settings, ReaderMode?, QQueryOperations>
+  defaultMangaReaderModeProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'defaultMangaReaderMode');
+    });
+  }
+
+  QueryBuilder<Settings, int?, QQueryOperations>
+  defaultNovelCategoryProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'defaultNovelCategory');
+    });
+  }
+
+  QueryBuilder<Settings, SortChapter?, QQueryOperations>
+  defaultNovelChapterSortProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'defaultNovelChapterSort');
     });
   }
 
@@ -29820,6 +36224,13 @@ extension SettingsQueryProperty
   defaultSkipIntroLengthProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'defaultSkipIntroLength');
+    });
+  }
+
+  QueryBuilder<Settings, ReaderMode?, QQueryOperations>
+  defaultStripReaderModeProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'defaultStripReaderMode');
     });
   }
 
@@ -29854,13 +36265,6 @@ extension SettingsQueryProperty
   QueryBuilder<Settings, bool?, QQueryOperations> developerModeProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'developerMode');
-    });
-  }
-
-  QueryBuilder<Settings, SectionType, QQueryOperations>
-  disableSectionTypeProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'disableSectionType');
     });
   }
 
@@ -29902,10 +36306,30 @@ extension SettingsQueryProperty
     });
   }
 
+  QueryBuilder<Settings, bool?, QQueryOperations> doubleTapPanelsProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'doubleTapPanels');
+    });
+  }
+
   QueryBuilder<Settings, int?, QQueryOperations>
   downloadAheadWhileReadingProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'downloadAheadWhileReading');
+    });
+  }
+
+  QueryBuilder<Settings, int?, QQueryOperations>
+  downloadAheadWhileWatchingProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'downloadAheadWhileWatching');
+    });
+  }
+
+  QueryBuilder<Settings, bool?, QQueryOperations>
+  downloadAtHoursOnlyProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'downloadAtHoursOnly');
     });
   }
 
@@ -29916,10 +36340,15 @@ extension SettingsQueryProperty
     });
   }
 
-  QueryBuilder<Settings, String?, QQueryOperations>
-  downloadLocalFolderNameProperty() {
+  QueryBuilder<Settings, int?, QQueryOperations> downloadHoursFromProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'downloadLocalFolderName');
+      return query.addPropertyName(r'downloadHoursFrom');
+    });
+  }
+
+  QueryBuilder<Settings, int?, QQueryOperations> downloadHoursToProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'downloadHoursTo');
     });
   }
 
@@ -29963,6 +36392,26 @@ extension SettingsQueryProperty
     });
   }
 
+  QueryBuilder<Settings, bool?, QQueryOperations>
+  downloadQueuePausedProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'downloadQueuePaused');
+    });
+  }
+
+  QueryBuilder<Settings, int?, QQueryOperations> downloadRoomGbProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'downloadRoomGb');
+    });
+  }
+
+  QueryBuilder<Settings, int?, QQueryOperations>
+  downloadVideoQualityProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'downloadVideoQuality');
+    });
+  }
+
   QueryBuilder<Settings, bool?, QQueryOperations> downloadedOnlyModeProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'downloadedOnlyMode');
@@ -29986,6 +36435,13 @@ extension SettingsQueryProperty
   dualPageRotateToFitInvertProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'dualPageRotateToFitInvert');
+    });
+  }
+
+  QueryBuilder<Settings, List<String>?, QQueryOperations>
+  earlierDownloadLocationsProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'earlierDownloadLocations');
     });
   }
 
@@ -30130,13 +36586,6 @@ extension SettingsQueryProperty
   }
 
   QueryBuilder<Settings, bool?, QQueryOperations>
-  groupNavDestinationsProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'groupNavDestinations');
-    });
-  }
-
-  QueryBuilder<Settings, bool?, QQueryOperations>
   hideDiscordRpcInIncognitoProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'hideDiscordRpcInIncognito');
@@ -30153,6 +36602,12 @@ extension SettingsQueryProperty
   hideNotificationContentProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'hideNotificationContent');
+    });
+  }
+
+  QueryBuilder<Settings, String?, QQueryOperations> historyFiltersProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'historyFilters');
     });
   }
 
@@ -30180,9 +36635,23 @@ extension SettingsQueryProperty
     });
   }
 
+  QueryBuilder<Settings, bool?, QQueryOperations>
+  keepAudioInBackgroundProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'keepAudioInBackground');
+    });
+  }
+
   QueryBuilder<Settings, bool?, QQueryOperations> keepScreenOnReaderProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'keepScreenOnReader');
+    });
+  }
+
+  QueryBuilder<Settings, bool?, QQueryOperations>
+  keepScreenOnWhileDownloadingProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'keepScreenOnWhileDownloading');
     });
   }
 
@@ -30210,6 +36679,19 @@ extension SettingsQueryProperty
   lastTrackerLibraryLocationProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'lastTrackerLibraryLocation');
+    });
+  }
+
+  QueryBuilder<Settings, String?, QQueryOperations> learningOptionsProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'learningOptions');
+    });
+  }
+
+  QueryBuilder<Settings, List<int>?, QQueryOperations>
+  libraryCheckedAtProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'libraryCheckedAt');
     });
   }
 
@@ -30339,6 +36821,13 @@ extension SettingsQueryProperty
     });
   }
 
+  QueryBuilder<Settings, int?, QQueryOperations>
+  libraryFilterNovelFinishedTypeProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'libraryFilterNovelFinishedType');
+    });
+  }
+
   QueryBuilder<Settings, List<String>?, QQueryOperations>
   libraryFilterNovelSourceIdsProperty() {
     return QueryBuilder.apply(this, (query) {
@@ -30423,9 +36912,9 @@ extension SettingsQueryProperty
   }
 
   QueryBuilder<Settings, bool?, QQueryOperations>
-  libraryUpdateSkipCompletedProperty() {
+  libraryUpdateSkipEndedProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'libraryUpdateSkipCompleted');
+      return query.addPropertyName(r'libraryUpdateSkipEnded');
     });
   }
 
@@ -30443,16 +36932,22 @@ extension SettingsQueryProperty
     });
   }
 
-  QueryBuilder<Settings, List<String>?, QQueryOperations>
-  localFoldersProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'localFolders');
-    });
-  }
-
   QueryBuilder<Settings, L10nLocale?, QQueryOperations> localeProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'locale');
+    });
+  }
+
+  QueryBuilder<Settings, List<int>?, QQueryOperations>
+  longStripTitlesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'longStripTitles');
+    });
+  }
+
+  QueryBuilder<Settings, String?, QQueryOperations> lookupOptionsProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'lookupOptions');
     });
   }
 
@@ -30476,6 +36971,12 @@ extension SettingsQueryProperty
     });
   }
 
+  QueryBuilder<Settings, bool?, QQueryOperations> markCopiesReadProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'markCopiesRead');
+    });
+  }
+
   QueryBuilder<Settings, int?, QQueryOperations>
   markEpisodeAsSeenTypeProperty() {
     return QueryBuilder.apply(this, (query) {
@@ -30484,9 +36985,22 @@ extension SettingsQueryProperty
   }
 
   QueryBuilder<Settings, bool?, QQueryOperations>
-  mergeLibraryNavMobileProperty() {
+  missingSourcesPutOffProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'mergeLibraryNavMobile');
+      return query.addPropertyName(r'missingSourcesPutOff');
+    });
+  }
+
+  QueryBuilder<Settings, int?, QQueryOperations> mobileDataHeightProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'mobileDataHeight');
+    });
+  }
+
+  QueryBuilder<Settings, List<int>?, QQueryOperations>
+  mutedNotificationTitlesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'mutedNotificationTitles');
     });
   }
 
@@ -30510,10 +37024,36 @@ extension SettingsQueryProperty
     });
   }
 
+  QueryBuilder<Settings, bool?, QQueryOperations>
+  newChapterNotificationsOfferedProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'newChapterNotificationsOffered');
+    });
+  }
+
+  QueryBuilder<Settings, bool?, QQueryOperations> notifyNewChaptersProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'notifyNewChapters');
+    });
+  }
+
+  QueryBuilder<Settings, bool?, QQueryOperations> novelDisplayChosenProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'novelDisplayChosen');
+    });
+  }
+
   QueryBuilder<Settings, DisplayType, QQueryOperations>
   novelDisplayTypeProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'novelDisplayType');
+    });
+  }
+
+  QueryBuilder<Settings, bool?, QQueryOperations>
+  novelDoublePageAutoProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'novelDoublePageAuto');
     });
   }
 
@@ -30581,6 +37121,13 @@ extension SettingsQueryProperty
   novelLibraryShowNumbersOfItemsProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'novelLibraryShowNumbersOfItems');
+    });
+  }
+
+  QueryBuilder<Settings, bool?, QQueryOperations>
+  novelPagedByDefaultProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'novelPagedByDefault');
     });
   }
 
@@ -30671,6 +37218,12 @@ extension SettingsQueryProperty
     });
   }
 
+  QueryBuilder<Settings, bool?, QQueryOperations> pipOnLeaveProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'pipOnLeave');
+    });
+  }
+
   QueryBuilder<Settings, double?, QQueryOperations> playerBrightnessProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'playerBrightness');
@@ -30734,6 +37287,13 @@ extension SettingsQueryProperty
     });
   }
 
+  QueryBuilder<Settings, bool?, QQueryOperations>
+  readerLockExplainedProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'readerLockExplained');
+    });
+  }
+
   QueryBuilder<Settings, int?, QQueryOperations>
   readerNavigationLayoutProperty() {
     return QueryBuilder.apply(this, (query) {
@@ -30780,6 +37340,13 @@ extension SettingsQueryProperty
     });
   }
 
+  QueryBuilder<Settings, List<String>?, QQueryOperations>
+  removedLocalFoldersProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'removedLocalFolders');
+    });
+  }
+
   QueryBuilder<Settings, bool?, QQueryOperations> rpcShowCoverImageProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'rpcShowCoverImage');
@@ -30818,9 +37385,27 @@ extension SettingsQueryProperty
     });
   }
 
+  QueryBuilder<Settings, bool?, QQueryOperations> scrubPicturesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'scrubPictures');
+    });
+  }
+
   QueryBuilder<Settings, int?, QQueryOperations> secureScreenProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'secureScreen');
+    });
+  }
+
+  QueryBuilder<Settings, int?, QQueryOperations> sharpenPagesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'sharpenPages');
+    });
+  }
+
+  QueryBuilder<Settings, List<int>?, QQueryOperations> sheetTabsProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'sheetTabs');
     });
   }
 
@@ -30901,6 +37486,31 @@ extension SettingsQueryProperty
     });
   }
 
+  QueryBuilder<Settings, bool?, QQueryOperations> skipStreamAdsProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'skipStreamAds');
+    });
+  }
+
+  QueryBuilder<Settings, String?, QQueryOperations>
+  skippedAppVersionProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'skippedAppVersion');
+    });
+  }
+
+  QueryBuilder<Settings, int?, QQueryOperations> skippedAppVersionAtProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'skippedAppVersionAt');
+    });
+  }
+
+  QueryBuilder<Settings, int?, QQueryOperations> sleepMinutesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'sleepMinutes');
+    });
+  }
+
   QueryBuilder<Settings, List<SortChapter>?, QQueryOperations>
   sortChapterListProperty() {
     return QueryBuilder.apply(this, (query) {
@@ -30929,6 +37539,31 @@ extension SettingsQueryProperty
     });
   }
 
+  QueryBuilder<Settings, String?, QQueryOperations>
+  sourceCheckReportProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'sourceCheckReport');
+    });
+  }
+
+  QueryBuilder<Settings, double?, QQueryOperations> speedFastestProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'speedFastest');
+    });
+  }
+
+  QueryBuilder<Settings, double?, QQueryOperations> speedSlowestProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'speedSlowest');
+    });
+  }
+
+  QueryBuilder<Settings, double?, QQueryOperations> speedStepProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'speedStep');
+    });
+  }
+
   QueryBuilder<Settings, bool?, QQueryOperations> splitTallImagesProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'splitTallImages');
@@ -30947,10 +37582,28 @@ extension SettingsQueryProperty
     });
   }
 
+  QueryBuilder<Settings, bool?, QQueryOperations> streamStatsProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'streamStats');
+    });
+  }
+
+  QueryBuilder<Settings, String?, QQueryOperations> subtitleSearchProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'subtitleSearch');
+    });
+  }
+
   QueryBuilder<Settings, bool?, QQueryOperations>
   subtitlesOnByDefaultProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'subtitlesOnByDefault');
+    });
+  }
+
+  QueryBuilder<Settings, String?, QQueryOperations> tabBarStyleProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'tabBarStyle');
     });
   }
 
@@ -30963,6 +37616,12 @@ extension SettingsQueryProperty
   QueryBuilder<Settings, bool?, QQueryOperations> themeIsDarkProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'themeIsDark');
+    });
+  }
+
+  QueryBuilder<Settings, int?, QQueryOperations> themeSeedColorProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'themeSeedColor');
     });
   }
 
@@ -30985,15 +37644,15 @@ extension SettingsQueryProperty
     });
   }
 
-  QueryBuilder<Settings, double?, QQueryOperations> ttsSpeechRateProperty() {
+  QueryBuilder<Settings, bool?, QQueryOperations> ttsReadOnProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'ttsSpeechRate');
+      return query.addPropertyName(r'ttsReadOn');
     });
   }
 
-  QueryBuilder<Settings, String?, QQueryOperations> ttsVoiceProperty() {
+  QueryBuilder<Settings, double?, QQueryOperations> ttsSpeechRateProperty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'ttsVoice');
+      return query.addPropertyName(r'ttsSpeechRate');
     });
   }
 
@@ -31042,6 +37701,12 @@ extension SettingsQueryProperty
     });
   }
 
+  QueryBuilder<Settings, String?, QQueryOperations> updatesFiltersProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'updatesFilters');
+    });
+  }
+
   QueryBuilder<Settings, int?, QQueryOperations> updatesLastSeenAtProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'updatesLastSeenAt');
@@ -31070,6 +37735,12 @@ extension SettingsQueryProperty
   QueryBuilder<Settings, bool?, QQueryOperations> usePageTapZonesProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'usePageTapZones');
+    });
+  }
+
+  QueryBuilder<Settings, bool?, QQueryOperations> useThemeSeedColorProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'useThemeSeedColor');
     });
   }
 
@@ -31107,6 +37778,12 @@ extension SettingsQueryProperty
   warnMissingChaptersProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'warnMissingChapters');
+    });
+  }
+
+  QueryBuilder<Settings, bool?, QQueryOperations> webEpisodeInfoProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'webEpisodeInfo');
     });
   }
 
@@ -31151,6 +37828,7 @@ const UpdateErrorSchema = Schema(
     r'error': PropertySchema(id: 0, name: r'error', type: IsarType.string),
     r'mangaId': PropertySchema(id: 1, name: r'mangaId', type: IsarType.long),
     r'name': PropertySchema(id: 2, name: r'name', type: IsarType.string),
+    r'problem': PropertySchema(id: 3, name: r'problem', type: IsarType.string),
   },
 
   estimateSize: _updateErrorEstimateSize,
@@ -31167,6 +37845,12 @@ int _updateErrorEstimateSize(
   var bytesCount = offsets.last;
   bytesCount += 3 + object.error.length * 3;
   bytesCount += 3 + object.name.length * 3;
+  {
+    final value = object.problem;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   return bytesCount;
 }
 
@@ -31179,6 +37863,7 @@ void _updateErrorSerialize(
   writer.writeString(offsets[0], object.error);
   writer.writeLong(offsets[1], object.mangaId);
   writer.writeString(offsets[2], object.name);
+  writer.writeString(offsets[3], object.problem);
 }
 
 UpdateError _updateErrorDeserialize(
@@ -31191,6 +37876,7 @@ UpdateError _updateErrorDeserialize(
     error: reader.readStringOrNull(offsets[0]) ?? '',
     mangaId: reader.readLongOrNull(offsets[1]) ?? 0,
     name: reader.readStringOrNull(offsets[2]) ?? '',
+    problem: reader.readStringOrNull(offsets[3]),
   );
   return object;
 }
@@ -31208,6 +37894,8 @@ P _updateErrorDeserializeProp<P>(
       return (reader.readLongOrNull(offset) ?? 0) as P;
     case 2:
       return (reader.readStringOrNull(offset) ?? '') as P;
+    case 3:
+      return (reader.readStringOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
   }
@@ -31563,6 +38251,171 @@ extension UpdateErrorQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'name', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<UpdateError, UpdateError, QAfterFilterCondition>
+  problemIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'problem'),
+      );
+    });
+  }
+
+  QueryBuilder<UpdateError, UpdateError, QAfterFilterCondition>
+  problemIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'problem'),
+      );
+    });
+  }
+
+  QueryBuilder<UpdateError, UpdateError, QAfterFilterCondition> problemEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'problem',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<UpdateError, UpdateError, QAfterFilterCondition>
+  problemGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'problem',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<UpdateError, UpdateError, QAfterFilterCondition> problemLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'problem',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<UpdateError, UpdateError, QAfterFilterCondition> problemBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'problem',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<UpdateError, UpdateError, QAfterFilterCondition>
+  problemStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'problem',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<UpdateError, UpdateError, QAfterFilterCondition> problemEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'problem',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<UpdateError, UpdateError, QAfterFilterCondition> problemContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'problem',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<UpdateError, UpdateError, QAfterFilterCondition> problemMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'problem',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<UpdateError, UpdateError, QAfterFilterCondition>
+  problemIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'problem', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<UpdateError, UpdateError, QAfterFilterCondition>
+  problemIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'problem', value: ''),
       );
     });
   }
@@ -32026,6 +38879,11 @@ const MCookieSchema = Schema(
   properties: {
     r'cookie': PropertySchema(id: 0, name: r'cookie', type: IsarType.string),
     r'host': PropertySchema(id: 1, name: r'host', type: IsarType.string),
+    r'userAgent': PropertySchema(
+      id: 2,
+      name: r'userAgent',
+      type: IsarType.string,
+    ),
   },
 
   estimateSize: _mCookieEstimateSize,
@@ -32052,6 +38910,12 @@ int _mCookieEstimateSize(
       bytesCount += 3 + value.length * 3;
     }
   }
+  {
+    final value = object.userAgent;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   return bytesCount;
 }
 
@@ -32063,6 +38927,7 @@ void _mCookieSerialize(
 ) {
   writer.writeString(offsets[0], object.cookie);
   writer.writeString(offsets[1], object.host);
+  writer.writeString(offsets[2], object.userAgent);
 }
 
 MCookie _mCookieDeserialize(
@@ -32074,6 +38939,7 @@ MCookie _mCookieDeserialize(
   final object = MCookie(
     cookie: reader.readStringOrNull(offsets[0]),
     host: reader.readStringOrNull(offsets[1]),
+    userAgent: reader.readStringOrNull(offsets[2]),
   );
   return object;
 }
@@ -32088,6 +38954,8 @@ P _mCookieDeserializeProp<P>(
     case 0:
       return (reader.readStringOrNull(offset)) as P;
     case 1:
+      return (reader.readStringOrNull(offset)) as P;
+    case 2:
       return (reader.readStringOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -32419,6 +39287,168 @@ extension MCookieQueryFilter
       );
     });
   }
+
+  QueryBuilder<MCookie, MCookie, QAfterFilterCondition> userAgentIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'userAgent'),
+      );
+    });
+  }
+
+  QueryBuilder<MCookie, MCookie, QAfterFilterCondition> userAgentIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'userAgent'),
+      );
+    });
+  }
+
+  QueryBuilder<MCookie, MCookie, QAfterFilterCondition> userAgentEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'userAgent',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<MCookie, MCookie, QAfterFilterCondition> userAgentGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'userAgent',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<MCookie, MCookie, QAfterFilterCondition> userAgentLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'userAgent',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<MCookie, MCookie, QAfterFilterCondition> userAgentBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'userAgent',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<MCookie, MCookie, QAfterFilterCondition> userAgentStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'userAgent',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<MCookie, MCookie, QAfterFilterCondition> userAgentEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'userAgent',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<MCookie, MCookie, QAfterFilterCondition> userAgentContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'userAgent',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<MCookie, MCookie, QAfterFilterCondition> userAgentMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'userAgent',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<MCookie, MCookie, QAfterFilterCondition> userAgentIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'userAgent', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<MCookie, MCookie, QAfterFilterCondition> userAgentIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'userAgent', value: ''),
+      );
+    });
+  }
 }
 
 extension MCookieQueryObject
@@ -32602,9 +39632,10 @@ const SortChapterSchema = Schema(
   name: r'SortChapter',
   id: -468129901904543096,
   properties: {
-    r'index': PropertySchema(id: 0, name: r'index', type: IsarType.long),
-    r'mangaId': PropertySchema(id: 1, name: r'mangaId', type: IsarType.long),
-    r'reverse': PropertySchema(id: 2, name: r'reverse', type: IsarType.bool),
+    r'chosen': PropertySchema(id: 0, name: r'chosen', type: IsarType.bool),
+    r'index': PropertySchema(id: 1, name: r'index', type: IsarType.long),
+    r'mangaId': PropertySchema(id: 2, name: r'mangaId', type: IsarType.long),
+    r'reverse': PropertySchema(id: 3, name: r'reverse', type: IsarType.bool),
   },
 
   estimateSize: _sortChapterEstimateSize,
@@ -32628,9 +39659,10 @@ void _sortChapterSerialize(
   List<int> offsets,
   Map<Type, List<int>> allOffsets,
 ) {
-  writer.writeLong(offsets[0], object.index);
-  writer.writeLong(offsets[1], object.mangaId);
-  writer.writeBool(offsets[2], object.reverse);
+  writer.writeBool(offsets[0], object.chosen);
+  writer.writeLong(offsets[1], object.index);
+  writer.writeLong(offsets[2], object.mangaId);
+  writer.writeBool(offsets[3], object.reverse);
 }
 
 SortChapter _sortChapterDeserialize(
@@ -32640,9 +39672,10 @@ SortChapter _sortChapterDeserialize(
   Map<Type, List<int>> allOffsets,
 ) {
   final object = SortChapter(
-    index: reader.readLongOrNull(offsets[0]),
-    mangaId: reader.readLongOrNull(offsets[1]),
-    reverse: reader.readBoolOrNull(offsets[2]),
+    chosen: reader.readBoolOrNull(offsets[0]),
+    index: reader.readLongOrNull(offsets[1]),
+    mangaId: reader.readLongOrNull(offsets[2]),
+    reverse: reader.readBoolOrNull(offsets[3]),
   );
   return object;
 }
@@ -32655,10 +39688,12 @@ P _sortChapterDeserializeProp<P>(
 ) {
   switch (propertyId) {
     case 0:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 1:
       return (reader.readLongOrNull(offset)) as P;
     case 2:
+      return (reader.readLongOrNull(offset)) as P;
+    case 3:
       return (reader.readBoolOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -32667,6 +39702,33 @@ P _sortChapterDeserializeProp<P>(
 
 extension SortChapterQueryFilter
     on QueryBuilder<SortChapter, SortChapter, QFilterCondition> {
+  QueryBuilder<SortChapter, SortChapter, QAfterFilterCondition> chosenIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'chosen'),
+      );
+    });
+  }
+
+  QueryBuilder<SortChapter, SortChapter, QAfterFilterCondition>
+  chosenIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'chosen'),
+      );
+    });
+  }
+
+  QueryBuilder<SortChapter, SortChapter, QAfterFilterCondition> chosenEqualTo(
+    bool? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'chosen', value: value),
+      );
+    });
+  }
+
   QueryBuilder<SortChapter, SortChapter, QAfterFilterCondition> indexIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -34403,227 +41465,6 @@ extension ChapterPageurlsQueryFilter
 
 extension ChapterPageurlsQueryObject
     on QueryBuilder<ChapterPageurls, ChapterPageurls, QFilterCondition> {}
-
-// coverage:ignore-file
-// ignore_for_file: duplicate_ignore, non_constant_identifier_names, constant_identifier_names, invalid_use_of_protected_member, unnecessary_cast, prefer_const_constructors, lines_longer_than_80_chars, require_trailing_commas, inference_failure_on_function_invocation, unnecessary_parenthesis, unnecessary_raw_strings, unnecessary_null_checks, join_return_with_assignment, prefer_final_locals, avoid_js_rounded_ints, avoid_positional_boolean_parameters, always_specify_types, experimental_member_use
-
-const ChapterPageIndexSchema = Schema(
-  name: r'ChapterPageIndex',
-  id: 4458288720043056373,
-  properties: {
-    r'chapterId': PropertySchema(
-      id: 0,
-      name: r'chapterId',
-      type: IsarType.long,
-    ),
-    r'index': PropertySchema(id: 1, name: r'index', type: IsarType.long),
-  },
-
-  estimateSize: _chapterPageIndexEstimateSize,
-  serialize: _chapterPageIndexSerialize,
-  deserialize: _chapterPageIndexDeserialize,
-  deserializeProp: _chapterPageIndexDeserializeProp,
-);
-
-int _chapterPageIndexEstimateSize(
-  ChapterPageIndex object,
-  List<int> offsets,
-  Map<Type, List<int>> allOffsets,
-) {
-  var bytesCount = offsets.last;
-  return bytesCount;
-}
-
-void _chapterPageIndexSerialize(
-  ChapterPageIndex object,
-  IsarWriter writer,
-  List<int> offsets,
-  Map<Type, List<int>> allOffsets,
-) {
-  writer.writeLong(offsets[0], object.chapterId);
-  writer.writeLong(offsets[1], object.index);
-}
-
-ChapterPageIndex _chapterPageIndexDeserialize(
-  Id id,
-  IsarReader reader,
-  List<int> offsets,
-  Map<Type, List<int>> allOffsets,
-) {
-  final object = ChapterPageIndex(
-    chapterId: reader.readLongOrNull(offsets[0]),
-    index: reader.readLongOrNull(offsets[1]),
-  );
-  return object;
-}
-
-P _chapterPageIndexDeserializeProp<P>(
-  IsarReader reader,
-  int propertyId,
-  int offset,
-  Map<Type, List<int>> allOffsets,
-) {
-  switch (propertyId) {
-    case 0:
-      return (reader.readLongOrNull(offset)) as P;
-    case 1:
-      return (reader.readLongOrNull(offset)) as P;
-    default:
-      throw IsarError('Unknown property with id $propertyId');
-  }
-}
-
-extension ChapterPageIndexQueryFilter
-    on QueryBuilder<ChapterPageIndex, ChapterPageIndex, QFilterCondition> {
-  QueryBuilder<ChapterPageIndex, ChapterPageIndex, QAfterFilterCondition>
-  chapterIdIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'chapterId'),
-      );
-    });
-  }
-
-  QueryBuilder<ChapterPageIndex, ChapterPageIndex, QAfterFilterCondition>
-  chapterIdIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'chapterId'),
-      );
-    });
-  }
-
-  QueryBuilder<ChapterPageIndex, ChapterPageIndex, QAfterFilterCondition>
-  chapterIdEqualTo(int? value) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'chapterId', value: value),
-      );
-    });
-  }
-
-  QueryBuilder<ChapterPageIndex, ChapterPageIndex, QAfterFilterCondition>
-  chapterIdGreaterThan(int? value, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'chapterId',
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<ChapterPageIndex, ChapterPageIndex, QAfterFilterCondition>
-  chapterIdLessThan(int? value, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'chapterId',
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<ChapterPageIndex, ChapterPageIndex, QAfterFilterCondition>
-  chapterIdBetween(
-    int? lower,
-    int? upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'chapterId',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<ChapterPageIndex, ChapterPageIndex, QAfterFilterCondition>
-  indexIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'index'),
-      );
-    });
-  }
-
-  QueryBuilder<ChapterPageIndex, ChapterPageIndex, QAfterFilterCondition>
-  indexIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'index'),
-      );
-    });
-  }
-
-  QueryBuilder<ChapterPageIndex, ChapterPageIndex, QAfterFilterCondition>
-  indexEqualTo(int? value) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'index', value: value),
-      );
-    });
-  }
-
-  QueryBuilder<ChapterPageIndex, ChapterPageIndex, QAfterFilterCondition>
-  indexGreaterThan(int? value, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'index',
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<ChapterPageIndex, ChapterPageIndex, QAfterFilterCondition>
-  indexLessThan(int? value, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'index',
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<ChapterPageIndex, ChapterPageIndex, QAfterFilterCondition>
-  indexBetween(
-    int? lower,
-    int? upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'index',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-        ),
-      );
-    });
-  }
-}
-
-extension ChapterPageIndexQueryObject
-    on QueryBuilder<ChapterPageIndex, ChapterPageIndex, QFilterCondition> {}
 
 // coverage:ignore-file
 // ignore_for_file: duplicate_ignore, non_constant_identifier_names, constant_identifier_names, invalid_use_of_protected_member, unnecessary_cast, prefer_const_constructors, lines_longer_than_80_chars, require_trailing_commas, inference_failure_on_function_invocation, unnecessary_parenthesis, unnecessary_raw_strings, unnecessary_null_checks, join_return_with_assignment, prefer_final_locals, avoid_js_rounded_ints, avoid_positional_boolean_parameters, always_specify_types, experimental_member_use
@@ -38760,379 +45601,6 @@ extension PlayerSubtitleSettingsQueryObject
           PlayerSubtitleSettings,
           QFilterCondition
         > {}
-
-// coverage:ignore-file
-// ignore_for_file: duplicate_ignore, non_constant_identifier_names, constant_identifier_names, invalid_use_of_protected_member, unnecessary_cast, prefer_const_constructors, lines_longer_than_80_chars, require_trailing_commas, inference_failure_on_function_invocation, unnecessary_parenthesis, unnecessary_raw_strings, unnecessary_null_checks, join_return_with_assignment, prefer_final_locals, avoid_js_rounded_ints, avoid_positional_boolean_parameters, always_specify_types, experimental_member_use
-
-const AlgorithmWeightsSchema = Schema(
-  name: r'AlgorithmWeights',
-  id: -2865436974642812672,
-  properties: {
-    r'genre': PropertySchema(id: 0, name: r'genre', type: IsarType.long),
-    r'setting': PropertySchema(id: 1, name: r'setting', type: IsarType.long),
-    r'synopsis': PropertySchema(id: 2, name: r'synopsis', type: IsarType.long),
-    r'theme': PropertySchema(id: 3, name: r'theme', type: IsarType.long),
-  },
-
-  estimateSize: _algorithmWeightsEstimateSize,
-  serialize: _algorithmWeightsSerialize,
-  deserialize: _algorithmWeightsDeserialize,
-  deserializeProp: _algorithmWeightsDeserializeProp,
-);
-
-int _algorithmWeightsEstimateSize(
-  AlgorithmWeights object,
-  List<int> offsets,
-  Map<Type, List<int>> allOffsets,
-) {
-  var bytesCount = offsets.last;
-  return bytesCount;
-}
-
-void _algorithmWeightsSerialize(
-  AlgorithmWeights object,
-  IsarWriter writer,
-  List<int> offsets,
-  Map<Type, List<int>> allOffsets,
-) {
-  writer.writeLong(offsets[0], object.genre);
-  writer.writeLong(offsets[1], object.setting);
-  writer.writeLong(offsets[2], object.synopsis);
-  writer.writeLong(offsets[3], object.theme);
-}
-
-AlgorithmWeights _algorithmWeightsDeserialize(
-  Id id,
-  IsarReader reader,
-  List<int> offsets,
-  Map<Type, List<int>> allOffsets,
-) {
-  final object = AlgorithmWeights(
-    genre: reader.readLongOrNull(offsets[0]),
-    setting: reader.readLongOrNull(offsets[1]),
-    synopsis: reader.readLongOrNull(offsets[2]),
-    theme: reader.readLongOrNull(offsets[3]),
-  );
-  return object;
-}
-
-P _algorithmWeightsDeserializeProp<P>(
-  IsarReader reader,
-  int propertyId,
-  int offset,
-  Map<Type, List<int>> allOffsets,
-) {
-  switch (propertyId) {
-    case 0:
-      return (reader.readLongOrNull(offset)) as P;
-    case 1:
-      return (reader.readLongOrNull(offset)) as P;
-    case 2:
-      return (reader.readLongOrNull(offset)) as P;
-    case 3:
-      return (reader.readLongOrNull(offset)) as P;
-    default:
-      throw IsarError('Unknown property with id $propertyId');
-  }
-}
-
-extension AlgorithmWeightsQueryFilter
-    on QueryBuilder<AlgorithmWeights, AlgorithmWeights, QFilterCondition> {
-  QueryBuilder<AlgorithmWeights, AlgorithmWeights, QAfterFilterCondition>
-  genreIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'genre'),
-      );
-    });
-  }
-
-  QueryBuilder<AlgorithmWeights, AlgorithmWeights, QAfterFilterCondition>
-  genreIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'genre'),
-      );
-    });
-  }
-
-  QueryBuilder<AlgorithmWeights, AlgorithmWeights, QAfterFilterCondition>
-  genreEqualTo(int? value) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'genre', value: value),
-      );
-    });
-  }
-
-  QueryBuilder<AlgorithmWeights, AlgorithmWeights, QAfterFilterCondition>
-  genreGreaterThan(int? value, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'genre',
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AlgorithmWeights, AlgorithmWeights, QAfterFilterCondition>
-  genreLessThan(int? value, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'genre',
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AlgorithmWeights, AlgorithmWeights, QAfterFilterCondition>
-  genreBetween(
-    int? lower,
-    int? upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'genre',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AlgorithmWeights, AlgorithmWeights, QAfterFilterCondition>
-  settingIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'setting'),
-      );
-    });
-  }
-
-  QueryBuilder<AlgorithmWeights, AlgorithmWeights, QAfterFilterCondition>
-  settingIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'setting'),
-      );
-    });
-  }
-
-  QueryBuilder<AlgorithmWeights, AlgorithmWeights, QAfterFilterCondition>
-  settingEqualTo(int? value) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'setting', value: value),
-      );
-    });
-  }
-
-  QueryBuilder<AlgorithmWeights, AlgorithmWeights, QAfterFilterCondition>
-  settingGreaterThan(int? value, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'setting',
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AlgorithmWeights, AlgorithmWeights, QAfterFilterCondition>
-  settingLessThan(int? value, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'setting',
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AlgorithmWeights, AlgorithmWeights, QAfterFilterCondition>
-  settingBetween(
-    int? lower,
-    int? upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'setting',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AlgorithmWeights, AlgorithmWeights, QAfterFilterCondition>
-  synopsisIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'synopsis'),
-      );
-    });
-  }
-
-  QueryBuilder<AlgorithmWeights, AlgorithmWeights, QAfterFilterCondition>
-  synopsisIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'synopsis'),
-      );
-    });
-  }
-
-  QueryBuilder<AlgorithmWeights, AlgorithmWeights, QAfterFilterCondition>
-  synopsisEqualTo(int? value) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'synopsis', value: value),
-      );
-    });
-  }
-
-  QueryBuilder<AlgorithmWeights, AlgorithmWeights, QAfterFilterCondition>
-  synopsisGreaterThan(int? value, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'synopsis',
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AlgorithmWeights, AlgorithmWeights, QAfterFilterCondition>
-  synopsisLessThan(int? value, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'synopsis',
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AlgorithmWeights, AlgorithmWeights, QAfterFilterCondition>
-  synopsisBetween(
-    int? lower,
-    int? upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'synopsis',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AlgorithmWeights, AlgorithmWeights, QAfterFilterCondition>
-  themeIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'theme'),
-      );
-    });
-  }
-
-  QueryBuilder<AlgorithmWeights, AlgorithmWeights, QAfterFilterCondition>
-  themeIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'theme'),
-      );
-    });
-  }
-
-  QueryBuilder<AlgorithmWeights, AlgorithmWeights, QAfterFilterCondition>
-  themeEqualTo(int? value) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'theme', value: value),
-      );
-    });
-  }
-
-  QueryBuilder<AlgorithmWeights, AlgorithmWeights, QAfterFilterCondition>
-  themeGreaterThan(int? value, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'theme',
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AlgorithmWeights, AlgorithmWeights, QAfterFilterCondition>
-  themeLessThan(int? value, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'theme',
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AlgorithmWeights, AlgorithmWeights, QAfterFilterCondition>
-  themeBetween(
-    int? lower,
-    int? upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'theme',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-        ),
-      );
-    });
-  }
-}
-
-extension AlgorithmWeightsQueryObject
-    on QueryBuilder<AlgorithmWeights, AlgorithmWeights, QFilterCondition> {}
 
 // coverage:ignore-file
 // ignore_for_file: duplicate_ignore, non_constant_identifier_names, constant_identifier_names, invalid_use_of_protected_member, unnecessary_cast, prefer_const_constructors, lines_longer_than_80_chars, require_trailing_commas, inference_failure_on_function_invocation, unnecessary_parenthesis, unnecessary_raw_strings, unnecessary_null_checks, join_return_with_assignment, prefer_final_locals, avoid_js_rounded_ints, avoid_positional_boolean_parameters, always_specify_types, experimental_member_use

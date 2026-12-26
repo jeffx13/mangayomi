@@ -2,9 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 
-/// Cancel, then the action, for a dialog built around something other than
-/// a yes-or-no question (which is [showShioriConfirm]). A [confirmColor]
-/// marks the action as destructive: it is drawn in the error colours.
+/// Cancel and the action; a yes-or-no question is [showShioriConfirm]. A
+/// [confirmColor] marks the action destructive, drawn in the error colors.
 List<Widget> dialogCancelConfirmActions({
   required BuildContext dialogContext,
   required String confirmLabel,
@@ -26,23 +25,12 @@ List<Widget> dialogCancelConfirmActions({
   ];
 }
 
-List<Widget> dialogCancelOnlyAction(BuildContext dialogContext) {
-  return [
-    ShioriButton.quiet(
-      label: dialogContext.l10n.cancel,
-      onPressed: () => Navigator.pop(dialogContext, null),
-    ),
-  ];
-}
-
-/// Asked right before a restore that would push its data to a connected
-/// sync server — lets the user back out of overwriting good server data
-/// with a wrong backup, or re-enable sync if it was previously disabled.
-/// Not dismissible (no back button, no barrier tap); always resolves to
-/// true (sync/re-enable) or false (skip/keep disabled).
+/// Asked before a restore is pushed to a connected sync server; [replace] says
+/// the upload overwrites the other devices. True to sync, false to keep it off.
 Future<bool?> confirmSyncAfterRestore(
   BuildContext context, {
   required bool syncOn,
+  required bool replace,
 }) {
   final l10n = context.l10n;
   return showDialog<bool>(
@@ -56,16 +44,17 @@ Future<bool?> confirmSyncAfterRestore(
               ? l10n.restore_sync_question_title
               : l10n.restore_sync_disabled_question_title,
           content: Text(
-            syncOn
-                ? l10n.restore_sync_question_message
-                : l10n.restore_sync_disabled_question_message,
+            !syncOn
+                ? l10n.restore_sync_disabled_question_message
+                : replace
+                ? l10n.restore_sync_question_message_replace
+                : l10n.restore_sync_question_message_merge,
           ),
           actions: [
             ShioriButton.quiet(
               label: syncOn
-                  ? l10n.restore_sync_question_deny
+                  ? l10n.restore_sync_question_skip
                   : l10n.restore_sync_question_keep_disabled,
-              destructive: true,
               onPressed: () => Navigator.pop(dialogContext, false),
             ),
             ShioriButton(
@@ -81,14 +70,22 @@ Future<bool?> confirmSyncAfterRestore(
   );
 }
 
-void showBusyDialog(BuildContext context, String message) {
-  showDialog(
+/// A spinner and [message] nobody can dismiss; with [onCancel], a Cancel
+/// button that calls it. What it returns takes this box away and nothing else:
+/// a link or a notification may have opened a page over it, or closed it.
+VoidCallback showBusyDialog(
+  BuildContext context,
+  String message, {
+  VoidCallback? onCancel,
+}) {
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final box = DialogRoute<void>(
     context: context,
     barrierDismissible: false,
+    themes: InheritedTheme.capture(from: context, to: navigator.context),
     builder: (dialogContext) => PopScope(
       canPop: false,
-      // The surface and shape of a ShioriDialog, which wants a title this
-      // one has no use for.
+      // Not a ShioriDialog, which wants a title.
       child: AlertDialog(
         backgroundColor: dialogContext.shiori.color.ink1,
         surfaceTintColor: Colors.transparent,
@@ -109,14 +106,27 @@ void showBusyDialog(BuildContext context, String message) {
             ),
           ],
         ),
+        contentPadding: const EdgeInsets.all(ShioriSpace.s24),
+        // Even an empty list would take its row's height.
+        actions: onCancel == null
+            ? null
+            : [
+                ShioriButton.quiet(
+                  label: dialogContext.l10n.cancel,
+                  onPressed: onCancel,
+                ),
+              ],
       ),
     ),
   );
-}
-
-void hideBusyDialog(BuildContext context) {
-  final navigator = Navigator.of(context, rootNavigator: true);
-  if (navigator.canPop()) navigator.pop();
+  navigator.push(box);
+  return () {
+    if (box.isCurrent) {
+      navigator.pop();
+    } else if (box.isActive) {
+      navigator.removeRoute(box);
+    }
+  };
 }
 
 /// Asks before logging out of a tracker or sync server named [serviceName].

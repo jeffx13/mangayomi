@@ -1,17 +1,12 @@
+import 'package:mangayomi/l10n/generated/app_localizations_en.dart';
 import 'package:mangayomi/services/crash_report.dart';
+import 'package:mangayomi/utils/app_identity.dart';
 
-/// Builds the "report this" link for a [CrashReport].
-///
-/// It opens the repository's own issue form with the parts the app already
-/// knows filled in. Nothing is sent by opening it: the reader lands on a
-/// GitHub page holding a draft, sees every word of it, and decides whether to
-/// press submit. That is the whole reason this is a link and not a POST.
-const _repo = 'kodjodevf/mangayomi';
+/// A link to the repository's issue form, filled in: opening it sends nothing.
 const _template = 'report_issue.yml';
 
-/// GitHub stops honouring prefilled values on very long URLs, so the body
-/// fields and the final encoded URL are both capped. Per-field caps alone are
-/// not enough because URL encoding can make the finished link much larger.
+/// GitHub ignores prefilled values of very long URLs, and encoding makes a link
+/// much longer than its fields.
 const _maxFieldLength = 2500;
 const _maxIssueUrlLength = 6000;
 
@@ -25,10 +20,11 @@ Uri buildIssueUrl(
     throw ArgumentError.value(
       report,
       'report',
-      'Only Mangayomi app failures can be filed in this repository',
+      'Only $appName app failures can be filed in this repository',
     );
   }
-  final cause = report.likelyCause;
+  // The report is read in English.
+  final cause = report.likelyCause?.text(AppLocalizationsEn());
 
   final whatHappened = StringBuffer()
     ..writeln(
@@ -87,7 +83,7 @@ Uri buildIssueUrl(
     'reproduce-steps': _cap(whatHappened.toString()),
     'actual-behavior': _cap(actual.toString()),
     'expected-behavior': 'No error.',
-    'mangayomi-version': appVersion,
+    'app-version': appVersion,
     'device': device,
     'other-details': _cap(details.toString()),
   };
@@ -132,7 +128,7 @@ String _issueTitle(CrashReport report) {
 }
 
 Uri _fitIssueUrl(Map<String, String> query) {
-  Uri build() => Uri.https('github.com', '/$_repo/issues/new', query);
+  Uri build() => Uri.https('github.com', '/$appRepository/issues/new', query);
 
   var url = build();
   // Preserve the diagnostic first. Stack/log details are reduced before the

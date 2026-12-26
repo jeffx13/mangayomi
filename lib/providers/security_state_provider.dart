@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:mangayomi/providers/incognito_mode_state_provider.dart';
+import 'package:mangayomi/providers/settings_invalidation.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:mangayomi/services/secure_screen.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -8,6 +11,7 @@ part 'security_state_provider.g.dart';
 class AppLockEnabledState extends _$AppLockEnabledState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.appLockEnabled ?? false;
   }
 
@@ -21,6 +25,7 @@ class AppLockEnabledState extends _$AppLockEnabledState {
 /// Resets to false when app goes to background (if lock is enabled).
 @riverpod
 class AppUnlockedState extends _$AppUnlockedState {
+  // Not rebuilt with the settings row: a sync would lock an app in use.
   @override
   bool build() {
     // If app lock is not enabled, always unlocked
@@ -33,10 +38,18 @@ class AppUnlockedState extends _$AppUnlockedState {
   void lock() => state = false;
 }
 
+/// Whether the lock screen covers the app.
+@riverpod
+bool appLocked(Ref ref) =>
+    !Platform.isLinux &&
+    ref.watch(appLockEnabledStateProvider) &&
+    !ref.watch(appUnlockedStateProvider);
+
 @riverpod
 class AppLockDelayState extends _$AppLockDelayState {
   @override
   int build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.appLockDelayMinutes ?? 0;
   }
 
@@ -50,6 +63,7 @@ class AppLockDelayState extends _$AppLockDelayState {
 class SecureScreenState extends _$SecureScreenState {
   @override
   SecureScreenMode build() {
+    ref.watch(settingsRowProvider);
     final index = settingsRepository.current.secureScreen ?? 0;
     return SecureScreenMode.values[index.clamp(
       0,
@@ -74,6 +88,7 @@ bool secureScreenOn(Ref ref) => isScreenSecure(
 class HideNotificationContentState extends _$HideNotificationContentState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.hideNotificationContent ?? false;
   }
 

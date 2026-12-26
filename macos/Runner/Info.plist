@@ -2,19 +2,89 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>app.tabiyomi.backup</string>
+			<key>UTTypeDescription</key>
+			<string>Backup</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>backup</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>app.mihon.backup</string>
+			<key>UTTypeDescription</key>
+			<string>Mihon Backup</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>tachibk</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Backup</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>app.tabiyomi.backup</string>
+				<string>app.mihon.backup</string>
+				<string>org.gnu.gnu-zip-archive</string>
+				<string>public.zip-archive</string>
+			</array>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Video</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.movie</string>
+				<string>org.matroska.mkv</string>
+				<string>org.webmproject.webm</string>
+			</array>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+		</dict>
+	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Scans the QR code another of your devices shows, to sync with it.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Finds your other devices on this network so they can sync with each other.</string>
+	<string>Finds your other devices on this network so they can sync with each other, and TVs to cast to.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 	</dict>
-	<key>NSDocumentUsageDescription</key>
-	<string>Mangayomi needs access to your files to create and restore backups.</string>
 	<key>NSDownloadsFolderUsageDescription</key>
-	<string>Mangayomi needs access to Downloads folder to save backups.</string>
+	<string>Tabiyomi needs access to Downloads folder to save backups.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleExecutable</key>
@@ -45,10 +115,12 @@
 	<array>
     	<dict>
         	<key>CFBundleURLName</key>
-        	<string>mangayomi</string>
+        	<string>app.tabiyomi</string>
         	<key>CFBundleURLSchemes</key>
         	<array>
+            	<string>tabiyomi</string>
             	<string>mangayomi</string>
+            	<string>mangayomi-sync</string>
         	</array>
     	</dict>
 	</array>

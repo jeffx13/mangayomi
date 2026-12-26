@@ -40,7 +40,7 @@ final class LogsStateProvider extends $NotifierProvider<LogsState, bool> {
   }
 }
 
-String _$logsStateHash() => r'5b64a4584ec445b844436c93360b5eb6fa179581';
+String _$logsStateHash() => r'cba9434b5798acc17b223acb1ba115d2d4038c6e';
 
 abstract class _$LogsState extends $Notifier<bool> {
   bool build();

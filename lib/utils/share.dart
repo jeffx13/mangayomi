@@ -2,25 +2,14 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/providers/storage_provider.dart';
 import 'package:mangayomi/utils/localized_message.dart';
 import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
 
-/// Shares [params], or puts what it carries on the clipboard where the
-/// platform has no share to offer.
-///
-/// share_plus has no real Linux implementation. It throws `UnimplementedError`
-/// the moment [ShareParams] carries a file, and its text-only path builds a
-/// `mailto:` URI and throws again when the desktop has no mail client, so
-/// every share on Linux is either a crash or an email composer. The backup
-/// screen had already worked around this by hiding its share button there, and
-/// the About screen by copying the log path to the clipboard, except it went
-/// on to call share anyway and threw.
-///
-/// [fallbackName] names a file carried as bytes, which has no path of its own
-/// to report. [useFallback] exists so the fallback can be exercised off Linux.
+/// share_plus throws on Linux for files, and for text without a mail client.
+/// [useFallback] lets a test take that path.
 Future<void> shareOrCopy(
   ShareParams params, {
   String? fallbackName,
@@ -51,14 +40,7 @@ Future<void> shareOrCopy(
   );
 }
 
-/// What the clipboard should hold to stand in for sharing [params], or null
-/// when there is nothing worth offering.
-///
-/// A file already on disk is reported where it is. A file carried as bytes has
-/// nowhere to point at, so it is written into [directory] first — the same
-/// place the reader's own save action puts images — and the copy's path is
-/// reported instead. Falling back to the text or URI covers the call sites
-/// that share a link rather than a file.
+/// A file's path, bytes first written into [directory], else the text or link.
 @visibleForTesting
 Future<String?> shareFallbackText(
   ShareParams params,
@@ -67,9 +49,7 @@ Future<String?> shareFallbackText(
 }) async {
   final paths = <String>[];
   for (final file in params.files ?? const <XFile>[]) {
-    // cross_file drops the `name:` given to XFile.fromData on every non-web
-    // platform, so a byte-backed file reports an empty path and an empty name
-    // and the caller has to supply one.
+    // cross_file drops `name:` of XFile.fromData off the web.
     if (file.path.isNotEmpty) {
       paths.add(file.path);
       continue;

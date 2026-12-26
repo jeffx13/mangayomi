@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:shiori/shiori.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -7,20 +6,17 @@ import 'package:mangayomi/providers/l10n_providers.dart';
 const defaultUserAgent =
     "Mozilla/5.0 (Linux; Android 13; 22081212UG Build/TKQ1.220829.002; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/114.0.5735.131 Mobile Safari/537.36";
 
-/// Used only for requests to AniList, imdbapi.dev, subtitle/watch-order services
-/// NOT sent to installed sources. Those Cloudflare-protected APIs reject
-/// non-browser UAs, and the user's configurable [defaultUserAgent]-derived
-/// setting is tuned for source scraping, not guaranteed to pass Cloudflare's
-/// checks. Fixed here intentionally; bump when it starts getting rejected.
+/// For metadata services behind Cloudflare, never for sources: they refuse
+/// non-browser agents. Bump when rejected.
 const metadataApiUserAgent =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36";
 
-/// `icon-black.png`, `icon-red.png`, `icon.png`
-const appIconAssets = [
-  'assets/app_icons/icon-black.png',
-  'assets/app_icons/icon-red.png',
-  'assets/app_icons/icon.png',
-];
+/// For what refuses a browser's name, or answers one with a page instead of
+/// data.
+const plainUserAgent = 'MediaReader/1.0';
+
+/// The gate and the face of the app's icon, to be tinted.
+const appMarkAsset = 'assets/app_icons/mark.png';
 
 /// `transparent.png`
 const transparentAsset = 'assets/transparent.png';
@@ -34,17 +30,6 @@ String getMangaStatusName(Status status, BuildContext context) {
     Status.completed => l10n.completed,
     Status.publishingFinished => l10n.publishing_finished,
     _ => l10n.unknown,
-  };
-}
-
-IconData getMangaStatusIcon(Status status) {
-  return switch (status) {
-    Status.ongoing => Symbols.schedule_rounded,
-    Status.onHiatus => Symbols.pause_circle_rounded,
-    Status.canceled => Symbols.cancel_rounded,
-    Status.completed => Symbols.done_all_rounded,
-    Status.publishingFinished => Symbols.done_rounded,
-    _ => Symbols.block_rounded,
   };
 }
 
@@ -96,6 +81,11 @@ TrackStatus toTrackStatus(TrackStatus status, ItemType itemType, int syncId) {
       "Simkl",
       const Color.fromRGBO(8, 8, 8, 1),
     ),
+    7 => (
+      "assets/trackers_icons/tracker_bangumi.webp",
+      "Bangumi",
+      const Color.fromRGBO(240, 145, 153, 1),
+    ),
     6 => (
       "assets/trackers_icons/tracker_local.png",
       "Local",
@@ -113,9 +103,7 @@ String toImgUrl(String url) {
   return url.isEmpty ? _emptyImg : url;
 }
 
-/// A series with no cover gets a transparent pixel, decoded on the spot, so
-/// the cover's own ground shows. It was a white image fetched from
-/// Wikimedia: a request to a third party for every coverless series, a
-/// white card in the dark theme, and a failure offline.
+/// A transparent pixel, so a coverless series asks no third party and shows its
+/// ground.
 const _emptyImg =
     "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";

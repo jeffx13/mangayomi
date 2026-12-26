@@ -1,18 +1,7 @@
-/// The alpha ladder and the cover ratio.
-///
-/// These were previously copied into each screen that needed them, as private
-/// constants, which is how two screens reached for the same concept and picked
-/// different values: an audit found focus washes at 0.16 and 0.12, neutral
-/// fills at 0.08 and 0.09, and secondary text at 0.7 and 0.6, between two
-/// screens a reader reaches from the same detail page.
 library;
 
-/// Neutral and accent tints are an alpha over the foreground or the accent,
-/// never a separate colour, so they survive a theme change and every palette
-/// in the catalogue.
-///
-/// This ladder is closed. Reaching for an eighth value almost always means
-/// duplicating one of these.
+/// Tints are an alpha over the foreground or accent, never a color of their
+/// own. The ladder is closed.
 abstract final class Alphas {
   /// Chip and neutral badge fill, over the foreground.
   static const double tint = 0.08;
@@ -33,11 +22,7 @@ abstract final class Alphas {
   /// [focus] because it is read from across a room.
   static const double tvFocus = 0.45;
 
-  /// Disabled text and icons, over the foreground.
-  ///
-  /// Material's own value rather than the 0.5 and 0.6 found in the codebase,
-  /// because disabled text has a contrast floor to clear and 0.5 does not
-  /// clear it against every palette.
+  /// Material's value: 0.5 misses the contrast floor on some palettes.
   static const double disabled = 0.38;
 
   /// A reader's chrome over the page: opaque enough to read on any page,
@@ -45,7 +30,6 @@ abstract final class Alphas {
   static const double chrome = 0.92;
 }
 
-/// Covers are 2:3. Every source ships them at some approximation of it, so the
-/// box is fixed and the image is cropped to fill rather than the box moving to
-/// fit whatever arrived.
+/// Sources ship covers at about 2:3, so the box is fixed and the picture
+/// cropped.
 const double coverAspect = 2 / 3;

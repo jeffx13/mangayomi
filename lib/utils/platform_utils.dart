@@ -4,23 +4,68 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 
+/// Set by [debugPlatformOverride]; wins over the host when non-null.
+TargetPlatform? _platformOverride;
+
+/// Lays the app out as [value]'s, so a test on any host can render the
+/// iPhone's screens. Native calls still go to the host; null goes back to it.
+@visibleForTesting
+set debugPlatformOverride(TargetPlatform? value) => _platformOverride = value;
+
+/// Whether this is [platform]: the overridden one in a test, else the host.
+bool _isPlatform(TargetPlatform platform, bool host) =>
+    _platformOverride == null ? host : _platformOverride == platform;
+
 /// macOS, Linux or Windows
-final bool isDesktop =
-    Platform.isMacOS || Platform.isLinux || Platform.isWindows;
+bool get isDesktop => switch (_platformOverride) {
+  null => Platform.isMacOS || Platform.isLinux || Platform.isWindows,
+  final p =>
+    p == TargetPlatform.macOS ||
+        p == TargetPlatform.linux ||
+        p == TargetPlatform.windows,
+};
 
 /// Android or iOS
-final bool isMobile = Platform.isAndroid || Platform.isIOS;
+bool get isMobile => switch (_platformOverride) {
+  null => Platform.isAndroid || Platform.isIOS,
+  final p => p == TargetPlatform.android || p == TargetPlatform.iOS,
+};
 
 /// macOS or iOS
-final bool isApple = Platform.isMacOS || Platform.isIOS;
+bool get isApple => switch (_platformOverride) {
+  null => Platform.isMacOS || Platform.isIOS,
+  final p => p == TargetPlatform.macOS || p == TargetPlatform.iOS,
+};
+
+/// An iPhone or iPad
+bool get isIOS => _isPlatform(TargetPlatform.iOS, Platform.isIOS);
+
+/// How a phone's or tablet's system is called in a text.
+String get mobileSystem => isIOS ? 'iOS' : 'Android';
+
+/// Android, its TVs included
+bool get isAndroid => _isPlatform(TargetPlatform.android, Platform.isAndroid);
+
+bool get isWindows => _isPlatform(TargetPlatform.windows, Platform.isWindows);
+
+bool get isMacOS => _isPlatform(TargetPlatform.macOS, Platform.isMacOS);
+
+/// Linux, which has no app lock
+bool get isLinux => _isPlatform(TargetPlatform.linux, Platform.isLinux);
+
+/// Whether this device can run Mihon (Java) extensions. The iOS build ships
+/// without the runtime's jar, so its Mihon entries are hidden there.
+bool get mihonRuntimeAvailable => switch (_platformOverride) {
+  null => !Platform.isIOS,
+  final p => p != TargetPlatform.iOS,
+};
 
 /// Linux with GTK talking to a Wayland compositor, XWayland excluded.
 final bool isLinuxWayland =
     Platform.isLinux && isWaylandSession(Platform.environment);
 
-/// Whether GDK picks Wayland with [environment]: the first backend
-/// `GDK_BACKEND` lists when it is set, and then only with a Wayland display
-/// to connect to, or GDK falls back to X11.
+/// The first backend in `GDK_BACKEND`, and Wayland only with a display, else
+/// GDK falls back to X11.
 @visibleForTesting
 bool isWaylandSession(Map<String, String> environment) {
   final backends = environment['GDK_BACKEND']?.trim() ?? '';
@@ -31,29 +76,20 @@ bool isWaylandSession(Map<String, String> environment) {
   return (environment['WAYLAND_DISPLAY'] ?? '').isNotEmpty;
 }
 
-/// Whether this device can use the floating capsule navigation bar.
-///
-/// Everywhere touch-first plus the two desktops that already match it: Apple,
-/// Android and Linux. Windows is left on the material bar and the rail for
-/// now, and a TV never takes the capsule at all. The capsule is driven by
-/// pointer events and holds no focus handling, so a remote could not reach it;
-/// leaving TV out is what keeps it on the rail it is actually navigable with.
-///
-/// A getter rather than a final, because [isTv] is hydrated asynchronously by
-/// [initIsTv]. A top-level final is initialised on first read and cached for
-/// the rest of the process, so on a TV it would latch whatever detection had
-/// answered by then, which early in startup is "not a TV".
-bool get supportsFloatingNav =>
-    (isApple || Platform.isAndroid || Platform.isLinux) && !isTv;
+/// What a text picks "this iPhone" by: iphone, ipad, computer or other.
+String deviceWord(BuildContext context) => isIOS
+    ? MediaQuery.sizeOf(context).shortestSide < 600
+          ? 'iphone'
+          : 'ipad'
+    : isDesktop
+    ? 'computer'
+    : 'other';
 
-/// Resolves the opt-in preference against platform and input support.
-bool shouldUseFloatingNav({required bool enabled}) =>
-    enabled && supportsFloatingNav;
+/// Whether the device can read aloud: flutter_tts has no Linux side.
+bool get readAloudAvailable =>
+    !_isPlatform(TargetPlatform.linux, Platform.isLinux);
 
-/// Shares the shell's effective navigation mode with screens and overlays.
-///
-/// It defaults to false outside the main shell, so a standalone route or test
-/// never gains floating-bar spacing just because it runs on a supported host.
+/// False outside the main shell.
 class FloatingNavigationScope extends InheritedWidget {
   const FloatingNavigationScope({
     super.key,
@@ -80,30 +116,12 @@ bool _isTvDetected = false;
 /// Set by [debugIsTvOverride]; wins over detection when non-null.
 bool? _isTvOverride;
 
-/// Whether the app should use the Android TV / leanback layout.
-///
-/// False on every non-Android platform. Roughly 125 call sites branch on this,
-/// so it is effectively a second layout mode rather than a device flag, and
-/// until now it could only ever be true on real TV hardware. [debugIsTvOverride]
-/// exists so the TV layout can be driven from a test or a desktop debug build
-/// instead, which is the only way to reproduce a TV layout bug without a
-/// television on the desk.
+/// The TV layout: a second layout mode more than a device flag.
 bool get isTv => _isTvOverride ?? _isTvDetected;
 
-/// Forces the TV layout on or off regardless of what the device reported.
-///
-/// Pass null to go back to detection. Intended for tests and for exercising the
-/// TV layout on a desktop debug build; production code should read [isTv].
 @visibleForTesting
 set debugIsTvOverride(bool? value) => _isTvOverride = value;
 
-/// The current override, or null when [isTv] is following detection.
-@visibleForTesting
-bool? get debugIsTvOverride => _isTvOverride;
-
-/// Asks the native side whether this is a TV / leanback device and caches the
-/// answer. No-op (and leaves [isTv] false) on non-Android platforms or if the
-/// channel isn't available. Safe to call once the engine is up.
 Future<void> initIsTv() async {
   if (!Platform.isAndroid) return;
   try {
@@ -117,21 +135,10 @@ Future<void> initIsTv() async {
   }
 }
 
-/// Horizontal breathing room for a TV screen's scrolling content.
-///
-/// A TV is viewed from across the room and its panel may overscan, so content
-/// running flush to the edges reads badly. Off-TV this is [EdgeInsets.zero], so
-/// phone and desktop layouts are byte-for-byte unchanged.
-EdgeInsets get tvPageInsets =>
-    isTv ? const EdgeInsets.symmetric(horizontal: 16) : EdgeInsets.zero;
+/// What a backup says it was made on: a computer's settings don't suit a phone.
+String get deviceKind => isTv ? 'tv' : (isMobile ? 'phone' : 'computer');
 
-/// Horizontal inset for primary TV controls and scrolling content.
-///
-/// Television panels can crop a small part of the picture, and content viewed
-/// from across the room needs more edge separation than a handheld layout.
-/// Five percent scales naturally from compact TV viewports to 4K while the
-/// clamp avoids wasting space at either extreme. Off-TV this is zero so shared
-/// screens keep their existing phone and desktop layout.
+/// For a panel that overscans; zero off TV.
 double tvHorizontalSafeInset(BuildContext context) {
   if (!isTv) return 0;
   return (MediaQuery.sizeOf(context).width * 0.05).clamp(24.0, 64.0);
@@ -140,28 +147,24 @@ double tvHorizontalSafeInset(BuildContext context) {
 EdgeInsets tvOverscanHorizontalInsets(BuildContext context) =>
     EdgeInsets.symmetric(horizontal: tvHorizontalSafeInset(context));
 
-/// Bottom room a scrolling page should leave clear.
-///
-/// A scroll view that sets its own padding *replaces* the padding it would
-/// otherwise take from its Scaffold rather than adding to it, which is how a
-/// list ends up running underneath what covers the bottom of the screen;
-/// adding this back is what fixes it. What covers it is:
-///
-/// - the system's navigation bar or home indicator, as Android draws the app
-///   edge to edge since Android 15. A settings page passed its padding and
-///   left its last row under the navigation buttons;
-/// - the floating nav bar of the shell, which sets `extendBody` so the
-///   Scaffold reports the bar's height here, with a little room above it.
-///
-/// Where a Scaffold's bottom bar already took that room, the padding here is
-/// zero and so is this.
+/// A list with padding of its own replaces what its Scaffold would give, and
+/// runs under the system bar or the glass tab bar.
 EdgeInsets pageBottomInsets(BuildContext context) => EdgeInsets.only(
   bottom:
       MediaQuery.paddingOf(context).bottom +
       (FloatingNavigationScope.enabledOf(context) ? 8 : 0),
 );
 
-/// The padding of a page's scroll view: [tvPageInsets] at the sides, and
+/// The padding of a page's scroll view: the TV overscan inset at the sides, and
 /// [pageBottomInsets] below the last row.
 EdgeInsets pageInsets(BuildContext context) =>
-    tvPageInsets + pageBottomInsets(context);
+    tvOverscanHorizontalInsets(context) + pageBottomInsets(context);
+
+/// A tap on the iPhone's clock moves only the Scaffold's primary controller, so
+/// [list] is made that.
+Widget scrollsByClock(ScrollController list, {required Widget page}) =>
+    PrimaryScrollController(
+      controller: list,
+      automaticallyInheritForPlatforms: const {},
+      child: page,
+    );

@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:mangayomi/providers/flex_scheme_color_state_provider.dart';
+import 'package:mangayomi/providers/settings_invalidation.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'theme_mode_state_provider.g.dart';
@@ -8,6 +8,7 @@ part 'theme_mode_state_provider.g.dart';
 class ThemeModeState extends _$ThemeModeState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.themeIsDark!;
   }
 
@@ -24,15 +25,6 @@ class ThemeModeState extends _$ThemeModeState {
 
   void _applyTheme(bool isDark) {
     state = isDark;
-
-    final schemeIndex = ref.read(flexSchemeColorStateProvider).$2;
-    final scheme = ThemeAA.schemes[schemeIndex];
-
-    ref
-        .read(flexSchemeColorStateProvider.notifier)
-        .setTheme(isDark ? scheme.dark : scheme.light, schemeIndex);
-
-    // After setTheme, which writes the same row.
     settingsRepository.update((s) => s.themeIsDark = isDark);
   }
 }
@@ -41,23 +33,20 @@ class ThemeModeState extends _$ThemeModeState {
 class FollowSystemThemeState extends _$FollowSystemThemeState {
   @override
   bool build() {
-    return settingsRepository.current.followSystemTheme ?? false;
+    ref.watch(settingsRowProvider);
+    return settingsRepository.current.followSystemTheme ?? true;
   }
 
   void set(bool value) {
     state = value;
-    if (value) {
-      if (WidgetsBinding.instance.platformDispatcher.platformBrightness ==
-          Brightness.light) {
-        ref.read(themeModeStateProvider.notifier).setLightTheme();
-      } else {
-        ref.read(themeModeStateProvider.notifier).setDarkTheme();
-      }
-    }
-    // After the theme setters above, which write the same row. Reading it
-    // before them and writing it here put their themeIsDark back to what it
-    // was, so turning this on under a light system came back dark on the next
-    // launch.
+    // The app's own setting takes the device's brightness either way, so
+    // switching this off changes nothing on screen.
+    ref
+        .read(themeModeStateProvider.notifier)
+        .setTheme(
+          WidgetsBinding.instance.platformDispatcher.platformBrightness,
+        );
+    // After the setter above: it writes the same row and would undo this.
     settingsRepository.update((s) => s.followSystemTheme = value);
   }
 }

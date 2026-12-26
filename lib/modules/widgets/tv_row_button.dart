@@ -1,11 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter/services.dart';
-import 'package:mangayomi/modules/widgets/tv_pill.dart';
+import 'package:mangayomi/utils/tv_keys.dart';
 
-/// Tracks which [TvListRow] currently holds focus, so every other row can fade
-/// back while one is active. Provide it above a list of rows. Rows with no
-/// scope above them simply never fade, so this stays optional.
+/// Which [TvListRow] holds focus, so the others fade; rows without it never do.
 class TvRowFocusScope extends InheritedNotifier<ValueNotifier<Object?>> {
   const TvRowFocusScope({
     super.key,
@@ -28,13 +26,7 @@ class TvRowFocusScope extends InheritedNotifier<ValueNotifier<Object?>> {
           ?.notifier;
 }
 
-/// The shell shared by the TV list rows (Browse sources and extensions).
-///
-/// It watches its own buttons for focus without ever taking focus itself, then
-/// lights the whole row as a band while focus is anywhere inside it and fades
-/// the row back while a *different* row is the active one. The result is that
-/// the row a remote is on stays obvious even once focus moves off the leading
-/// button onto Latest / Pin or an action button.
+/// Lights the row while focus is anywhere inside it, without taking focus.
 class TvListRow extends StatefulWidget {
   const TvListRow({super.key, required this.children});
   final List<Widget> children;
@@ -58,9 +50,7 @@ class _TvListRowState extends State<TvListRow> {
 
   @override
   void dispose() {
-    // Never leave the scope pointing at a row that no longer exists: every
-    // other row would stay faded with nothing lit. Deferred because clearing it
-    // here would notify listeners mid-teardown.
+    // Deferred: clearing it now would notify listeners mid-teardown.
     final scope = _scope;
     if (scope != null && scope.value == _id) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -120,9 +110,6 @@ class _TvListRowState extends State<TvListRow> {
   }
 }
 
-/// A focusable button inside a [TvListRow]: transparent when idle, accent-filled
-/// when focused, and firing [onTap] on a remote OK press. Scrolls itself into
-/// view on focus.
 class TvRowButton extends StatefulWidget {
   const TvRowButton({
     super.key,
@@ -136,14 +123,10 @@ class TvRowButton extends StatefulWidget {
   final Widget child;
   final FocusNode? focusNode;
 
-  /// Optional held-OK action. A remote reports a held OK as key repeats, never
-  /// as a pointer long-press, so when this is set the button resolves both tap
-  /// and hold on key release, exactly like [TvPill].
+  /// A held OK arrives as key repeats, so with this both resolve on release.
   final VoidCallback? onLongPress;
 
-  /// Claim focus on first build. Set on the first row of a pushed list (mass
-  /// migration, etc.) that has no nav rail to hand focus over, so the remote
-  /// has a starting point instead of being stranded.
+  /// For the first row of a pushed list, which has no rail to take focus from.
   final bool autofocus;
 
   @override
@@ -153,6 +136,8 @@ class TvRowButton extends StatefulWidget {
 class _TvRowButtonState extends State<TvRowButton> {
   bool _focused = false;
   bool _held = false;
+  // A release without its press is one a closing sheet left to this row.
+  bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
@@ -184,19 +169,22 @@ class _TvRowButtonState extends State<TvRowButton> {
         }
         if (event is KeyDownEvent) {
           _held = false;
+          _pressed = true;
           return KeyEventResult.handled;
         }
         if (event is KeyRepeatEvent) {
-          _held = true;
+          if (_pressed) _held = true;
           return KeyEventResult.handled;
         }
         if (event is KeyUpEvent) {
+          if (!_pressed) return KeyEventResult.ignored;
           if (_held) {
             longPress();
           } else {
             widget.onTap();
           }
           _held = false;
+          _pressed = false;
           return KeyEventResult.handled;
         }
         return KeyEventResult.ignored;

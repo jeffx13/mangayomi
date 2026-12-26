@@ -1,96 +1,100 @@
-import 'package:mangayomi/modules/more/settings/keyboard_shortcuts/keyboard_shortcuts_screen.dart';
-import 'package:mangayomi/utils/platform_utils.dart';
+import 'package:mangayomi/modules/settings/changed_lately.dart';
+import 'package:mangayomi/modules/main_view/nav_groups.dart';
+import 'package:mangayomi/modules/title/widgets/tracker_search_widget.dart';
+import 'package:mangayomi/providers/tracker_links.dart';
+import 'package:mangayomi/services/discovery/search_target.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shiori/shiori.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mangayomi/modules/main_view/nav_groups.dart';
 import 'package:mangayomi/models/manga.dart';
-import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
-import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/models/track_search.dart';
-import 'package:mangayomi/services/discovery/media_lookup_context.dart';
-import 'package:mangayomi/modules/anime/anime_player_view.dart';
+import 'package:mangayomi/modules/player/anime_player_view.dart';
 import 'package:mangayomi/modules/browse/extension/edit_code.dart';
 import 'package:mangayomi/modules/browse/extension/extension_detail.dart';
 import 'package:mangayomi/modules/browse/extension/widgets/create_extension.dart';
 import 'package:mangayomi/modules/browse/sources/sources_filter_screen.dart';
-import 'package:mangayomi/modules/calendar/calendar_screen.dart';
-import 'package:mangayomi/modules/manga/detail/widgets/migrate_screen.dart';
-import 'package:mangayomi/modules/mass_migration/mass_migration_source_selection_screen.dart';
-import 'package:mangayomi/modules/manga/detail/widgets/recommendation_screen.dart';
-import 'package:mangayomi/modules/manga/detail/widgets/related_screen.dart';
-import 'package:mangayomi/modules/manga/detail/widgets/watch_order_screen.dart';
+import 'package:mangayomi/modules/migration/change_source_screen.dart';
+import 'package:mangayomi/modules/downloads/download_page_widget.dart';
+import 'package:mangayomi/modules/reader_common/widgets/btn_chapter_list_dialog.dart';
+import 'package:mangayomi/modules/reader_common/widgets/noted_reader.dart';
+import 'package:mangayomi/modules/migration/mass_migration_source_selection_screen.dart';
+import 'package:mangayomi/modules/title/widgets/related_screen.dart';
 import 'package:mangayomi/modules/more/data_and_storage/create_backup.dart';
-import 'package:mangayomi/modules/more/data_and_storage/data_and_storage.dart';
-import 'package:mangayomi/modules/more/settings/appearance/custom_navigation_settings.dart';
-import 'package:mangayomi/modules/more/settings/browse/source_repositories.dart';
-import 'package:mangayomi/modules/more/settings/player/custom_button_screen.dart';
-import 'package:mangayomi/modules/more/settings/player/player_advanced_screen.dart';
-import 'package:mangayomi/modules/more/settings/player/player_audio_screen.dart';
-import 'package:mangayomi/modules/more/settings/player/player_decoder_screen.dart';
-import 'package:mangayomi/modules/more/settings/player/player_overview_screen.dart';
+import 'package:mangayomi/modules/settings/appearance/custom_navigation_settings.dart';
+import 'package:mangayomi/modules/settings/browse/source_repositories.dart';
+import 'package:mangayomi/modules/settings/player/custom_button_screen.dart';
 import 'package:mangayomi/providers/reader_state_provider.dart';
 import 'package:mangayomi/modules/more/statistics/statistics_screen.dart';
-import 'package:mangayomi/modules/novel/novel_reader_view.dart';
+import 'package:mangayomi/modules/lookup/dictionaries_screen.dart';
+import 'package:mangayomi/modules/lookup/dictionary_screen.dart';
+import 'package:mangayomi/modules/more/vocabulary/review_screen.dart';
+import 'package:mangayomi/modules/more/vocabulary/vocabulary_screen.dart';
+import 'package:mangayomi/modules/novel_reader/novel_reader_view.dart';
+import 'package:mangayomi/modules/book_reader/book_reader_view.dart';
+import 'package:mangayomi/services/http/m_client.dart';
+import 'package:mangayomi/modules/tracker_library/discover_view.dart';
 import 'package:mangayomi/modules/tracker_library/tracker_library_screen.dart';
-import 'package:mangayomi/modules/updates/updates_screen.dart';
+import 'package:mangayomi/modules/activity/activity_part.dart';
+import 'package:mangayomi/modules/activity/activity_screen.dart';
 import 'package:mangayomi/modules/more/categories/categories_screen.dart';
-import 'package:mangayomi/modules/more/settings/downloads/downloads_screen.dart';
-import 'package:mangayomi/modules/more/settings/player/player_screen.dart';
-import 'package:mangayomi/modules/more/settings/sync/device_sync/device_sync_screen.dart';
-import 'package:mangayomi/modules/more/settings/sync/sync.dart';
-import 'package:mangayomi/modules/more/settings/track/track.dart';
-import 'package:mangayomi/modules/more/settings/track/manage_trackers/manage_trackers.dart';
-import 'package:mangayomi/modules/more/settings/track/manage_trackers/tracking_detail.dart';
+import 'package:mangayomi/modules/settings/sync/device_sync/device_sync_screen.dart';
+import 'package:mangayomi/modules/settings/sync/drive_screen.dart';
+import 'package:mangayomi/modules/settings/sync/storage_books.dart';
+import 'package:mangayomi/modules/settings/sync/webdav_screen.dart';
+import 'package:mangayomi/modules/settings/track/manage_trackers/manage_trackers.dart';
+import 'package:mangayomi/modules/settings/track/manage_trackers/tracking_detail.dart';
 import 'package:mangayomi/modules/webview/webview.dart';
+import 'package:mangayomi/modules/widgets/clear_of_cutout.dart';
+import 'package:mangayomi/modules/widgets/still_while_hidden.dart';
 import 'package:mangayomi/modules/browse/browse_screen.dart';
 import 'package:mangayomi/modules/browse/extension/extension_lang.dart';
 import 'package:mangayomi/modules/browse/global_search/global_search_screen.dart';
+import 'package:mangayomi/modules/browse/source_check/source_check_screen.dart';
+import 'package:mangayomi/modules/browse/sourceless/sourceless_titles_screen.dart';
 import 'package:mangayomi/modules/main_view/main_screen.dart';
-import 'package:mangayomi/modules/history/history_screen.dart';
+import 'package:mangayomi/modules/main_view/widgets/shell_tabs.dart';
 import 'package:mangayomi/modules/library/library_screen.dart';
-import 'package:mangayomi/modules/manga/detail/manga_detail_main.dart';
-import 'package:mangayomi/modules/manga/home/manga_home_screen.dart';
-import 'package:mangayomi/modules/manga/reader/reader_view.dart';
-import 'package:mangayomi/modules/more/about/about_screen.dart';
+import 'package:mangayomi/modules/title/manga_detail_main.dart';
+import 'package:mangayomi/modules/source/local_source_screen.dart';
+import 'package:mangayomi/modules/source/manga_home_screen.dart';
+import 'package:mangayomi/services/local_books/local_titles.dart'
+    show isLocalSource;
+import 'package:mangayomi/modules/manga_reader/manga_reader_view.dart';
 import 'package:mangayomi/modules/more/about/error_reports_screen.dart';
 import 'package:mangayomi/modules/more/about/licenses_screen.dart';
-import 'package:mangayomi/modules/more/download_queue/download_queue_screen.dart';
+import 'package:mangayomi/modules/downloads/downloads_page.dart';
 import 'package:mangayomi/modules/more/more_screen.dart';
-import 'package:mangayomi/modules/more/settings/appearance/appearance_screen.dart';
-import 'package:mangayomi/modules/more/settings/browse/browse_screen.dart';
-import 'package:mangayomi/modules/more/settings/browse/extension_server_screen.dart';
-import 'package:mangayomi/modules/more/settings/general/general_screen.dart';
-import 'package:mangayomi/modules/more/settings/reader/novel_reader_screen.dart';
-import 'package:mangayomi/modules/more/settings/reader/reader_screen.dart';
-import 'package:mangayomi/modules/more/settings/settings_screen.dart';
-import 'package:mangayomi/modules/more/settings/security/security_screen.dart';
+import 'package:mangayomi/modules/settings/browse/extension_server_screen.dart';
+import 'package:mangayomi/modules/settings/settings_highlight.dart';
+import 'package:mangayomi/modules/settings/settings_pages.dart';
+import 'package:mangayomi/modules/settings/settings_screen.dart';
 import 'package:mangayomi/core/navigation/app_navigator.dart';
 import 'package:mangayomi/router/missing_extra_page.dart';
-import 'package:mangayomi/services/crash_route_observer.dart';
+import 'package:mangayomi/services/crash_screen.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-export 'package:mangayomi/core/navigation/app_navigator.dart' show navigatorKey;
+import 'package:mangayomi/modules/reader_common/reader_chapter_navigation.dart';
+export 'package:mangayomi/core/navigation/app_navigator.dart'
+    show navigatorKey, onboardingNavigatorKey;
 part 'router.g.dart';
-
-/// The routes of the shell's branches, in the order they are declared below.
-const _shellBranchRoutes = [
-  '/MangaLibrary',
-  '/AnimeLibrary',
-  '/NovelLibrary',
-  '/trackerLibrary',
-  '/history',
-  '/updates',
-  '/browse',
-  '/more',
-];
 
 @riverpod
 GoRouter router(Ref ref) {
+  // The readers' and the player's chapter list downloads as a title page does.
+  chapterDownloadButton = (chapter) => ChapterPageDownload(chapter: chapter);
+  ref.read(trackerLinksProvider).askForEntry = (query, itemType) async {
+    final context = navigatorKey.currentContext;
+    return context == null
+        ? null
+        : trackersSearchDraggableMenu(
+            context,
+            track: query,
+            itemType: itemType,
+          );
+  };
+
   final router = RouterNotifier();
   final initLocation = homeLocation(
     ref.read(navigationOrderStateProvider),
@@ -98,7 +102,7 @@ GoRouter router(Ref ref) {
   );
 
   return GoRouter(
-    observers: [BotToastNavigatorObserver(), CrashRouteObserver()],
+    observers: [BotToastNavigatorObserver()],
     initialLocation: initLocation,
     debugLogDiagnostics: kDebugMode,
     refreshListenable: router,
@@ -115,38 +119,36 @@ String homeLocation(List<String> order, List<String> hidden) =>
 
 @riverpod
 class RouterCurrentLocationState extends _$RouterCurrentLocationState {
-  bool _didSubscribe = false;
   @override
   String? build() {
     ref.keepAlive();
-    // Delay listener‐registration until after the first frame.
-    if (!_didSubscribe) {
-      _didSubscribe = true;
-      // Schedule the registration to run after the first build/frame:
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _listener();
+    // Delay listener registration until after the first frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!ref.mounted) return;
+      final router = ref.read(routerProvider);
+      void onChange() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (ref.mounted) refresh();
       });
-    }
+      router.routerDelegate.addListener(onChange);
+      ref.onDispose(() => router.routerDelegate.removeListener(onChange));
+      refresh();
+    });
     return null;
   }
 
-  void _listener() {
-    final router = ref.read(routerProvider);
-    router.routerDelegate.addListener(() {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        final RouteMatchList matches =
-            router.routerDelegate.currentConfiguration;
-        final RouteMatch lastMatch = matches.last;
-        final RouteMatchList matchList = lastMatch is ImperativeRouteMatch
-            ? lastMatch.matches
-            : matches;
-        state = matchList.uri.toString();
-      });
-    });
-  }
-
   void refresh() {
-    _listener();
+    final matches = ref
+        .read(routerProvider)
+        .routerDelegate
+        .currentConfiguration;
+    // Nothing to publish before the router has a location.
+    if (matches.isEmpty) return;
+    final lastMatch = matches.last;
+    final matchList = lastMatch is ImperativeRouteMatch
+        ? lastMatch.matches
+        : matches;
+    state = matchList.uri.toString();
+    recordCrashScreen(matchList.uri.path);
   }
 }
 
@@ -154,12 +156,6 @@ class RouterNotifier extends ChangeNotifier {
   List<RouteBase> get _routes => [
     // Each tab lives in its own StatefulShellBranch so switching tabs keeps
     // the other screens mounted (scroll position, queries, images preserved).
-    //
-    // Except on a television, where that retention is not affordable. Measured
-    // on a Fire TV: every branch left mounted holds roughly 14 MB of GPU
-    // surfaces, three tabs took Graphics from 27 MB to 69 MB, and the box has
-    // around 300 MB free with most of its swap already spent. Off TV the
-    // trade is the other way round and IndexedStack stays.
     StatefulShellRoute(
       // A page of its own, so the shell recedes under a page pushed over it
       // as any page does.
@@ -167,99 +163,92 @@ class RouterNotifier extends ChangeNotifier {
         key: state.pageKey,
         child: MainScreen(child: navigationShell),
       ),
-      navigatorContainerBuilder: (context, navigationShell, children) {
-        assert(
-          children.length == _shellBranchRoutes.length,
-          '_shellBranchRoutes must list every branch, in order',
-        );
-        return isTv
-            ? children[navigationShell.currentIndex]
-            // Switched with Material's fade through, switches its
-            // tabs; every tab stays mounted.
-            : ShioriFadeThroughStack(
-                index: navigationShell.currentIndex,
-                // Between two members of a group (Manga, Anime and Novels in
-                // Library), the tab slides along the switcher's row.
-                slideDirection: (from, to) => navGroupDirection(
-                  _shellBranchRoutes[from],
-                  _shellBranchRoutes[to],
-                  ProviderScope.containerOf(
-                    context,
-                    listen: false,
-                  ).read(visibleNavDestinationsProvider),
-                ),
-                children: children,
-              );
-      },
+      navigatorContainerBuilder: (_, shell, children) =>
+          ShellTabs(index: shell.currentIndex, children: children),
       branches: [
-        _branch(
-          _genericRoute<LibrarySearch?>(
-            name: "MangaLibrary",
-            builder: (search) =>
-                LibraryScreen(itemType: ItemType.manga, search: search),
-          ),
+        StatefulShellBranch(
+          routes: [for (final kind in ItemType.values) _libraryRoute(kind)],
         ),
-        _branch(
-          _genericRoute<LibrarySearch?>(
-            name: "AnimeLibrary",
-            builder: (search) =>
-                LibraryScreen(itemType: ItemType.anime, search: search),
-          ),
+        StatefulShellBranch(
+          routes: [
+            _genericRoute(
+              name: "trackerLibrary",
+              child: const TrackerLibraryScreen(),
+            ),
+          ],
         ),
-        _branch(
-          _genericRoute<LibrarySearch?>(
-            name: "NovelLibrary",
-            builder: (search) =>
-                LibraryScreen(itemType: ItemType.novel, search: search),
-          ),
+        StatefulShellBranch(
+          routes: [
+            for (final part in ActivityPart.values) _activityRoute(part),
+          ],
         ),
-        _branch(
-          _genericRoute<String?>(
-            name: "trackerLibrary",
-            builder: (id) => TrackerLibraryScreen(presetInput: id),
-          ),
+        StatefulShellBranch(
+          routes: [_genericRoute(name: "browse", child: const BrowseScreen())],
         ),
-        _branch(_genericRoute(name: "history", child: const HistoryScreen())),
-        _branch(_genericRoute(name: "updates", child: const UpdatesScreen())),
-        _branch(_genericRoute(name: "browse", child: const BrowseScreen())),
-        _branch(_genericRoute(name: "more", child: const MoreScreen())),
+        StatefulShellBranch(
+          routes: [_genericRoute(name: "more", child: const MoreScreen())],
+        ),
       ],
     ),
     _genericRoute<(Source?, bool)>(
       name: "mangaHome",
-      builder: (id) => MangaHomeScreen(source: id.$1!, isLatest: id.$2),
+      builder: (id) => isLocalSource(id.$1!)
+          ? LocalSourceScreen(source: id.$1!, isLatest: id.$2)
+          : MangaHomeScreen(source: id.$1!, isLatest: id.$2),
     ),
     _genericRoute<(Source?, String)>(
       name: "mangaHomeGenre",
       builder: (id) => MangaHomeScreen(source: id.$1!, genre: id.$2),
     ),
+    _genericRoute<(Source?, String, bool)>(
+      name: "mangaHomeCreator",
+      builder: (id) => MangaHomeScreen(
+        source: id.$1!,
+        creator: (name: id.$2, artist: id.$3),
+      ),
+    ),
     _genericRoute<int>(
       path: "/manga-reader/detail",
+      fullWidth: true,
       builder: (id) => MangaReaderDetail(mangaId: id),
     ),
     _genericRoute<int>(
       name: "mangaReaderView",
       // Keyed by chapter id so a chapter-to-chapter pushReplacement fully
       // remounts instead of reusing the Element and going stale.
-      builder: (id) =>
-          MangaReaderView(key: ValueKey('mangaReader-$id'), chapterId: id),
+      builder: (id) => NotedReader(
+        chapterId: id,
+        child: MangaReaderView(key: ValueKey('mangaReader-$id'), chapterId: id),
+      ),
+      reader: true,
     ),
     _genericRoute<int>(
       name: "animePlayerView",
+      fullWidth: true,
       builder: (id) =>
           AnimePlayerView(key: ValueKey('animePlayer-$id'), episodeId: id),
     ),
     _genericRoute<int>(
       name: "novelReaderView",
-      builder: (id) =>
-          NovelReaderView(key: ValueKey('novelReader-$id'), chapterId: id),
+      builder: (id) => NotedReader(
+        chapterId: id,
+        child: hasWebView
+            ? BookReaderView(key: ValueKey('bookReader-$id'), chapterId: id)
+            : NovelReaderView(key: ValueKey('novelReader-$id'), chapterId: id),
+      ),
+      reader: true,
     ),
     _genericRoute<ItemType>(
       name: "ExtensionLang",
       builder: (itemType) => ExtensionsLang(itemType: itemType),
     ),
     _genericRoute(name: "settings", child: const SettingsScreen()),
-    _genericRoute(name: "appearance", child: const AppearanceScreen()),
+    // Every page of Settings, at the tab and row a link or search names.
+    for (final page in SettingsPage.values)
+      _genericRoute<SettingsTarget?>(
+        name: page.routeName,
+        builder: (target) => SettingsPageView(page, target: target),
+      ),
     _genericRoute<Source>(
       name: "extension_detail",
       builder: (source) => ExtensionDetail(source: source),
@@ -268,56 +257,79 @@ class RouterNotifier extends ChangeNotifier {
       name: "globalSearch",
       builder: (data) => GlobalSearchScreen(search: data.$1, itemType: data.$2),
     ),
-    _genericRoute(name: "about", child: const AboutScreen()),
+    // A search for an entry of a tracker's list, linked to it once added.
+    _genericRoute<(TrackSearch, ItemType)>(
+      name: "findTracked",
+      builder: (data) => GlobalSearchScreen(
+        search: data.$1.title,
+        itemType: data.$2,
+        found: data.$1,
+      ),
+    ),
+    // A search for a title of a catalog, under its name in each source's
+    // language.
+    _genericRoute<(SearchTarget, TitleNames)>(
+      name: "findTitle",
+      builder: (data) => GlobalSearchScreen(
+        search: data.$1.query,
+        itemType: data.$1.itemType,
+        names: data.$2,
+      ),
+    ),
+    _genericRoute(name: "sourceCheck", child: const SourceCheckScreen()),
+    _genericRoute(name: "discover", child: const DiscoverScreen()),
+    _genericRoute(
+      name: "sourcelessTitles",
+      child: const SourcelessTitlesScreen(),
+    ),
     _genericRoute(name: "errorReports", child: const ErrorReportsScreen()),
     _genericRoute(name: "openSourceLicenses", child: const LicensesScreen()),
-    _genericRoute(name: "track", child: const TrackScreen()),
-    _genericRoute(name: "sync", child: const SyncScreen()),
-    _genericRoute(name: "deviceSync", child: const DeviceSyncScreen()),
+    _settingsSubpage("deviceSync", const DeviceSyncScreen()),
+    _settingsSubpage(
+      "devicePair",
+      const DeviceSyncScreen(part: DeviceSyncPart.join),
+    ),
+    _settingsSubpage(
+      "deviceHost",
+      const DeviceSyncScreen(part: DeviceSyncPart.host),
+    ),
+    _settingsSubpage("webdav", const WebDavScreen()),
+    _settingsSubpage("syncBooks", const StorageBooksScreen()),
+    _settingsSubpage("drive", const DriveScreen()),
     _genericRoute<ItemType>(
       name: "sourceFilter",
       builder: (itemType) => SourcesFilterScreen(itemType: itemType),
     ),
-    _genericRoute(name: "downloadQueue", child: const DownloadQueueScreen()),
+    _genericRoute(name: "downloadQueue", child: const DownloadsPage()),
     _genericRoute<Map<String, dynamic>>(
       name: "mangawebview",
-      builder: (data) => MangaWebView(url: data["url"]!, title: data['title']!),
+      builder: (data) => MangaWebView(
+        url: data["url"]!,
+        title: data['title']!,
+        check: data['check'] ?? false,
+      ),
     ),
     _genericRoute<(bool, int)>(
       name: "categories",
       builder: (data) => CategoriesScreen(data: data),
     ),
     _genericRoute(name: "statistics", child: const StatisticsScreen()),
-    _genericRoute(name: "general", child: const GeneralScreen()),
-    _genericRoute(name: "readerMode", child: const ReaderScreen()),
-    _genericRoute<int>(
-      name: "readerSettingsSection",
-      builder: (index) =>
-          ReaderScreen(section: ReaderSettingsSection.values[index]),
-    ),
-    _genericRoute(name: "novelReaderMode", child: const NovelReaderScreen()),
-    _genericRoute(name: "browseS", child: const BrowseSScreen()),
+    _genericRoute(name: "vocabulary", child: const VocabularyScreen()),
+    _genericRoute(name: "dictionary", child: const DictionaryScreen()),
+    _settingsSubpage("dictionaries", const DictionariesScreen()),
     _genericRoute(
-      name: "extensionServer",
-      child: const ExtensionServerScreen(),
+      name: "vocabularyReview",
+      child: const VocabularyReviewScreen(),
     ),
-    _genericRoute<ItemType>(
+    _settingsSubpage("extensionServer", const ExtensionServerScreen()),
+    _genericRoute(
       name: "SourceRepositories",
-      builder: (itemType) => SourceRepositories(itemType: itemType),
+      child: const SourceRepositories(),
     ),
-    _genericRoute(name: "downloads", child: const DownloadsScreen()),
-    _genericRoute(name: "dataAndStorage", child: const DataAndStorage()),
-    _genericRoute(name: "security", child: const SecurityScreen()),
-    _genericRoute(name: "manageTrackers", child: const ManageTrackersScreen()),
+    _settingsSubpage("manageTrackers", const ManageTrackersScreen()),
     _genericRoute<TrackPreference>(
       name: "trackingDetail",
       builder: (trackerPref) => TrackingDetail(trackerPref: trackerPref),
-    ),
-    _genericRoute(name: "playerOverview", child: const PlayerOverviewScreen()),
-    _genericRoute(name: "playerMode", child: const PlayerScreen()),
-    _genericRoute(
-      name: "keyboardShortcuts",
-      child: const KeyboardShortcutsScreen(),
     ),
     _genericRoute<int>(
       name: "codeEditor",
@@ -328,30 +340,14 @@ class RouterNotifier extends ChangeNotifier {
       builder: (source) => CreateExtension(editSource: source),
     ),
     _genericRoute(name: "createBackup", child: const CreateBackup()),
-    _genericRoute(
-      name: "customNavigationSettings",
-      child: const CustomNavigationSettings(),
+    _settingsSubpage(
+      "customNavigationSettings",
+      const CustomNavigationSettings(),
     ),
-    _genericRoute(
-      name: "customButtonScreen",
-      child: const CustomButtonScreen(),
-    ),
-    _genericRoute(
-      name: "playerDecoderScreen",
-      child: const PlayerDecoderScreen(),
-    ),
-    _genericRoute(name: "playerAudioScreen", child: const PlayerAudioScreen()),
-    _genericRoute(
-      name: "playerAdvancedScreen",
-      child: const PlayerAdvancedScreen(),
-    ),
-    _genericRoute<ItemType?>(
-      name: "calendarScreen",
-      builder: (itemType) => CalendarScreen(itemType: itemType),
-    ),
+    _settingsSubpage("customButtonScreen", const CustomButtonScreen()),
     _genericRoute<Manga>(
       name: "migrate",
-      builder: (manga) => MigrationScreen(manga: manga),
+      builder: (manga) => ChangeSourceScreen(manga: manga),
     ),
     _genericRoute<dynamic>(
       name: "massMigration",
@@ -374,56 +370,126 @@ class RouterNotifier extends ChangeNotifier {
     ),
     _genericRoute<(Manga, TrackSearch)>(
       name: "migrate/tracker",
-      builder: (data) => MigrationScreen(manga: data.$1, trackSearch: data.$2),
-    ),
-    _genericRoute<(String, ItemType)>(
-      name: "related",
-      builder: (data) => RelatedScreen(name: data.$1, itemType: data.$2),
-    ),
-    _genericRoute<(MediaLookupContext, AlgorithmWeights)>(
-      name: "recommendations",
       builder: (data) =>
-          RecommendationScreen(media: data.$1, algorithmWeights: data.$2),
+          ChangeSourceScreen(manga: data.$1, trackSearch: data.$2),
     ),
-    _genericRoute<(MediaLookupContext, Track?)>(
-      name: "watchOrder",
-      builder: (data) => WatchOrderScreen(media: data.$1, track: data.$2),
+    _genericRoute<int>(
+      name: "related",
+      builder: (mangaId) => RelatedScreen(mangaId: mangaId),
     ),
   ];
 
-  StatefulShellBranch _branch(GoRoute route) =>
-      StatefulShellBranch(routes: [route]);
+  /// A shared key keeps the page from one kind to the next.
+  GoRoute _libraryRoute(ItemType kind) {
+    final path = libraryRouteFor(kind);
+    return GoRoute(
+      path: path,
+      name: path.substring(1),
+      pageBuilder: (context, state) => transitionPage(
+        key: const ValueKey('library'),
+        name: path.substring(1),
+        child: routeChild<LibrarySearch?>(
+          route: path,
+          extra: state.extra,
+          builder: (search) => LibraryScreen(itemType: kind, search: search),
+        ),
+      ),
+    );
+  }
 
+  /// A shared key keeps the page between the parts; one pushed over others has
+  /// its own.
+  GoRoute _activityRoute(ActivityPart part) => GoRoute(
+    path: part.route,
+    name: part.name,
+    pageBuilder: (context, state) {
+      final pushed = state.pageKey.value != part.route;
+      return transitionPage(
+        key: pushed ? state.pageKey : const ValueKey('activity'),
+        name: part.name,
+        child: ClearOfCutout(
+          child: ActivityScreen(part: part, pushed: pushed),
+        ),
+      );
+    },
+  );
+
+  GoRoute _settingsSubpage(String name, Widget child) =>
+      _genericRoute<SettingsTarget?>(
+        name: name,
+        builder: (target) => SettingsHighlight(
+          row: target?.row,
+          group: target?.group,
+          child: NoteSettingChanges(route: '/$name', child: child),
+        ),
+      );
+
+  /// A page of the app, kept clear of a cutout at its side unless it lays out
+  /// the [fullWidth] itself, as a [reader] does.
   GoRoute _genericRoute<T>({
     String? name,
     String? path,
     Widget Function(T extra)? builder,
     Widget? child,
+    bool reader = false,
+    bool fullWidth = false,
   }) {
     return GoRoute(
       path: path ?? (name != null ? "/$name" : "/"),
       name: name,
-      // Explicit, not left to go_router: without a page builder it looks for
-      // a MaterialApp above it, does not find this app's, and falls back to
-      // a page with no transition, so every page outside Apple appeared at
-      // once.
-      pageBuilder: (context, state) => transitionPage(
-        key: state.pageKey,
-        child: builder == null
+      pageBuilder: (context, state) {
+        final page = builder == null
             ? child!
             : routeChild<T>(
                 route: name ?? path ?? '/',
                 builder: builder,
                 extra: state.extra,
-              ),
-      ),
+              );
+        return reader
+            ? _ReaderPage<void>(key: state.pageKey, child: page)
+            : transitionPage(
+                key: state.pageKey,
+                name: name,
+                child: fullWidth ? page : ClearOfCutout(child: page),
+              );
+      },
     );
   }
 }
 
-/// The page of a route that shows [extra] as a [T], or [MissingExtraPage]
-/// when it got something else: go_router can rebuild a page it has lost the
-/// extra of, and the cast used to crash there (#997).
+/// Appears at once when a book read on changes section, and when a manga is
+/// turned back a chapter.
+class _ReaderPage<T> extends MaterialPage<T> {
+  const _ReaderPage({required super.key, required super.child});
+
+  @override
+  Route<T> createRoute(BuildContext context) {
+    if (!ReaderChapterNavigation.consumeInstant()) {
+      return super.createRoute(context);
+    }
+    return PageRouteBuilder<T>(
+      settings: this,
+      transitionDuration: Duration.zero,
+      pageBuilder: (_, _, _) => child,
+      // Going back animates, and swipes on Apple platforms, like any page.
+      transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+          Theme.of(context).pageTransitionsTheme.buildTransitions<T>(
+            ModalRoute.of(context)! as PageRoute<T>,
+            context,
+            animation,
+            secondaryAnimation,
+            child,
+          ),
+    );
+  }
+}
+
+/// The name every page of a mass migration goes by, so that leaving it at the
+/// end goes back past them all.
+const massMigrationRoute = 'massMigration';
+
+/// [MissingExtraPage] where [extra] is not a [T]: go_router can rebuild a page
+/// whose extra it lost.
 Widget routeChild<T>({
   required String route,
   required Widget Function(T extra) builder,
@@ -432,13 +498,26 @@ Widget routeChild<T>({
     ? builder(extra)
     : MissingExtraPage(route: route, expected: T, extra: extra);
 
-/// A page that moves as the theme says: Shiori's page transition (Mihon's
-/// shared axis) everywhere but Apple, which keeps Cupertino's and its edge
-/// swipe back. A MaterialPage and a MaterialPageRoute both follow it.
-Page transitionPage({required LocalKey key, required child}) {
-  return MaterialPage(key: key, child: child);
+/// Shiori's transition everywhere but Apple, which keeps Cupertino's swipe
+/// back.
+Page transitionPage({required LocalKey key, required child, String? name}) {
+  return MaterialPage(
+    key: key,
+    name: name,
+    child: StillWhileHidden(child: child),
+  );
 }
 
-Route createRoute({required Widget page}) {
-  return MaterialPageRoute(builder: (context) => page);
+/// The route of a page that is not in the router, kept clear of a cutout at
+/// its side unless it lays out the [fullWidth] itself.
+Route<T> createRoute<T>({
+  required Widget page,
+  bool fullWidth = false,
+  String? name,
+}) {
+  return MaterialPageRoute<T>(
+    settings: RouteSettings(name: name),
+    builder: (context) =>
+        StillWhileHidden(child: fullWidth ? page : ClearOfCutout(child: page)),
+  );
 }

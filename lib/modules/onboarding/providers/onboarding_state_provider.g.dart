@@ -8,45 +8,18 @@ part of 'onboarding_state_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Whether the first-run screen has already been dismissed.
-///
-/// Null means the question has never been answered on this install, either
-/// because it predates the screen or because the install is new. An existing
-/// user with a repository is treated as done, because somebody with a library
-/// should not be welcomed to the app they have been using for months.
-///
-/// A debug build answers null as done too. Those get installed over and over
-/// during development and a welcome screen on every one of them is noise; the
-/// entry in General settings is how to see the screen on purpose. Release
-/// builds keep the real first-run behaviour.
+/// Null means never answered: a user with a repository counts as done, and so
+/// does a debug build, which is installed over and over.
 
 @ProviderFor(OnboardingCompletedState)
 final onboardingCompletedStateProvider = OnboardingCompletedStateProvider._();
 
-/// Whether the first-run screen has already been dismissed.
-///
-/// Null means the question has never been answered on this install, either
-/// because it predates the screen or because the install is new. An existing
-/// user with a repository is treated as done, because somebody with a library
-/// should not be welcomed to the app they have been using for months.
-///
-/// A debug build answers null as done too. Those get installed over and over
-/// during development and a welcome screen on every one of them is noise; the
-/// entry in General settings is how to see the screen on purpose. Release
-/// builds keep the real first-run behaviour.
+/// Null means never answered: a user with a repository counts as done, and so
+/// does a debug build, which is installed over and over.
 final class OnboardingCompletedStateProvider
     extends $NotifierProvider<OnboardingCompletedState, bool> {
-  /// Whether the first-run screen has already been dismissed.
-  ///
-  /// Null means the question has never been answered on this install, either
-  /// because it predates the screen or because the install is new. An existing
-  /// user with a repository is treated as done, because somebody with a library
-  /// should not be welcomed to the app they have been using for months.
-  ///
-  /// A debug build answers null as done too. Those get installed over and over
-  /// during development and a welcome screen on every one of them is noise; the
-  /// entry in General settings is how to see the screen on purpose. Release
-  /// builds keep the real first-run behaviour.
+  /// Null means never answered: a user with a repository counts as done, and so
+  /// does a debug build, which is installed over and over.
   OnboardingCompletedStateProvider._()
     : super(
         from: null,
@@ -77,17 +50,8 @@ final class OnboardingCompletedStateProvider
 String _$onboardingCompletedStateHash() =>
     r'762854e31b6c411f43c26cc3ab7a42275cacd4dd';
 
-/// Whether the first-run screen has already been dismissed.
-///
-/// Null means the question has never been answered on this install, either
-/// because it predates the screen or because the install is new. An existing
-/// user with a repository is treated as done, because somebody with a library
-/// should not be welcomed to the app they have been using for months.
-///
-/// A debug build answers null as done too. Those get installed over and over
-/// during development and a welcome screen on every one of them is noise; the
-/// entry in General settings is how to see the screen on purpose. Release
-/// builds keep the real first-run behaviour.
+/// Null means never answered: a user with a repository counts as done, and so
+/// does a debug build, which is installed over and over.
 
 abstract class _$OnboardingCompletedState extends $Notifier<bool> {
   bool build();

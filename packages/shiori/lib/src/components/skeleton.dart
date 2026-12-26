@@ -3,11 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../alphas.dart';
 import '../tokens.dart';
 
-/// A placeholder in the shape of what is loading.
-///
-/// It breathes slowly between two tints of the foreground, and holds still
-/// when the platform asks for reduced motion. A spinner says "wait"; a
-/// skeleton also says what is coming, and where.
+/// A breathing placeholder in the shape of what loads; still with reduced
+/// motion.
 class ShioriSkeleton extends StatefulWidget {
   /// A box of a given size.
   const ShioriSkeleton.box({
@@ -85,6 +82,34 @@ class _ShioriSkeletonState extends State<ShioriSkeleton>
           : AspectRatio(aspectRatio: widget.aspectRatio!, child: box),
     );
   }
+}
+
+/// One announcement for a screen of skeletons: [label] is read when the
+/// screen appears, and the placeholders themselves stay silent.
+class ShioriLoadingRegion extends StatelessWidget {
+  const ShioriLoadingRegion({
+    super.key,
+    required this.label,
+    required this.child,
+  });
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    liveRegion: true,
+    label: label,
+    // What is there within a moment comes without a flicker of gray before it.
+    child: TweenAnimationBuilder(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: ShioriMotion.standard + ShioriMotion.fast,
+      curve: const Interval(0.65, 1),
+      builder: (_, seen, child) => Opacity(opacity: seen, child: child),
+      child: child,
+    ),
+  );
 }
 
 /// A list row while it loads: a leading square and two lines.

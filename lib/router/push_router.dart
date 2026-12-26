@@ -1,23 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/repositories/source_repository.dart';
+import 'package:mangayomi/services/reader/next_chapter.dart';
 import 'package:shiori/shiori.dart';
 
 Future<void> pushMangaReaderView({
   required BuildContext context,
   required Chapter chapter,
 }) async {
-  final sourceExist = sourceRepository.isNotEmptyActiveByItemTypeLangName(
-    chapter.manga.value!.itemType,
-    chapter.manga.value!.lang!,
-    chapter.manga.value!.source!,
-  );
-  if (sourceExist || chapter.manga.value!.isLocalArchive!) {
-    switch (chapter.manga.value!.itemType) {
+  final manga = chapter.manga.value!;
+  if (canOpenChapter(manga, chapter)) {
+    switch (manga.itemType) {
       case ItemType.manga:
         await context.push('/mangaReaderView', extra: chapter.id!);
         break;
@@ -29,17 +25,16 @@ Future<void> pushMangaReaderView({
         break;
     }
   } else {
-    // A tap that opened nothing used to say nothing: the series' source is
-    // not installed. Say so, and offer to move the series to one that is.
-    final manga = chapter.manga.value!;
+    // The series' source isn't installed; the message can outlive this page.
+    final router = GoRouter.of(context);
     botToast(
-      context.l10n.source_not_added,
+      context.l10n.source_not_installed_named(manga.source ?? ''),
       second: 6,
       tone: ShioriToastTone.warning,
       actions: [
         ShioriToastAction(
           context.l10n.migrate,
-          () => context.push('/migrate', extra: manga),
+          () => router.push('/migrate', extra: manga),
         ),
       ],
     );

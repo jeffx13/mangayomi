@@ -31,33 +31,19 @@ class OnboardingFolderStatus extends StatefulWidget {
 }
 
 class _FolderStatusState extends State<OnboardingFolderStatus> {
-  /// Whether the full list of widget.titles is showing.
-  ///
-  /// Three names answer "did the scan work". They do not always answer "is
-  /// this the right folder", which is the question worth answering here while
-  /// Remove is still one tap away.
   bool _expanded = false;
 
   /// Enough to recognise a folder by, and a stop before a first run screen
   /// turns into a library listing.
   static const _expandedLimit = 40;
 
-  /// The tail of a widget.path.
-  ///
-  /// On iOS the front of one of these is a hundred characters of container
-  /// UUID, so truncating the end would leave only the part that identifies
-  /// nothing.
+  /// An iOS path starts with a long container UUID, so the end is what tells.
   static String _tail(String path) {
     final parts = p.split(path).where((part) => part != '/').toList();
     if (parts.length <= 3) return path;
     return '…/${parts.sublist(parts.length - 3).join('/')}';
   }
 
-  /// The titles, collapsed to a few names or opened to the lot.
-  ///
-  /// Tapping toggles it. The count is the affordance: it is drawn in the
-  /// accent colour so it reads as something to press, which is as much
-  /// decoration as a first run screen should spend on this.
   Widget _titleList(TextStyle muted) {
     final collapsedCount = widget.titles.length <= 4 ? widget.titles.length : 3;
     final shown = _expanded
@@ -78,24 +64,22 @@ class _FolderStatusState extends State<OnboardingFolderStatus> {
               TextSpan(
                 text: '  +$hidden',
                 style: muted.copyWith(
-                  color: context.shiori.color.accentInk,
-                  fontWeight: FontWeight.w600,
+                  color: context.shiori.color.fg,
+                  fontWeight: FontWeight.w700,
                 ),
               )
             else if (_expanded)
               TextSpan(
                 text: '  ${'−'}',
                 style: muted.copyWith(
-                  color: context.shiori.color.accentInk,
-                  fontWeight: FontWeight.w600,
+                  color: context.shiori.color.fg,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
           ],
         ),
         textAlign: TextAlign.center,
-        // Opened, it grows inside the step's scroll view rather than
-        // clipping. Closed, it stays two lines so the buttons keep their
-        // place.
+        // Two lines when closed, so the buttons keep their place.
         maxLines: _expanded ? null : 2,
         overflow: _expanded ? TextOverflow.clip : TextOverflow.ellipsis,
         style: muted,

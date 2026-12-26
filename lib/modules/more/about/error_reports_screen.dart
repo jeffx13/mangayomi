@@ -2,14 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/services/crash_report.dart';
 import 'package:mangayomi/services/crash_report_issue.dart';
 import 'package:mangayomi/utils/device_description.dart';
 import 'package:mangayomi/services/external_browser.dart';
 
-/// The errors the app caught, and the one button that matters: report it.
 class ErrorReportsScreen extends ConsumerStatefulWidget {
   const ErrorReportsScreen({super.key});
 
@@ -18,12 +17,6 @@ class ErrorReportsScreen extends ConsumerStatefulWidget {
 }
 
 class _ErrorReportsScreenState extends ConsumerState<ErrorReportsScreen> {
-  @override
-  void initState() {
-    super.initState();
-    CrashReports.markSeen();
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = l10nLocalizations(context)!;
@@ -35,13 +28,13 @@ class _ErrorReportsScreenState extends ConsumerState<ErrorReportsScreen> {
         actions: [
           if (reports.isNotEmpty)
             IconButton(
-              tooltip: l10n.error_reports_clear,
+              tooltip: l10n.clear,
               icon: const Icon(Symbols.delete_rounded),
               onPressed: () async {
                 final confirmed = await showShioriConfirm(
                   context,
-                  title: l10n.error_reports_clear,
-                  confirmLabel: l10n.error_reports_clear,
+                  title: l10n.clear,
+                  confirmLabel: l10n.clear,
                   destructive: true,
                 );
                 if (!confirmed) return;
@@ -53,8 +46,9 @@ class _ErrorReportsScreenState extends ConsumerState<ErrorReportsScreen> {
       ),
       body: reports.isEmpty
           ? ShioriEmptyState(
-              icon: Symbols.verified_rounded,
+              mood: ShioriMood.asleep,
               title: l10n.error_reports_empty,
+              message: l10n.error_reports_empty_hint,
             )
           : ListView.separated(
               itemCount: reports.length,
@@ -73,13 +67,13 @@ class _ReportTile extends StatelessWidget {
 
   final CrashReport report;
 
-  /// Lets the list redraw once a fault has been sent, so the button says so.
+  /// Redraws the list, so the button says the fault was sent.
   final VoidCallback onReported;
 
   @override
   Widget build(BuildContext context) {
     final l10n = l10nLocalizations(context)!;
-    final cause = report.likelyCause;
+    final cause = report.likelyCause?.text(l10n);
     final scope = crashReportScope(report);
 
     return ExpansionTile(
@@ -99,16 +93,10 @@ class _ReportTile extends StatelessWidget {
       expandedCrossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (scope == CrashReportScope.extension) ...[
-          // #914 was an extension bug filed here, because the screen offered a
-          // Report button pointing at this repository and gave the reader no
-          // way to know the difference.
           _Note(l10n.error_reports_extension_failure),
           const SizedBox(height: ShioriSpace.s12),
         ],
         if (scope == CrashReportScope.external) ...[
-          // #915 and #916 were both filed through this screen for images that
-          // failed to load. The likely-cause line was not enough on its own,
-          // so say plainly that this one is probably not the app's fault.
           _Note(l10n.error_reports_expected_failure),
           const SizedBox(height: ShioriSpace.s12),
         ],
@@ -140,9 +128,7 @@ class _ReportTile extends StatelessWidget {
           spacing: ShioriSpace.s8,
           runSpacing: ShioriSpace.s8,
           children: [
-            // Network and extension failures do not belong in this
-            // repository, and a fault already sent does not need sending
-            // twice (#917, #918).
+            // Only the app's own faults go to its repository, and only once.
             if (scope == CrashReportScope.app)
               ShioriButton(
                 onPressed: CrashReports.wasReported(report)
@@ -172,21 +158,24 @@ class _ReportTile extends StatelessWidget {
   }
 
   Future<void> _report(BuildContext context) async {
-    CrashReports.markReported(report);
-    onReported();
+    final copied = context.l10n.error_reports_copied;
     final url = buildIssueUrl(
       report,
       appVersion: await appVersionDescription(),
       device: await deviceDescription(),
       logs: recentErrorsText(CrashReports.reports),
     );
-    if (!await ExternalBrowser.open(url.toString())) {
+    if (await ExternalBrowser.open(url.toString())) {
+      CrashReports.markReported(report);
+      onReported();
+    } else {
       await Clipboard.setData(ClipboardData(text: url.toString()));
+      botToast(copied, second: 2);
     }
   }
 }
 
-/// Says whose fault a report probably is, above its details.
+/// Says that a fault is probably not the app's, where Report is left out.
 class _Note extends StatelessWidget {
   const _Note(this.text);
 

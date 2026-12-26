@@ -41,7 +41,7 @@ final class BlendLevelStateProvider
   }
 }
 
-String _$blendLevelStateHash() => r'6806e3026f1531b5caaf21a8c6288209e919e326';
+String _$blendLevelStateHash() => r'f990ba776bce22d1c388da9aacbc873e5cf1c254';
 
 abstract class _$BlendLevelState extends $Notifier<double> {
   double build();
