@@ -1061,9 +1061,7 @@ void main() {
       /// Lets the database answer, which it does in real time, until [done].
       Future<void> answers(bool Function() done) async {
         for (var i = 0; i < 300 && !done(); i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 10)),
-          );
+          await aMoment(tester);
           await tester.pump(const Duration(milliseconds: 50));
         }
       }
@@ -1184,9 +1182,7 @@ void main() {
 
     Future<void> settle(bool Function() done) async {
       for (var i = 0; i < 300 && !done(); i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
+        await aMoment(tester);
         await tester.pump();
       }
     }
@@ -1264,9 +1260,7 @@ void main() {
         i < 100 && find.text('Pluto').evaluate().length < 2;
         i++
       ) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
+        await aMoment(tester);
         await tester.pump();
       }
     }
@@ -1322,9 +1316,7 @@ void main() {
       ),
     );
     for (var i = 0; i < 100 && find.text('Entry 1').evaluate().isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
+      await aMoment(tester);
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(asked, ['Show name', 'Source name']);

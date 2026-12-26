@@ -85,14 +85,7 @@ void main() {
     createExtensionService = getExtensionService;
   });
 
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 6; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 30)),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-  }
+  Future<void> settle(WidgetTester tester) => pumpFrames(tester, 6);
 
   MPages page(List<String> names, {bool more = false}) => MPages(
     list: [for (final name in names) MManga(name: name, link: '/$name')],

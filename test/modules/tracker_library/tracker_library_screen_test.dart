@@ -17,6 +17,7 @@ import 'package:mangayomi/services/http/m_client.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
+import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
 
@@ -29,14 +30,7 @@ void main() {
   });
 
   /// Lets the database answer, which it does in real time.
-  Future<void> answers(WidgetTester tester) async {
-    for (var i = 0; i < 40; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-  }
+  Future<void> answers(WidgetTester tester) => pumpFrames(tester, 40);
 
   testWidgets('signed out, tracking says so and leads to the sign-in', (
     tester,

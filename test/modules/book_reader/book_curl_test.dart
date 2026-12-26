@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mangayomi/modules/book_reader/book_curl.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
+import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 
 const phone = Size(393, 852);
@@ -154,14 +155,8 @@ class _WebView {
       curl.turnPage(forward: forward, rtl: false);
 }
 
-Future<void> _settle(WidgetTester tester, {int times = 30}) async {
-  for (var i = 0; i < times; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 2)),
-    );
-    await tester.pump(const Duration(milliseconds: 32));
-  }
-}
+Future<void> _settle(WidgetTester tester, {int times = 30}) =>
+    pumpFrames(tester, times, step: const Duration(milliseconds: 32));
 
 Future<_WebView> _open(
   WidgetTester tester, {

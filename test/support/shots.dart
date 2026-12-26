@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
+import 'pump_until.dart';
 import 'test_app.dart';
 
 /// Where to save what a test draws; null saves nothing.
@@ -99,14 +100,8 @@ Future<void> saveShot(WidgetTester tester, Key key, String path) async {
   });
 }
 
-Future<void> settle(WidgetTester tester, {int times = 12}) async {
-  for (var i = 0; i < times; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 100)),
-    );
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-}
+Future<void> settle(WidgetTester tester, {int times = 12}) =>
+    pumpFrames(tester, times);
 
 /// [testApp] with Chinese glyphs.
 Widget shotApp(

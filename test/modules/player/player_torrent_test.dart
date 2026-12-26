@@ -97,9 +97,7 @@ void main() {
     expect(removed, [hash]);
     // The answer comes on real time, then the connection idles on the test's.
     for (var i = 0; i < 10; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
+      await aMoment(tester);
       await tester.pump();
     }
     await tester.pump(const Duration(seconds: 20));

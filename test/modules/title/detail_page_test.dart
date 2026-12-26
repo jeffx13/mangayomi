@@ -641,12 +641,7 @@ void main() {
         }
       }),
     );
-    for (var i = 0; i < 20; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 5)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+    await pumpFrames(tester, 20, step: const Duration(milliseconds: 50));
     final after = topRow();
     final moved = tester.getTopLeft(find.text(before)).dy - place;
     await unmountAndClose(tester, db);

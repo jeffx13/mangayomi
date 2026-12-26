@@ -23,6 +23,7 @@ import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shiori/shiori.dart';
 
+import '../../support/pump_until.dart';
 import '../../support/shots.dart';
 import '../../support/test_app.dart';
 
@@ -100,9 +101,7 @@ void main() {
 
   /// One round for the database to answer in; a read takes three.
   Future<void> round(WidgetTester tester) async {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 5)),
-    );
+    await aMoment(tester);
     await tester.pump(const Duration(milliseconds: 10));
   }
 

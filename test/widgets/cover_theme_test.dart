@@ -77,9 +77,7 @@ void main() {
     // The picture is decoded and read on the real clock.
     Future<void> until(bool Function() reached) async {
       for (var i = 0; i < 500 && !reached(); i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
+        await aMoment(tester);
         await tester.pumpAndSettle();
       }
       expect(reached(), isTrue);

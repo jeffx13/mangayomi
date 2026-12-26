@@ -87,9 +87,7 @@ void main() {
         db.settings.where().findFirstSync()!..missingSourcesPutOff = true,
       );
     });
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
-    );
+    await aMoment(tester);
     await tester.pump(libraryListDelay);
     expect(find.text(line), findsNothing);
     expect(putOff(), isTrue);
@@ -116,9 +114,7 @@ void main() {
     );
     final title = db.mangas.where().findFirstSync()!;
     db.writeTxnSync(() => db.mangas.putSync(title..lastRead = 1));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
-    );
+    await aMoment(tester);
     await tester.pump(libraryListDelay);
     container.read(missingSourcesProvider);
     expect(worked, 0);

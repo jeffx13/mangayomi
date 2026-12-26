@@ -217,14 +217,7 @@ void main() {
         ),
       ),
     );
-    Future<void> settle() async {
-      for (var i = 0; i < 5; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-    }
+    Future<void> settle() => pumpFrames(tester, 5);
 
     Future<void> selectsInPlace(String name) async {
       final series = find.text(name);

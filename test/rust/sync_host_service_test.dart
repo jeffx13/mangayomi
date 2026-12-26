@@ -19,6 +19,8 @@ import 'package:mangayomi/services/sync_host/sync_secrets.dart';
 import 'package:mangayomi/src/rust/api/sync_host.dart';
 import 'package:mangayomi/src/rust/frb_generated.dart';
 
+import '../support/pump_until.dart';
+
 class _MemoryStore implements SecretStore {
   final values = <String, String>{};
 
@@ -408,9 +410,7 @@ void main() {
     var opened = false;
     unawaited(host.openPairing().then((_) => opened = true));
     while (!opened) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
+      await aMoment(tester);
       await tester.pump();
     }
     expect(container.read(syncHostControllerProvider).inviteExpired, isFalse);

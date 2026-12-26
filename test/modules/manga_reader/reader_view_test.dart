@@ -249,9 +249,7 @@ void main() {
   /// real clock, and history reads before it writes, so it fills again.
   Future<void> written(WidgetTester tester) async {
     for (var i = 0; i < 8; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
+      await aMoment(tester);
       await tester.pump();
       var done = false;
       unawaited(dbWriteQueue.run(() => done = true));
@@ -266,9 +264,7 @@ void main() {
     // The queue outlives the test: its last future has to be the real clock's.
     await tester.runAsync(() async => unawaited(dbWriteQueue.run(() {})));
     await tester.pump();
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 20)),
-    );
+    await aMoment(tester);
     await unmountAndClose(tester, isar);
   }
 
@@ -473,7 +469,7 @@ void main() {
   testWidgets('"Use the default" turns the open reader to it at once', (
     tester,
   ) async {
-    await open(tester, height: 20, picked: ReaderMode.ltr);
+    await open(tester, height: 20, picked: ReaderMode.ltr, knownStrip: true);
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(PageView), findsOneWidget);
     await tapAt(tester, middle);
@@ -546,12 +542,7 @@ void main() {
       leftAt: 0.5,
       scrolling: true,
     );
-    for (var i = 0; i < 10; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+    await pumpFrames(tester, 10, step: const Duration(milliseconds: 50));
     // Half way down the second page, of pages 4000 tall, and a little on.
     final strip = tester.widget<ImageViewWebtoon>(
       find.byType(ImageViewWebtoon),
@@ -568,12 +559,7 @@ void main() {
       knownStrip: true,
       leftAt: 0.5,
     );
-    for (var i = 0; i < 10; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+    await pumpFrames(tester, 10, step: const Duration(milliseconds: 50));
     final scroll = tester
         .widget<ImageViewWebtoon>(find.byType(ImageViewWebtoon))
         .scrollController;
@@ -1603,12 +1589,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.text('Translate the page'));
     await pumpUntil(tester, () => asked.isNotEmpty, what: 'the translation');
-    for (var i = 0; i < 10; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-    }
+    await pumpFrames(tester, 10);
     expect(asked, ['Top foot']);
     await close(tester);
   });

@@ -8,6 +8,7 @@ import 'package:mangayomi/modules/browse/widgets/extension_server_warning_banner
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
+import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
 
@@ -20,14 +21,7 @@ void main() {
 
   testWidgets('a computer is warned about the extension server only when '
       'there is a Mihon source', (tester) async {
-    Future<void> settle() async {
-      for (var i = 0; i < 8; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-    }
+    Future<void> settle() => pumpFrames(tester, 8);
 
     void add(int id, SourceCodeLanguage language) => db.writeTxnSync(
       () => db.sources.putSync(

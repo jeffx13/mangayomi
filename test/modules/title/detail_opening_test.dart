@@ -61,7 +61,7 @@ void main() {
   });
 
   Future<void> readTo(WidgetTester tester, int number, {String date = '1'}) =>
-      tester.runAsync(() async {
+      whilePumping(tester, () async {
         final chapter = (await db.chapters
             .filter()
             .nameEqualTo('Chapter $number')
@@ -103,14 +103,11 @@ void main() {
     () => find.byType(CustomScrollView).evaluate().isNotEmpty,
   );
 
-  Future<void> pumpFor(WidgetTester tester, int milliseconds) async {
-    for (var i = 0; i < milliseconds; i += 50) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 5)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-  }
+  Future<void> pumpFor(WidgetTester tester, int milliseconds) => pumpFrames(
+    tester,
+    milliseconds ~/ 50,
+    step: const Duration(milliseconds: 50),
+  );
 
   double? top(int number) {
     final row = find.text('Chapter $number');

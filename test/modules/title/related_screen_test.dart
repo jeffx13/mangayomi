@@ -18,6 +18,7 @@ import 'package:mangayomi/services/http/m_client.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
+import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
 
@@ -193,14 +194,7 @@ void main() {
 
     useScreen(tester, const Size(400, 1600));
 
-    Future<void> settle() async {
-      for (var i = 0; i < 20; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 5)),
-        );
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-    }
+    Future<void> settle() => pumpFrames(tester, 20);
 
     Object? opened;
     final router = GoRouter(
@@ -319,14 +313,7 @@ void main() {
         },
       });
     });
-    Future<void> settle() async {
-      for (var i = 0; i < 20; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 5)),
-        );
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-    }
+    Future<void> settle() => pumpFrames(tester, 20);
 
     await http.runWithClient(() async {
       await tester.pumpWidget(

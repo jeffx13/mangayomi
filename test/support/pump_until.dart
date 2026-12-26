@@ -6,7 +6,8 @@ import 'package:isar_community/isar.dart';
 import 'package:mangayomi/repositories/db_write_queue.dart';
 
 /// Pumps, letting real time pass for streams and Isar queries, until [done]
-/// holds; fails after [timeout], naming [what] it waited for.
+/// holds; fails after [timeout], naming [what] it waited for. The page's own
+/// clock goes on by [step] each time; the real one by as little as it can.
 Future<void> pumpUntil(
   WidgetTester tester,
   bool Function() done, {
@@ -19,7 +20,24 @@ Future<void> pumpUntil(
     if (DateTime.now().isAfter(deadline)) {
       throw TestFailure('Waited $timeout for $what');
     }
-    await tester.runAsync(() => Future<void>.delayed(step));
+    await aMoment(tester);
+    await tester.pump(step);
+  }
+}
+
+/// Lets what goes on in real time, a stream or Isar's answer, get ahead.
+Future<void> aMoment(WidgetTester tester) => tester.runAsync(
+  () => Future<void>.delayed(const Duration(milliseconds: 1)),
+);
+
+/// [times] frames of [step] each, with [aMoment] before every one.
+Future<void> pumpFrames(
+  WidgetTester tester,
+  int times, {
+  Duration step = const Duration(milliseconds: 100),
+}) async {
+  for (var i = 0; i < times; i++) {
+    await aMoment(tester);
     await tester.pump(step);
   }
 }
@@ -29,7 +47,7 @@ Future<void> waitUntil(
   bool Function() done, {
   String what = 'the condition',
   Duration timeout = const Duration(seconds: 10),
-  Duration step = const Duration(milliseconds: 5),
+  Duration step = const Duration(milliseconds: 1),
 }) async {
   final deadline = DateTime.now().add(timeout);
   while (!done()) {

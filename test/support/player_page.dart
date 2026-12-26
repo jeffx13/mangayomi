@@ -457,14 +457,7 @@ class PlayerPage {
   }
 
   /// Lets what the database and the streams owe arrive.
-  Future<void> settle() async {
-    for (var i = 0; i < 5; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 5)),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-  }
+  Future<void> settle() => pumpFrames(tester, 5);
 
   Chapter saved(int id) => isar.chapters.getSync(id)!;
 

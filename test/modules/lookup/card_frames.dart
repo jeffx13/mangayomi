@@ -25,6 +25,7 @@ import 'package:mangayomi/modules/lookup/lookup_http.dart';
 import 'package:mangayomi/modules/lookup/offline_dictionary.dart';
 import 'package:mangayomi/repositories/vocabulary_repository.dart';
 
+import '../../support/pump_until.dart';
 import '../../support/shots.dart';
 import 'dictionary_fixtures.dart';
 
@@ -629,14 +630,8 @@ var answering = false;
 
 /// Pumps [times] tenths of a second. The fakes answer at once, so real time
 /// gets one turn before each pump and none is slept away.
-Future<void> advance(WidgetTester tester, {int times = 12}) async {
-  for (var i = 0; i < times; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 1)),
-    );
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-}
+Future<void> advance(WidgetTester tester, {int times = 12}) =>
+    pumpFrames(tester, times);
 
 /// Lets what is still asked of the dictionaries come to its end: their pages are
 /// read in real time, how long they may take is counted on the test's clock.

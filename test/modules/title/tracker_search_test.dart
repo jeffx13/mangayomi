@@ -14,6 +14,7 @@ import 'package:mangayomi/services/discovery/anilist_limit.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
 
@@ -137,9 +138,7 @@ void main() {
       ),
     );
     for (var i = 0; i < 100 && until.evaluate().isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
+      await aMoment(tester);
       await tester.pump();
     }
   }

@@ -12,6 +12,7 @@ import 'package:mangayomi/services/keep_awake.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/pump_until.dart';
 import '../../support/test_app.dart';
 import '../../support/test_db.dart';
 
@@ -115,9 +116,7 @@ void main() {
         .position
         .jumpTo(200);
     await tester.pump(const Duration(seconds: 5));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 100)),
-    );
+    await aMoment(tester);
     await tester.pumpAndSettle();
     expect(saved(), isNot(before));
 
