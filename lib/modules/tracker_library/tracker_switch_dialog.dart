@@ -61,6 +61,15 @@ void showTrackerSwitchProviderDialog(
                 ctx,
                 ref,
                 l10n,
+                TrackerProviders.bangumi.syncId,
+                preferences: preferences,
+                showManga: showManga,
+                showAnime: showAnime,
+              ),
+              _buildListTile(
+                ctx,
+                ref,
+                l10n,
                 TrackerProviders.local.syncId,
                 preferences: preferences,
                 showManga: showManga,
@@ -173,6 +182,7 @@ Widget _buildListTile(
             ? l10n.manga
             : l10n.anime,
       ),
+      subtitle: isLoggedIn ? null : Text(l10n.tracker_not_signed_in),
       enabled: isLoggedIn,
       onTap: () {
         final isAnimeOnlyTracker =

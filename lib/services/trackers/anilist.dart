@@ -1,27 +1,31 @@
 import 'dart:io';
 
 import 'package:mangayomi/services/external_browser.dart';
-import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:mangayomi/utils/toast.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
 
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:mangayomi/models/track_search.dart';
 import 'package:mangayomi/models/oauth.dart';
 import 'package:mangayomi/providers/track_providers.dart';
 import 'package:mangayomi/services/http/m_client.dart';
 import 'package:mangayomi/utils/localized_message.dart';
+import 'package:mangayomi/services/discovery/anilist_limit.dart';
+import 'package:mangayomi/services/discovery/discovery_media.dart';
 import 'package:mangayomi/services/discovery/service_availability.dart';
 
+import 'anilist_values.dart';
 import 'base_tracker.dart';
 import 'tracker_account.dart';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:mangayomi/services/trackers/tracker_response.dart';
 import 'package:mangayomi/utils/error_toast.dart';
+import 'package:mangayomi/utils/extensions/string_extensions.dart';
 part 'anilist.g.dart';
 
 @riverpod
@@ -97,61 +101,95 @@ class Anilist extends _$Anilist implements BaseTracker {
   }
 
   @override
-  Future<Track> update(Track track, bool isManga) async {
-    final isNew = track.libraryId == null;
-    final opName = isNew ? 'AddEntry' : 'UpdateEntry';
-    final idVarName = isNew ? 'mediaId' : 'id';
-    final idVarValue = isNew ? track.mediaId : track.libraryId!;
-
-    final document =
-        '''
-    mutation $opName(\$$idVarName: Int!, \$progress: Int!, \$status: MediaListStatus${isNew ? '' : ', \$score: Int, \$startedAt: FuzzyDateInput, \$completedAt: FuzzyDateInput'} ) {
-      SaveMediaListEntry(
-        ${isNew ? 'mediaId' : 'id'}: \$$idVarName,
-        progress: \$progress,
-        status: \$status,
-        ${!isNew ? 'scoreRaw: \$score, startedAt: \$startedAt, completedAt: \$completedAt,' : ''}
-      ) {
-        id
-        status
-        progress
-      }
-    }
-    ''';
-
-    final vars = {
-      idVarName: idVarValue,
-      'progress': track.lastChapterRead,
-      'status': toAniListStatus(track.status, isManga),
-      if (!isNew) 'score': track.score!,
-      if (!isNew) 'startedAt': createDate(track.startedReadingDate!),
-      if (!isNew) 'completedAt': createDate(track.finishedReadingDate!),
-    };
-
-    final data = await _executeGraphQL(document, vars);
-    final entry = data['SaveMediaListEntry'] as Map<String, dynamic>;
-    track.libraryId = entry['id'] as int;
+  Future<Track> update(
+    Track track,
+    bool isManga, {
+    Track? before,
+    bool rated = false,
+  }) async {
+    await updateAll([(track: track, before: before)], isManga);
     return track;
+  }
+
+  /// [update] for several entries, in one request.
+  Future<void> updateAll(
+    List<({Track track, Track? before})> entries,
+    bool isManga,
+  ) async {
+    if (entries.isEmpty) return;
+    const save = 'SaveMediaListEntry';
+    String nameOf(int i) => i == 0 ? save : 'e$i';
+    final declared = <String>[], calls = <String>[];
+    final vars = <String, Object?>{};
+    for (final (i, (:track, :before)) in entries.indexed) {
+      final isNew = track.libraryId == null;
+      // AniList keeps what an update leaves out.
+      bool changed(int? value, int? was) =>
+          isNew ? (value ?? 0) > 0 : value != was;
+      final given = [
+        if (isNew)
+          ('mediaId', 'Int!', track.mediaId)
+        else
+          ('id', 'Int!', track.libraryId),
+        ('progress', 'Int!', track.lastChapterRead),
+        ('status', 'MediaListStatus', anilistStatusOf(track.status, isManga)),
+        if (changed(track.score, before?.score))
+          ('scoreRaw', 'Int', track.score ?? 0),
+        if (changed(track.startedReadingDate, before?.startedReadingDate))
+          (
+            'startedAt',
+            'FuzzyDateInput',
+            anilistFuzzyDate(track.startedReadingDate),
+          ),
+        if (changed(track.finishedReadingDate, before?.finishedReadingDate))
+          (
+            'completedAt',
+            'FuzzyDateInput',
+            anilistFuzzyDate(track.finishedReadingDate),
+          ),
+      ];
+      final n = i == 0 ? '' : '$i';
+      for (final (name, type, value) in given) {
+        declared.add('\$$name$n: $type');
+        vars['$name$n'] = value;
+      }
+      final args = [for (final (name, _, _) in given) '$name: \$$name$n'];
+      calls.add('${nameOf(i)}: $save(${args.join(', ')}) { id }');
+    }
+
+    final data = await _executeGraphQL(
+      'mutation(${declared.join(', ')}) { ${calls.join(' ')} }',
+      vars,
+      needs: [for (var i = 0; i < entries.length; i++) nameOf(i)],
+    );
+    for (final (i, (:track, before: _)) in entries.indexed) {
+      track.libraryId = data[nameOf(i)]['id'] as int;
+    }
+  }
+
+  @override
+  Future<void> remove(Track track, bool isManga) async {
+    final data = await _executeGraphQL(
+      r'mutation($id: Int) { DeleteMediaListEntry(id: $id) { deleted } }',
+      {'id': track.libraryId},
+      needs: ['DeleteMediaListEntry'],
+    );
+    if (data['DeleteMediaListEntry']['deleted'] != true) {
+      throw Exception('AniList: entry not removed');
+    }
   }
 
   @override
   Future<List<TrackSearch>> search(String search, bool isManga) async {
     final type = isManga ? "MANGA" : "ANIME";
-    final contentUnit = isManga ? "chapters" : "episodes";
+    // A novel is searched among the manga: only novels for one, none otherwise.
+    final format = itemType == ItemType.novel ? "format_in" : "format_not_in";
     final query =
         '''
     query Search(\$query: String) {
       Page(perPage: 50) {
-        media(search: \$query, type: $type, format_not_in: [NOVEL]) {
-          id
-          title { userPreferred }
-          coverImage { large }
-          format
-          status
-          $contentUnit
-          description
-          startDate { year month day }
-          averageScore
+        media(search: \$query, type: $type, $format: [NOVEL]) {
+          ${_mediaFields(isManga)}
         }
       }
     }
@@ -165,9 +203,17 @@ class Anilist extends _$Anilist implements BaseTracker {
       data['Page']['media'] as List,
     );
     return entries
-        .map((jsonRes) => _mediaToTrackSearch(jsonRes, contentUnit))
+        .map((jsonRes) => _mediaToTrackSearch(jsonRes, isManga))
         .toList();
   }
+
+  static const _entryFields = '''
+    id
+    status
+    scoreRaw: score(format: POINT_100)
+    progress
+    startedAt { year month day }
+    completedAt { year month day }''';
 
   @override
   Future<Track?> findLibItem(Track track, bool isManga) async {
@@ -183,24 +229,16 @@ class Anilist extends _$Anilist implements BaseTracker {
     query(\$id: Int!, \$$typeVar: Int!) {
       Page {
         mediaList(userId: \$id, type: $type, mediaId: \$$typeVar) {
-          id
-          status
-          scoreRaw: score(format: POINT_100)
-          progress
-          startedAt { year month day }
-          completedAt { year month day }
+          $_entryFields
           media {
             id
-            title { userPreferred }
-            coverImage { large }
-            format
-            status
+            title { romaji english native }
+            synonyms
             $contentUnit
-            description
-            startDate { year month day }
           }
         }
       }
+      Media(id: \$$typeVar) { $contentUnit }
     }
     ''';
 
@@ -210,19 +248,70 @@ class Anilist extends _$Anilist implements BaseTracker {
     final entries = List<Map<String, dynamic>>.from(
       data['Page']['mediaList'] as List,
     );
-    if (entries.isEmpty) return null;
+    if (entries.isEmpty) {
+      track.totalChapter = data['Media']?[contentUnit] as int? ?? 0;
+      return null;
+    }
 
-    final jsonRes = entries.first;
+    return _asListed(track, entries.first, isManga);
+  }
+
+  /// [findLibItem] for up to 50 anime, in one question.
+  Future<List<Track?>> findLibItems(List<Track> tracks) async {
+    final data = await _executeGraphQL(
+      '''
+    query(\$id: Int!, \$ids: [Int]) {
+      Page(perPage: 50) {
+        mediaList(userId: \$id, type: ANIME, mediaId_in: \$ids) {
+          $_entryFields
+          media { id title { romaji english native } synonyms episodes }
+        }
+      }
+      all: Page(perPage: 50) { media(id_in: \$ids) { id episodes } }
+    }
+    ''',
+      {
+        "id": int.parse(
+          widgetRef.read(tracksProvider(syncId: syncId))!.username!,
+        ),
+        "ids": [for (final track in tracks) track.mediaId],
+      },
+      needs: ['Page', 'all'],
+    );
+    final held = {
+      for (final entry
+          in (data['Page']['mediaList'] as List).cast<Map<String, dynamic>>())
+        entry['media']['id']: entry,
+    };
+    final episodes = {
+      for (final media in (data['all']['media'] as List).cast<Map>())
+        media['id']: media['episodes'] as int?,
+    };
+    return [
+      for (final track in tracks)
+        if (held[track.mediaId] case final entry?)
+          _asListed(track, entry, false)
+        else
+          () {
+            track.totalChapter = episodes[track.mediaId] ?? 0;
+            return null;
+          }(),
+    ];
+  }
+
+  Track _asListed(Track track, Map<String, dynamic> jsonRes, bool isManga) {
+    final contentUnit = isManga ? "chapters" : "episodes";
     return track
       ..libraryId = jsonRes['id'] as int
       ..syncId = syncId
       ..mediaId = jsonRes['media']['id'] as int
-      ..status = _getALTrackStatus(jsonRes['status'], isManga)
-      ..title = jsonRes['media']['title']['userPreferred'] ?? ''
+      ..trackingUrl = _mediaUrl(isManga, jsonRes['media']['id'] as int)
+      ..status = trackStatusOfAnilist(jsonRes['status'], isManga)
+      ..title = DiscoveryMedia.fromJson(jsonRes['media']).title
       ..score = jsonRes['scoreRaw'] as int?
       ..lastChapterRead = jsonRes['progress'] as int? ?? 0
-      ..startedReadingDate = parseDate(jsonRes, 'startedAt')
-      ..finishedReadingDate = parseDate(jsonRes, 'completedAt')
+      ..startedReadingDate = parseAnilistDate(jsonRes, 'startedAt')
+      ..finishedReadingDate = parseAnilistDate(jsonRes, 'completedAt')
       ..totalChapter = jsonRes['media'][contentUnit] as int? ?? 0;
   }
 
@@ -233,21 +322,12 @@ class Anilist extends _$Anilist implements BaseTracker {
         "status: NOT_YET_RELEASED, sort: [POPULARITY_DESC, TRENDING_DESC]",
   }) async {
     final type = isManga ? "MANGA" : "ANIME";
-    final contentUnit = isManga ? "chapters" : "episodes";
     final query =
         '''
     query {
       Page(perPage: 50) {
         media(type: $type, format_not_in: [NOVEL], $rankingType) {
-          id
-          title { userPreferred }
-          coverImage { large }
-          format
-          status
-          $contentUnit
-          description
-          startDate { year month day }
-          averageScore
+          ${_mediaFields(isManga)}
         }
       }
     }
@@ -261,43 +341,61 @@ class Anilist extends _$Anilist implements BaseTracker {
       data['Page']['media'] as List,
     );
     return entries
-        .map((jsonRes) => _mediaToTrackSearch(jsonRes, contentUnit))
+        .map((jsonRes) => _mediaToTrackSearch(jsonRes, isManga))
         .toList();
   }
 
-  /// A `media` node from a search or ranking query, as a search result.
-  TrackSearch _mediaToTrackSearch(
-    Map<String, dynamic> jsonRes,
-    String contentUnit,
-  ) => TrackSearch(
-    libraryId: jsonRes['id'],
-    syncId: syncId,
-    trackingUrl: "",
-    mediaId: jsonRes['id'],
-    summary: jsonRes['description'] ?? "",
-    totalChapter: jsonRes[contentUnit] ?? 0,
-    coverUrl: jsonRes['coverImage']['large'] ?? "",
-    title: jsonRes['title']['userPreferred'],
-    startDate:
-        jsonRes["start_date"] ??
-        DateTime.fromMillisecondsSinceEpoch(parseDate(jsonRes, 'startDate'))
-            .toString(),
-    publishingType: "",
-    publishingStatus: jsonRes['status'],
-    score: jsonRes["averageScore"] != null ? jsonRes["averageScore"] * 1.0 : 0,
-  );
+  String _mediaUrl(bool isManga, int id) =>
+      'https://anilist.co/${isManga ? 'manga' : 'anime'}/$id';
+
+  static String _mediaFields(bool isManga) =>
+      '''
+id
+idMal
+title { romaji english native }
+synonyms
+coverImage { large }
+format
+status
+${isManga ? 'chapters' : 'episodes nextAiringEpisode { episode }'}
+description
+startDate { year }
+averageScore
+''';
+
+  /// What [_mediaFields] brought, as a search result.
+  TrackSearch _mediaToTrackSearch(Map<String, dynamic> json, bool isManga) {
+    final media = DiscoveryMedia.fromJson(json);
+    final next = json['nextAiringEpisode']?['episode'] as int?;
+    return TrackSearch(
+      libraryId: media.id,
+      syncId: syncId,
+      trackingUrl: _mediaUrl(isManga, media.id),
+      mediaId: media.id,
+      summary: media.description?.htmlToPlainText() ?? '',
+      totalChapter: (isManga ? media.chapters : media.episodes) ?? 0,
+      coverUrl: media.coverImage ?? '',
+      title: media.title,
+      originalTitle: media.native,
+      names: [?media.english, ?media.romaji, ?media.native, ...media.synonyms],
+      startDate: '${media.startYear ?? ''}',
+      format: media.format,
+      malId: media.idMal,
+      publishingStatus: media.status,
+      aired: next == null ? null : next - 1,
+      score: anilistAverageOutOfTen(media.averageScore),
+    );
+  }
 
   @override
   Future<List<TrackSearch>> fetchUserData({bool isManga = true}) async {
     return _fetchMediaList(status: "CURRENT", isManga: isManga);
   }
 
-  // Plan to read / Plan to watch backlog fetching
   Future<List<TrackSearch>> fetchPlanningData({bool isManga = true}) async {
     return _fetchMediaList(status: "PLANNING", isManga: isManga);
   }
 
-  // Shared GraphQL query and parsing helper
   Future<List<TrackSearch>> _fetchMediaList({
     required String status,
     bool isManga = true,
@@ -306,12 +404,12 @@ class Anilist extends _$Anilist implements BaseTracker {
       widgetRef.read(tracksProvider(syncId: syncId))!.username!,
     );
     final type = isManga ? "MANGA" : "ANIME";
-    final contentUnit = isManga ? "chapters" : "episodes";
 
     final query =
         '''
-    query(\$id: Int!) {
-      Page {
+    query(\$id: Int!, \$page: Int!) {
+      Page(page: \$page, perPage: 50) {
+        pageInfo { hasNextPage }
         mediaList(userId: \$id, type: $type, status: $status, sort: UPDATED_TIME_DESC) {
           id
           status
@@ -320,130 +418,94 @@ class Anilist extends _$Anilist implements BaseTracker {
           startedAt { year month day }
           completedAt { year month day }
           media {
-            id
-            title { userPreferred }
-            coverImage { large }
-            format
-            status
-            $contentUnit
-            description
-            startDate { year month day }
-            averageScore
+            ${_mediaFields(isManga)}
           }
         }
       }
     }
     ''';
 
-    final vars = {"id": userId};
-
-    final data = await _executeGraphQL(query, vars);
-
-    final entries = List<Map<String, dynamic>>.from(
-      data['Page']['mediaList'] as List,
-    );
-    return entries
-        .map(
-          (jsonRes) => TrackSearch(
-            libraryId: jsonRes['id'],
-            syncId: syncId,
-            trackingUrl: "",
-            mediaId: jsonRes['media']['id'],
-            summary: jsonRes['media']['description'] ?? "",
-            totalChapter: jsonRes['media'][contentUnit] ?? 0,
-            coverUrl: jsonRes['media']['coverImage']['large'] ?? "",
-            title: jsonRes['media']['title']['userPreferred'],
-            startDate:
-                jsonRes['media']["start_date"] ??
-                DateTime.fromMillisecondsSinceEpoch(
-                  parseDate(jsonRes['media'], 'startDate'),
-                ).toString(),
-            publishingType: "",
-            publishingStatus: jsonRes['media']['status'],
-            score: jsonRes['media']['averageScore'] != null
-                ? jsonRes['media']['averageScore'] * 1.0
-                : 0,
-            status: _getALTrackStatus(jsonRes['status'], isManga).name,
-            lastChapterRead: jsonRes['progress'] as int? ?? 0,
-            startedReadingDate: parseDate(jsonRes, 'startedAt'),
-            finishedReadingDate: parseDate(jsonRes, 'completedAt'),
-          ),
-        )
-        .toList();
+    final entries = <Map<String, dynamic>>[];
+    for (var page = 1, more = true; more; page++) {
+      final data = await _executeGraphQL(query, {"id": userId, "page": page});
+      entries.addAll(
+        List<Map<String, dynamic>>.from(data['Page']['mediaList'] as List),
+      );
+      more = data['Page']['pageInfo']['hasNextPage'] == true;
+    }
+    return [
+      for (final json in entries)
+        _mediaToTrackSearch(json['media'], isManga)
+          ..libraryId = json['id'] as int
+          ..status = trackStatusOfAnilist(json['status'], isManga).name
+          ..lastChapterRead = json['progress'] as int? ?? 0
+          ..startedReadingDate = parseAnilistDate(json, 'startedAt')
+          ..finishedReadingDate = parseAnilistDate(json, 'completedAt'),
+    ];
   }
 
+  /// The answer's data; one that lacks any of [needs] is a refusal in AniList's
+  /// words, as one without any data is.
   Future<Map<String, dynamic>> _executeGraphQL(
     String document,
     Map<String, dynamic> variables, {
-    int maxRetries = 3,
+    List<String> needs = const [],
   }) async {
-    // Same host as discovery, so the same outage applies: skip the request
-    // rather than wait out a client timeout on a service already known to be
-    // refusing.
+    // Not asked while AniList is known to be refusing, as for discovery.
     final known = ServiceAvailability.outage(DiscoveryService.anilist);
     if (known != null) throw known;
 
-    int attempt = 0;
-    while (true) {
-      attempt++;
-      final response = await http.post(
+    final token = await _getAccessToken();
+    final response = await askAnilist(
+      () => http.post(
         Uri.parse(_baseApiUrl),
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': 'Bearer ${await _getAccessToken()}',
+          'Authorization': 'Bearer $token',
         },
         body: jsonEncode({'query': document, 'variables': variables}),
-      );
-
-      // HTTP 429 (Rate Limit): Retry with backoff & jitter; do not mark down service
-      if (response.statusCode == 429) {
-        if (attempt <= maxRetries) {
-          final retryAfterHeader = response.headers['retry-after'];
-          final waitSeconds =
-              int.tryParse(retryAfterHeader ?? '') ?? (attempt * 2);
-          // Add micro-jitter (0~800ms) to avoid thundering herd on concurrent requests
-          final jitterMs = Random().nextInt(800);
-          await Future.delayed(
-            Duration(seconds: waitSeconds.clamp(1, 30)) +
-                Duration(milliseconds: jitterMs),
-          );
-          continue;
-        }
-        // Do not call markDown on 429 to avoid premature 10-minute service outages
-        throw Exception('AniList rate limited (429): please wait a moment.');
-      }
-
-      Map<String, dynamic>? decoded;
-      try {
-        final parsed = jsonDecode(response.body);
-        if (parsed is Map<String, dynamic>) decoded = parsed;
-      } catch (_) {
-        decoded = null;
-      }
-
-      // Without this a refusal reached `decoded['data'] as Map` and died as a
-      // null cast, so a service saying plainly why it will not answer surfaced
-      // as a type error or, through the client's own timeout, as "Request timed
-      // out".
-      final refusal = anilistRefusal(response.statusCode, decoded);
-      if (refusal != null) {
-        throw ServiceAvailability.markDown(DiscoveryService.anilist, refusal);
-      }
-
-      final data = decoded?['data'];
-      if (data is! Map<String, dynamic>) {
-        throw Exception('AniList returned no data: ${response.statusCode}');
-      }
-      ServiceAvailability.markUp(DiscoveryService.anilist);
-      return data;
+      ),
+    );
+    if (response.statusCode == 429) {
+      // Not marked down: a rate limit passes by itself.
+      throw Exception('AniList rate limited (429): please wait a moment.');
     }
+
+    Map<String, dynamic>? decoded;
+    try {
+      final parsed = jsonDecode(response.body);
+      if (parsed is Map<String, dynamic>) decoded = parsed;
+    } catch (_) {
+      decoded = null;
+    }
+
+    // A refusal has no `data`, and would otherwise die as a null cast.
+    final refusal = anilistRefusal(response.statusCode, decoded);
+    if (refusal != null) {
+      throw ServiceAvailability.markDown(DiscoveryService.anilist, refusal);
+    }
+
+    final data = decoded?['data'];
+    if (data is! Map<String, dynamic> ||
+        needs.any((name) => data[name] == null)) {
+      final message = anilistErrorMessage(decoded);
+      final signedOut =
+          response.statusCode == 401 ||
+          (message?.toLowerCase().contains('invalid token') ?? false);
+      if (signedOut) await _signOutRejectedToken();
+      throw TrackerHttpException(
+        message == null
+            ? 'AniList returned no data: HTTP ${response.statusCode}'
+            : 'AniList: $message',
+        // Its 400 for a token it rejects is no refusal of what was sent.
+        signedOut ? 401 : response.statusCode,
+      );
+    }
+    ServiceAvailability.markUp(DiscoveryService.anilist);
+    return data;
   }
 
-  /// The viewer's account, and the score format stored alongside it.
-  ///
-  /// The id and the name are both needed and are not interchangeable. Two
-  /// queries here parse the id as an int, while chiaki.site's sequel lookup
-  /// wants the name, so storing only one of them makes the other caller wrong.
+  /// Both id and name: queries parse the id, chiaki.site wants the name.
   Future<(TrackerAccount, String)> _getCurrentUser(String accessToken) async {
     const query = '''
     query User {
@@ -462,13 +524,15 @@ class Anilist extends _$Anilist implements BaseTracker {
 
     final body = {"query": query};
 
-    final response = await http.post(
-      Uri.parse(_baseApiUrl),
-      headers: {
-        "Content-Type": "application/json",
-        'Authorization': 'Bearer $accessToken',
-      },
-      body: json.encode(body),
+    final response = await askAnilist(
+      () => http.post(
+        Uri.parse(_baseApiUrl),
+        headers: {
+          "Content-Type": "application/json",
+          'Authorization': 'Bearer $accessToken',
+        },
+        body: json.encode(body),
+      ),
     );
     final data = json.decode(response.body);
 
@@ -479,6 +543,14 @@ class Anilist extends _$Anilist implements BaseTracker {
     );
   }
 
+  Future<void> _signOutRejectedToken() async {
+    final out = widgetRef
+        .read(tracksProvider(syncId: syncId).notifier)
+        .logout();
+    botToast(localizedMessage((l10n) => l10n.tracker_token_expired("AniList")));
+    await out;
+  }
+
   Future<String> _getAccessToken() async {
     final track = widgetRef.read(tracksProvider(syncId: syncId));
     final mALOAuth = OAuth.fromJson(
@@ -486,49 +558,12 @@ class Anilist extends _$Anilist implements BaseTracker {
     );
     final expiresIn = DateTime.fromMillisecondsSinceEpoch(mALOAuth.expiresIn!);
     if (DateTime.now().isAfter(expiresIn)) {
-      widgetRef.read(tracksProvider(syncId: syncId).notifier).logout();
-      botToast(
+      await _signOutRejectedToken();
+      throw Exception(
         localizedMessage((l10n) => l10n.tracker_token_expired("AniList")),
       );
-      throw Exception("Token expired");
     }
     return mALOAuth.accessToken!;
-  }
-
-  String _toAnilistScore(int score) {
-    final prefs = trackRepository.getPreferenceById(syncId)!.prefs;
-    final scoreFormat = jsonDecode(prefs!)['scoreFormat'];
-    return switch (scoreFormat) {
-      "POINT_10" => (score / 10).toString(),
-      "POINT_100" => score.toString(),
-      "POINT_5" => switch (score) {
-        0 => "0",
-        < 30 => "1",
-        < 50 => "2",
-        < 70 => "3",
-        < 90 => "4",
-        _ => "5",
-      },
-      "POINT_3" => switch (score) {
-        0 => "0",
-        <= 35 => ":(",
-        <= 60 => ":|",
-        _ => ":)",
-      },
-      "POINT_10_DECIMAL" => (score / 10).toString(),
-      _ => throw ("Unknown score type"),
-    };
-  }
-
-  TrackStatus _getALTrackStatus(String status, bool isManga) {
-    return switch (status) {
-      "CURRENT" => isManga ? TrackStatus.reading : TrackStatus.watching,
-      "COMPLETED" => TrackStatus.completed,
-      "PAUSED" => TrackStatus.onHold,
-      "DROPPED" => TrackStatus.dropped,
-      "PLANNING" => isManga ? TrackStatus.planToRead : TrackStatus.planToWatch,
-      _ => isManga ? TrackStatus.reReading : TrackStatus.reWatching,
-    };
   }
 
   @override
@@ -541,77 +576,16 @@ class Anilist extends _$Anilist implements BaseTracker {
     isManga ? TrackStatus.reReading : TrackStatus.reWatching,
   ];
 
-  String? toAniListStatus(TrackStatus status, bool isManga) {
-    return switch (status) {
-      TrackStatus.reading when isManga => "CURRENT",
-      TrackStatus.watching when !isManga => "CURRENT",
-      TrackStatus.completed => "COMPLETED",
-      TrackStatus.onHold => "PAUSED",
-      TrackStatus.dropped => "DROPPED",
-      TrackStatus.planToRead when isManga => "PLANNING",
-      TrackStatus.planToWatch when !isManga => "PLANNING",
-      _ => "REPEATING",
-    };
-  }
-
-  int parseDate(Map<String, dynamic> json, String dateKey) {
-    try {
-      final year = json[dateKey]['year'];
-      final month = json[dateKey]['month'];
-      final day = json[dateKey]['day'];
-      final date = DateTime(year, month, day);
-      return date.millisecondsSinceEpoch;
-    } catch (_) {
-      return DateTime(1970, 01, 01).millisecondsSinceEpoch;
-    }
-  }
-
-  Map<String, dynamic> createDate(int dateValue) {
-    if (dateValue == 0) {
-      return {"year": null, "month": null, "day": null};
-    }
-
-    final date = DateTime.fromMillisecondsSinceEpoch(dateValue);
-    return {"year": date.year, "month": date.month, "day": date.day};
-  }
+  String get _scoreFormat => jsonDecode(
+    trackRepository.getPreferenceById(syncId)!.prefs!,
+  )['scoreFormat'];
 
   @override
-  String displayScore(int score) {
-    final prefs = trackRepository.getPreferenceById(syncId)!.prefs;
-    final scoreFormat = jsonDecode(prefs!)['scoreFormat'];
-    return switch (scoreFormat) {
-      'POINT_5' => switch (score) {
-        0 => "0 ★",
-        _ => "${(score + 10) ~/ 20} ★",
-      },
-      'POINT_3' => switch (score) {
-        0 => "-",
-        <= 35 => "😦",
-        <= 60 => "😐",
-        _ => "😊",
-      },
-      _ => _toAnilistScore(score),
-    };
-  }
+  String displayScore(int score) => anilistScoreText(score, _scoreFormat);
 
   @override
-  (int, int) getScoreValue() {
-    final prefs = trackRepository.getPreferenceById(syncId)!.prefs;
-    String scoreFormat = jsonDecode(prefs!)['scoreFormat'];
-    return switch (scoreFormat) {
-      'POINT_10' => (100, 10),
-      'POINT_100' => (100, 1),
-      'POINT_5' => (100, 20),
-      'POINT_3' => (100, 30),
-      _ => (100, 1),
-    };
-  }
+  (int, int) getScoreValue() => anilistScoreRange(_scoreFormat);
 
   @override
-  Future<bool> checkRefresh() async {
-    widgetRef
-        .read(tracksProvider(syncId: syncId).notifier)
-        .setRefreshing(false);
-    return true;
-  }
+  Future<bool> checkRefresh() async => true;
 }

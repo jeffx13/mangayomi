@@ -26,10 +26,10 @@ class ManageTrackersScreen extends StatelessWidget {
                   .toList();
           if (trackers.isEmpty) {
             return ShioriEmptyState(
-              icon: Symbols.sync_alt_rounded,
+              mood: ShioriMood.asleep,
               title: l10n.no_tracker_connected,
               message: l10n.no_tracker_connected_message,
-              actionLabel: l10n.tracking,
+              actionLabel: l10n.login,
               onAction: () => context.push('/track'),
             );
           }
@@ -38,8 +38,6 @@ class ManageTrackersScreen extends StatelessWidget {
             children: [
               for (final pref in trackers)
                 ShioriListRow(
-                  // Each service's own colour behind its logo, as in the
-                  // tracker's own apps.
                   leading: TrackerLogo(syncId: pref.syncId!),
                   title: trackInfos(pref.syncId!).$2,
                   subtitle: [
@@ -52,7 +50,7 @@ class ManageTrackersScreen extends StatelessWidget {
                     children: [
                       if (pref.accountLabel != null)
                         TrackerAccountAvatar(preference: pref, radius: 12),
-                      const Icon(Symbols.chevron_forward_rounded),
+                      const ShioriRowArrow(),
                     ],
                   ),
                   onTap: () => context.push('/trackingDetail', extra: pref),

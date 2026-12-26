@@ -1,8 +1,12 @@
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_preference.dart';
+import 'package:mangayomi/providers/settings_invalidation.dart';
+import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/services/trackers/source_links.dart';
 import 'package:mangayomi/repositories/track_repository.dart';
+import 'package:mangayomi/repositories/tracker_library_cache_repository.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'track_providers.g.dart';
 
@@ -13,38 +17,46 @@ class Tracks extends _$Tracks {
     return trackRepository.getPreferenceById(syncId!);
   }
 
-  void setRefreshing(bool refreshing) {
-    if (state != null) {
-      state!.refreshing = refreshing;
-      trackRepository.savePreference(state!);
+  Future<void> login(TrackPreference trackPreference) async {
+    final previous = trackRepository.getPreferenceById(syncId!);
+    await trackRepository.savePreference(trackPreference);
+    if (previous != null && previous.username != trackPreference.username) {
+      await _clearLibraryCache();
+    }
+    if (ref.mounted) state = trackPreference;
+    if (previous == null) {
+      await linkBySourceIds(mangaRepository.getFavorites());
     }
   }
 
-  void login(TrackPreference trackPreference) {
-    trackRepository.savePreference(trackPreference);
+  Future<void> logout() async {
+    await trackRepository.deletePreference(syncId!);
+    await _clearLibraryCache();
+    if (ref.mounted) state = null;
   }
 
-  void logout() {
-    trackRepository.deletePreference(syncId!);
-  }
+  Future<void> _clearLibraryCache() =>
+      trackerLibraryCacheRepository.deleteByTracker(syncId!);
 
-  void updateTrackManga(Track track, ItemType itemType) {
-    final tra = trackRepository.getBySyncIdAndMangaId(syncId, track.mangaId);
-    if (tra.isNotEmpty) {
-      if (tra.first.mediaId != track.mangaId) {
-        track.id = tra.first.id;
-      }
+  Future<void> updateTrackManga(Track track, ItemType itemType) {
+    // A title has one link with this tracker for a season: the new match takes
+    // its row, under the id other devices know it by.
+    final old = trackRepository.findBySyncIdAndMangaId(
+      syncId,
+      track.mangaId,
+      season: track.season,
+    );
+    if (old != null) {
+      track
+        ..id = old.id
+        ..clientId = old.clientId;
     }
 
-    trackRepository.save(
+    return trackRepository.save(
       track
         ..syncId = syncId
         ..itemType = itemType,
     );
-  }
-
-  void deleteTrackManga(Track track) {
-    trackRepository.delete(track);
   }
 }
 
@@ -53,6 +65,7 @@ class UpdateProgressAfterReadingState
     extends _$UpdateProgressAfterReadingState {
   @override
   bool build() {
+    ref.watch(settingsRowProvider);
     return settingsRepository.current.updateProgressAfterReading ?? true;
   }
 

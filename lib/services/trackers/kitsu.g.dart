@@ -58,7 +58,7 @@ final class KitsuProvider extends $NotifierProvider<Kitsu, void> {
   }
 }
 
-String _$kitsuHash() => r'bc60b948813eb4a8a2e2f16fcc8487f9b619df2e';
+String _$kitsuHash() => r'693cbb4d63e6ba1ba097b4a997d3559e8bb20157';
 
 final class KitsuFamily extends $Family
     with

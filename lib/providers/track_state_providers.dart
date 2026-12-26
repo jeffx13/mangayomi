@@ -1,9 +1,16 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart' show WidgetRef;
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/track.dart';
 import 'package:mangayomi/models/track_search.dart';
+import 'package:mangayomi/providers/settings_invalidation.dart';
 import 'package:mangayomi/providers/track_providers.dart';
+import 'package:mangayomi/providers/tracker_sync.dart';
 import 'package:mangayomi/repositories/settings_repository.dart';
+import 'package:mangayomi/repositories/track_repository.dart';
 import 'package:mangayomi/services/trackers/anilist.dart';
+import 'package:mangayomi/services/trackers/bangumi_tracker.dart';
 import 'package:mangayomi/services/trackers/base_tracker.dart';
 import 'package:mangayomi/services/trackers/kitsu.dart';
 import 'package:mangayomi/services/trackers/local_tracker.dart';
@@ -12,26 +19,6 @@ import 'package:mangayomi/services/trackers/simkl.dart';
 import 'package:mangayomi/services/trackers/trakt_tv.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'track_state_providers.g.dart';
-
-/// Sends what was read or watched to the trackers, on a Ref that lives as
-/// long as the app. A tracker answers over the network, by when the reader or
-/// player that asked may have closed: its Ref, which the answer used to be
-/// written through, was gone by then (#1079).
-@Riverpod(keepAlive: true)
-class TrackerSync extends _$TrackerSync {
-  @override
-  void build() {}
-
-  Future<void> update(Track track, ItemType itemType) => ref
-      .read(
-        trackStateProvider(
-          track: track,
-          itemType: itemType,
-          widgetRef: ref,
-        ).notifier,
-      )
-      .updateManga();
-}
 
 @riverpod
 class TrackState extends _$TrackState {
@@ -88,6 +75,13 @@ class TrackState extends _$TrackState {
           widgetRef: widgetRef,
         ).notifier,
       ),
+      7 => widgetRef.read(
+        bangumiTrackerProvider(
+          syncId: syncId,
+          itemType: itemType,
+          widgetRef: widgetRef,
+        ).notifier,
+      ),
       _ => throw Exception('Unsupported syncId: $syncId'),
     };
   }
@@ -96,12 +90,6 @@ class TrackState extends _$TrackState {
     widgetRef
         .read(tracksProvider(syncId: t.syncId!).notifier)
         .updateTrackManga(t, itemType!);
-  }
-
-  Future updateManga() async {
-    final syncId = track!.syncId!;
-    Track updateTrack = await getNotifier(syncId).update(track!, _isManga);
-    writeBack(updateTrack);
   }
 
   int getScoreMaxValue() {
@@ -144,43 +132,8 @@ class TrackState extends _$TrackState {
     }
   }
 
-  bool get _isManga => itemType == ItemType.manga;
-
-  Future setTrackSearch(
-    TrackSearch trackSearch,
-    int mangaId,
-    int syncId,
-  ) async {
-    Track? findManga;
-    final newTrack = Track(
-      mangaId: mangaId,
-      score: 0,
-      syncId: syncId,
-      mediaId: trackSearch.mediaId,
-      trackingUrl: trackSearch.trackingUrl,
-      title: trackSearch.title,
-      lastChapterRead: 0,
-      totalChapter: trackSearch.totalChapter,
-      status: _isManga ? TrackStatus.planToRead : TrackStatus.planToWatch,
-      startedReadingDate: 0,
-      finishedReadingDate: 0,
-    );
-    final tracker = getNotifier(syncId);
-
-    if (syncId == TrackerProviders.myAnimeList.syncId) {
-      findManga = await tracker.findLibItem(newTrack, _isManga);
-    } else if (syncId == TrackerProviders.anilist.syncId) {
-      findManga = await tracker.findLibItem(newTrack, _isManga);
-      findManga ??= await tracker.update(newTrack, _isManga);
-    } else if (syncId == TrackerProviders.kitsu.syncId) {
-      findManga = await tracker.update(newTrack, _isManga);
-    } else if (syncId == TrackerProviders.simkl.syncId) {
-      findManga = await tracker.findLibItem(newTrack, _isManga);
-    } else if (syncId == TrackerProviders.trakt.syncId) {
-      findManga = await tracker.findLibItem(newTrack, _isManga);
-    }
-    writeBack(findManga!);
-  }
+  // A novel is tracked as a manga: the trackers list novels with them.
+  bool get _isManga => itemType != null && itemType != ItemType.anime;
 
   /// Starts tracking [manga] on the local tracker: there is nothing to
   /// search for, the entry is the series itself.
@@ -231,9 +184,15 @@ class TrackState extends _$TrackState {
     return await tracker.fetchUserData(isManga: _isManga);
   }
 
-  // AniList exclusive: Plan to read / Plan to watch
+  // AniList and Bangumi: Plan to read / Plan to watch
   Future<List<TrackSearch>?> fetchPlanningData() async {
     final syncId = track!.syncId!;
+    if (syncId == TrackerProviders.bangumi.syncId) {
+      return (getNotifier(syncId) as BangumiTracker).listed(
+        _isManga ? TrackStatus.planToRead : TrackStatus.planToWatch,
+        _isManga,
+      );
+    }
     if (syncId != TrackerProviders.anilist.syncId) return [];
     final tracker = widgetRef.read(
       anilistProvider(
@@ -259,6 +218,10 @@ class TrackState extends _$TrackState {
     return await tracker.fetchWatchlistData(isManga: _isManga);
   }
 
+  /// Bangumi's list as [status].
+  Future<List<TrackSearch>?> fetchListed(TrackStatus status) async =>
+      (getNotifier(track!.syncId!) as BangumiTracker).listed(status, _isManga);
+
   Future<bool> checkRefresh() async {
     final syncId = track!.syncId!;
     final tracker = getNotifier(syncId);
@@ -271,6 +234,7 @@ class LastTrackerLibraryLocationState
     extends _$LastTrackerLibraryLocationState {
   @override
   (int, bool) build() {
+    ref.watch(settingsRowProvider);
     final value = settingsRepository.current.lastTrackerLibraryLocation;
     if (value != null) {
       final data = value.split(",");
@@ -283,5 +247,31 @@ class LastTrackerLibraryLocationState
     final val = "${value.$1},${value.$2}";
     state = value;
     settingsRepository.update((s) => s.lastTrackerLibraryLocation = val);
+  }
+}
+
+/// Refreshes every connected tracker's account, then resends updates that
+/// failed before.
+Future<void> refreshTrackers(
+  WidgetRef ref, {
+  required bool Function() mounted,
+}) async {
+  final prefs = await trackRepository.getAllPreferencesWithSyncId();
+  for (final pref in prefs) {
+    final temp = Track(syncId: pref.syncId, status: TrackStatus.completed);
+    ref
+        .read(
+          trackStateProvider(
+            track: temp,
+            itemType: null,
+            widgetRef: ref,
+          ).notifier,
+        )
+        .checkRefresh();
+  }
+  // Retry tracker updates that failed before, with refreshed tokens.
+  await Future<void>.delayed(const Duration(seconds: 3));
+  if (mounted()) {
+    unawaited(ref.read(trackerSyncProvider.notifier).retryPending());
   }
 }

@@ -26,6 +26,11 @@ class Track {
 
   int? totalChapter;
 
+  /// Volumes read, where the tracker counts them beside chapters.
+  int? volumes;
+
+  int? totalVolumes;
+
   int? score;
 
   @enumerated
@@ -37,12 +42,30 @@ class Track {
 
   String? trackingUrl;
 
-  bool? isManga;
-
   @enumerated
   late ItemType itemType;
 
+  @Index()
   int? updatedAt;
+
+  /// Still to be sent to the tracker: tried at once, at start and when the
+  /// network returns. Not in backups or sync.
+  bool? pendingSync;
+
+  /// Linked, but not on the person's list on the tracker; null is on it.
+  bool? unlisted;
+
+  /// What of it was set on the card and not sent yet, which goes where the
+  /// tracker has something else, too. Device-local, as [pendingSync] is.
+  @enumerated
+  List<TrackField>? changedByHand;
+
+  /// The season the entry is of; null is the title as a whole, or its first.
+  int? season;
+
+  /// Also while its addition waits to be sent.
+  @ignore
+  bool get onList => unlisted != true || (pendingSync ?? false);
 
   Track({
     this.id = Isar.autoIncrement,
@@ -54,14 +77,17 @@ class Track {
     this.title,
     this.lastChapterRead,
     this.totalChapter,
+    this.volumes,
+    this.totalVolumes,
     this.score,
     required this.status,
     this.startedReadingDate,
     this.finishedReadingDate,
     this.trackingUrl,
-    this.isManga,
     this.itemType = ItemType.manga,
     this.updatedAt = 0,
+    this.unlisted,
+    this.season,
   });
   Track.fromJson(Map<String, dynamic> json) {
     clientId = json['clientId'];
@@ -77,13 +103,37 @@ class Track {
     syncId = json['syncId'];
     title = json['title'];
     totalChapter = json['totalChapter'];
+    volumes = json['volumes'];
+    totalVolumes = json['totalVolumes'];
     trackingUrl = json['trackingUrl'];
-    isManga = json['isManga'];
+    final isManga = json['isManga'];
     if (json['itemType'] != null || isManga != null) {
       itemType = ItemType.values[json['itemType'] ?? (isManga! ? 0 : 1)];
     }
-    updatedAt = json['updatedAt'];
+    updatedAt = json['updatedAt'] ?? 0;
+    unlisted = json['unlisted'];
+    season = json['season'];
   }
+
+  /// Its own copy, with what is only kept on this device.
+  Track copy() => Track.fromJson(toJson())
+    ..pendingSync = pendingSync
+    ..changedByHand = changedByHand;
+
+  /// [field] as a number, 0 where it isn't set.
+  int valueOf(TrackField field) => switch (field) {
+    TrackField.status => status.index,
+    TrackField.progress => lastChapterRead ?? 0,
+    TrackField.score => score ?? 0,
+    TrackField.started => startedReadingDate ?? 0,
+    TrackField.finished => finishedReadingDate ?? 0,
+    TrackField.volumes => volumes ?? 0,
+  };
+
+  Set<TrackField> differencesTo(Track other) => {
+    for (final field in TrackField.values)
+      if (valueOf(field) != other.valueOf(field)) field,
+  };
 
   Map<String, dynamic> toJson() => {
     'clientId': clientId,
@@ -99,12 +149,18 @@ class Track {
     'syncId': syncId,
     'title': title,
     'totalChapter': totalChapter,
+    'volumes': volumes,
+    'totalVolumes': totalVolumes,
     'trackingUrl': trackingUrl,
-    'isManga': isManga,
     'itemType': itemType.index,
     'updatedAt': updatedAt ?? 0,
+    'unlisted': unlisted,
+    'season': season,
   };
 }
+
+/// What of an entry its card sets. Stored by their order.
+enum TrackField { status, progress, score, started, finished, volumes }
 
 enum TrackStatus {
   reading,
@@ -126,10 +182,22 @@ enum TrackerProviders {
   trakt(syncId: 5, name: "Trakt"),
 
   /// Kept on this device only: no account, no network.
-  local(syncId: 6, name: "Local");
+  local(syncId: 6, name: "Local"),
+  bangumi(syncId: 7, name: "BGM");
 
   const TrackerProviders({required this.syncId, required this.name});
 
   final int syncId;
   final String name;
+
+  static TrackerProviders? of(int? syncId) {
+    for (final tracker in values) {
+      if (tracker.syncId == syncId) return tracker;
+    }
+    return null;
+  }
+
+  /// Bangumi's API takes nothing off a list, and has no dates to set.
+  bool get canRemove => this != bangumi;
+  bool get hasDates => this != bangumi;
 }

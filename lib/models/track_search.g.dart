@@ -13,60 +13,73 @@ const TrackSearchSchema = Schema(
   name: r'TrackSearch',
   id: 7335576978136013571,
   properties: {
+    r'aired': PropertySchema(id: 0, name: r'aired', type: IsarType.long),
     r'coverUrl': PropertySchema(
-      id: 0,
+      id: 1,
       name: r'coverUrl',
       type: IsarType.string,
     ),
     r'finishedReadingDate': PropertySchema(
-      id: 1,
+      id: 2,
       name: r'finishedReadingDate',
       type: IsarType.long,
     ),
-    r'id': PropertySchema(id: 2, name: r'id', type: IsarType.long),
+    r'format': PropertySchema(id: 3, name: r'format', type: IsarType.string),
+    r'genres': PropertySchema(
+      id: 4,
+      name: r'genres',
+      type: IsarType.stringList,
+    ),
+    r'id': PropertySchema(id: 5, name: r'id', type: IsarType.long),
     r'lastChapterRead': PropertySchema(
-      id: 3,
+      id: 6,
       name: r'lastChapterRead',
       type: IsarType.long,
     ),
     r'libraryId': PropertySchema(
-      id: 4,
+      id: 7,
       name: r'libraryId',
       type: IsarType.long,
     ),
-    r'mediaId': PropertySchema(id: 5, name: r'mediaId', type: IsarType.long),
+    r'malId': PropertySchema(id: 8, name: r'malId', type: IsarType.long),
+    r'mediaId': PropertySchema(id: 9, name: r'mediaId', type: IsarType.long),
+    r'originalTitle': PropertySchema(
+      id: 10,
+      name: r'originalTitle',
+      type: IsarType.string,
+    ),
     r'publishingStatus': PropertySchema(
-      id: 6,
+      id: 11,
       name: r'publishingStatus',
       type: IsarType.string,
     ),
     r'publishingType': PropertySchema(
-      id: 7,
+      id: 12,
       name: r'publishingType',
       type: IsarType.string,
     ),
-    r'score': PropertySchema(id: 8, name: r'score', type: IsarType.double),
+    r'score': PropertySchema(id: 13, name: r'score', type: IsarType.double),
     r'startDate': PropertySchema(
-      id: 9,
+      id: 14,
       name: r'startDate',
       type: IsarType.string,
     ),
     r'startedReadingDate': PropertySchema(
-      id: 10,
+      id: 15,
       name: r'startedReadingDate',
       type: IsarType.long,
     ),
-    r'status': PropertySchema(id: 11, name: r'status', type: IsarType.string),
-    r'summary': PropertySchema(id: 12, name: r'summary', type: IsarType.string),
-    r'syncId': PropertySchema(id: 13, name: r'syncId', type: IsarType.long),
-    r'title': PropertySchema(id: 14, name: r'title', type: IsarType.string),
+    r'status': PropertySchema(id: 16, name: r'status', type: IsarType.string),
+    r'summary': PropertySchema(id: 17, name: r'summary', type: IsarType.string),
+    r'syncId': PropertySchema(id: 18, name: r'syncId', type: IsarType.long),
+    r'title': PropertySchema(id: 19, name: r'title', type: IsarType.string),
     r'totalChapter': PropertySchema(
-      id: 15,
+      id: 20,
       name: r'totalChapter',
       type: IsarType.long,
     ),
     r'trackingUrl': PropertySchema(
-      id: 16,
+      id: 21,
       name: r'trackingUrl',
       type: IsarType.string,
     ),
@@ -86,6 +99,30 @@ int _trackSearchEstimateSize(
   var bytesCount = offsets.last;
   {
     final value = object.coverUrl;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.format;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final list = object.genres;
+    if (list != null) {
+      bytesCount += 3 + list.length * 3;
+      {
+        for (var i = 0; i < list.length; i++) {
+          final value = list[i];
+          bytesCount += value.length * 3;
+        }
+      }
+    }
+  }
+  {
+    final value = object.originalTitle;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
     }
@@ -141,23 +178,28 @@ void _trackSearchSerialize(
   List<int> offsets,
   Map<Type, List<int>> allOffsets,
 ) {
-  writer.writeString(offsets[0], object.coverUrl);
-  writer.writeLong(offsets[1], object.finishedReadingDate);
-  writer.writeLong(offsets[2], object.id);
-  writer.writeLong(offsets[3], object.lastChapterRead);
-  writer.writeLong(offsets[4], object.libraryId);
-  writer.writeLong(offsets[5], object.mediaId);
-  writer.writeString(offsets[6], object.publishingStatus);
-  writer.writeString(offsets[7], object.publishingType);
-  writer.writeDouble(offsets[8], object.score);
-  writer.writeString(offsets[9], object.startDate);
-  writer.writeLong(offsets[10], object.startedReadingDate);
-  writer.writeString(offsets[11], object.status);
-  writer.writeString(offsets[12], object.summary);
-  writer.writeLong(offsets[13], object.syncId);
-  writer.writeString(offsets[14], object.title);
-  writer.writeLong(offsets[15], object.totalChapter);
-  writer.writeString(offsets[16], object.trackingUrl);
+  writer.writeLong(offsets[0], object.aired);
+  writer.writeString(offsets[1], object.coverUrl);
+  writer.writeLong(offsets[2], object.finishedReadingDate);
+  writer.writeString(offsets[3], object.format);
+  writer.writeStringList(offsets[4], object.genres);
+  writer.writeLong(offsets[5], object.id);
+  writer.writeLong(offsets[6], object.lastChapterRead);
+  writer.writeLong(offsets[7], object.libraryId);
+  writer.writeLong(offsets[8], object.malId);
+  writer.writeLong(offsets[9], object.mediaId);
+  writer.writeString(offsets[10], object.originalTitle);
+  writer.writeString(offsets[11], object.publishingStatus);
+  writer.writeString(offsets[12], object.publishingType);
+  writer.writeDouble(offsets[13], object.score);
+  writer.writeString(offsets[14], object.startDate);
+  writer.writeLong(offsets[15], object.startedReadingDate);
+  writer.writeString(offsets[16], object.status);
+  writer.writeString(offsets[17], object.summary);
+  writer.writeLong(offsets[18], object.syncId);
+  writer.writeString(offsets[19], object.title);
+  writer.writeLong(offsets[20], object.totalChapter);
+  writer.writeString(offsets[21], object.trackingUrl);
 }
 
 TrackSearch _trackSearchDeserialize(
@@ -167,23 +209,28 @@ TrackSearch _trackSearchDeserialize(
   Map<Type, List<int>> allOffsets,
 ) {
   final object = TrackSearch(
-    coverUrl: reader.readStringOrNull(offsets[0]),
-    finishedReadingDate: reader.readLongOrNull(offsets[1]),
-    id: reader.readLongOrNull(offsets[2]),
-    lastChapterRead: reader.readLongOrNull(offsets[3]),
-    libraryId: reader.readLongOrNull(offsets[4]),
-    mediaId: reader.readLongOrNull(offsets[5]),
-    publishingStatus: reader.readStringOrNull(offsets[6]),
-    publishingType: reader.readStringOrNull(offsets[7]),
-    score: reader.readDoubleOrNull(offsets[8]),
-    startDate: reader.readStringOrNull(offsets[9]),
-    startedReadingDate: reader.readLongOrNull(offsets[10]),
-    status: reader.readStringOrNull(offsets[11]),
-    summary: reader.readStringOrNull(offsets[12]),
-    syncId: reader.readLongOrNull(offsets[13]),
-    title: reader.readStringOrNull(offsets[14]),
-    totalChapter: reader.readLongOrNull(offsets[15]),
-    trackingUrl: reader.readStringOrNull(offsets[16]),
+    aired: reader.readLongOrNull(offsets[0]),
+    coverUrl: reader.readStringOrNull(offsets[1]),
+    finishedReadingDate: reader.readLongOrNull(offsets[2]),
+    format: reader.readStringOrNull(offsets[3]),
+    genres: reader.readStringList(offsets[4]),
+    id: reader.readLongOrNull(offsets[5]),
+    lastChapterRead: reader.readLongOrNull(offsets[6]),
+    libraryId: reader.readLongOrNull(offsets[7]),
+    malId: reader.readLongOrNull(offsets[8]),
+    mediaId: reader.readLongOrNull(offsets[9]),
+    originalTitle: reader.readStringOrNull(offsets[10]),
+    publishingStatus: reader.readStringOrNull(offsets[11]),
+    publishingType: reader.readStringOrNull(offsets[12]),
+    score: reader.readDoubleOrNull(offsets[13]),
+    startDate: reader.readStringOrNull(offsets[14]),
+    startedReadingDate: reader.readLongOrNull(offsets[15]),
+    status: reader.readStringOrNull(offsets[16]),
+    summary: reader.readStringOrNull(offsets[17]),
+    syncId: reader.readLongOrNull(offsets[18]),
+    title: reader.readStringOrNull(offsets[19]),
+    totalChapter: reader.readLongOrNull(offsets[20]),
+    trackingUrl: reader.readStringOrNull(offsets[21]),
   );
   return object;
 }
@@ -196,38 +243,48 @@ P _trackSearchDeserializeProp<P>(
 ) {
   switch (propertyId) {
     case 0:
-      return (reader.readStringOrNull(offset)) as P;
-    case 1:
       return (reader.readLongOrNull(offset)) as P;
+    case 1:
+      return (reader.readStringOrNull(offset)) as P;
     case 2:
       return (reader.readLongOrNull(offset)) as P;
     case 3:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 4:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readStringList(offset)) as P;
     case 5:
       return (reader.readLongOrNull(offset)) as P;
     case 6:
-      return (reader.readStringOrNull(offset)) as P;
-    case 7:
-      return (reader.readStringOrNull(offset)) as P;
-    case 8:
-      return (reader.readDoubleOrNull(offset)) as P;
-    case 9:
-      return (reader.readStringOrNull(offset)) as P;
-    case 10:
       return (reader.readLongOrNull(offset)) as P;
+    case 7:
+      return (reader.readLongOrNull(offset)) as P;
+    case 8:
+      return (reader.readLongOrNull(offset)) as P;
+    case 9:
+      return (reader.readLongOrNull(offset)) as P;
+    case 10:
+      return (reader.readStringOrNull(offset)) as P;
     case 11:
       return (reader.readStringOrNull(offset)) as P;
     case 12:
       return (reader.readStringOrNull(offset)) as P;
     case 13:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readDoubleOrNull(offset)) as P;
     case 14:
       return (reader.readStringOrNull(offset)) as P;
     case 15:
       return (reader.readLongOrNull(offset)) as P;
     case 16:
+      return (reader.readStringOrNull(offset)) as P;
+    case 17:
+      return (reader.readStringOrNull(offset)) as P;
+    case 18:
+      return (reader.readLongOrNull(offset)) as P;
+    case 19:
+      return (reader.readStringOrNull(offset)) as P;
+    case 20:
+      return (reader.readLongOrNull(offset)) as P;
+    case 21:
       return (reader.readStringOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -236,6 +293,80 @@ P _trackSearchDeserializeProp<P>(
 
 extension TrackSearchQueryFilter
     on QueryBuilder<TrackSearch, TrackSearch, QFilterCondition> {
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition> airedIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'aired'),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  airedIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'aired'),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition> airedEqualTo(
+    int? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'aired', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  airedGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'aired',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition> airedLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'aired',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition> airedBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'aired',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
   QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
   coverUrlIsNull() {
     return QueryBuilder.apply(this, (query) {
@@ -471,6 +602,381 @@ extension TrackSearchQueryFilter
     });
   }
 
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition> formatIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'format'),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  formatIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'format'),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition> formatEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'format',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  formatGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'format',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition> formatLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'format',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition> formatBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'format',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  formatStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'format',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition> formatEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'format',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition> formatContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'format',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition> formatMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'format',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  formatIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'format', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  formatIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'format', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition> genresIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'genres'),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  genresIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'genres'),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  genresElementEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'genres',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  genresElementGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'genres',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  genresElementLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'genres',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  genresElementBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'genres',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  genresElementStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'genres',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  genresElementEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'genres',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  genresElementContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'genres',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  genresElementMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'genres',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  genresElementIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'genres', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  genresElementIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'genres', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  genresLengthEqualTo(int length) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'genres', length, true, length, true);
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  genresIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'genres', 0, true, 0, true);
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  genresIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'genres', 0, false, 999999, true);
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  genresLengthLessThan(int length, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'genres', 0, true, length, include);
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  genresLengthGreaterThan(int length, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'genres', length, include, 999999, true);
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  genresLengthBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'genres',
+        lower,
+        includeLower,
+        upper,
+        includeUpper,
+      );
+    });
+  }
+
   QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition> idIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -692,6 +1198,80 @@ extension TrackSearchQueryFilter
     });
   }
 
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition> malIdIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'malId'),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  malIdIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'malId'),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition> malIdEqualTo(
+    int? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'malId', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  malIdGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'malId',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition> malIdLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'malId',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition> malIdBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'malId',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
   QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
   mediaIdIsNull() {
     return QueryBuilder.apply(this, (query) {
@@ -763,6 +1343,165 @@ extension TrackSearchQueryFilter
           upper: upper,
           includeUpper: includeUpper,
         ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  originalTitleIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'originalTitle'),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  originalTitleIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'originalTitle'),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  originalTitleEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'originalTitle',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  originalTitleGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'originalTitle',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  originalTitleLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'originalTitle',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  originalTitleBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'originalTitle',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  originalTitleStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'originalTitle',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  originalTitleEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'originalTitle',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  originalTitleContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'originalTitle',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  originalTitleMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'originalTitle',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  originalTitleIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'originalTitle', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<TrackSearch, TrackSearch, QAfterFilterCondition>
+  originalTitleIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'originalTitle', value: ''),
       );
     });
   }

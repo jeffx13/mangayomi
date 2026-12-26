@@ -57,7 +57,7 @@ final class TracksProvider extends $NotifierProvider<Tracks, TrackPreference?> {
   }
 }
 
-String _$tracksHash() => r'080c25bc8bf9ed89be9030753416a669e6547dbd';
+String _$tracksHash() => r'fe63fdcf9853c99b6bea6f54e8c565b43650fa16';
 
 final class TracksFamily extends $Family
     with
@@ -139,7 +139,7 @@ final class UpdateProgressAfterReadingStateProvider
 }
 
 String _$updateProgressAfterReadingStateHash() =>
-    r'6bfd4540efdac00da9227660e7da9d5e20904f52';
+    r'637b5b373d7716a885af549e36bc4306f57ef2fe';
 
 abstract class _$UpdateProgressAfterReadingState extends $Notifier<bool> {
   bool build();
